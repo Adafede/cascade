@@ -368,7 +368,7 @@ p_2 <- tree_ott %<+%
   )
 
 ggplot2::ggsave(
-  filename = file.path("~/Downloads/newTree_1.pdf"),
+  filename = file.path("~/Downloads/bigTree_1.pdf"),
   plot = p_1,
   width = 75,
   height = 75,
@@ -377,7 +377,7 @@ ggplot2::ggsave(
 )
 
 ggplot2::ggsave(
-  filename = file.path("~/Downloads/newTree_2.pdf"),
+  filename = file.path("~/Downloads/bigTree_2.pdf"),
   plot = p_2,
   width = 75,
   height = 75,
