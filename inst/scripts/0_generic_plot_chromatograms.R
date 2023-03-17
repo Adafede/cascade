@@ -55,22 +55,22 @@ log_debug("Contributors: \n", "...")
 #' Dirty generic paths and parameters
 source(file = "R/dirty_paths_params.R")
 #' Specific paths
-TOYSET <- "inst/extdata/source/mzml/10043"
-TOYSET <- "inst/extdata/source/mzml/UHR"
-TOYSET <- "~/Downloads/bitter"
+TOYSET <- "data/source/mzml/10043"
+TOYSET <- "data/source/mzml/UHR"
+TOYSET <- "data/source/mzml/bitter"
 TIME_MIN <- 0.3
 TIME_MAX <- 21.3
 
 files <- list.files(
   path = TOYSET,
-  pattern = "Pos.mzML",
+  pattern = "10043_Pos",
   full.names = TRUE,
   recursive = TRUE
 )
 
 files_2 <- list.files(
   path = TOYSET,
-  pattern = "Neg.mzML",
+  pattern = "10043_Neg",
   full.names = TRUE,
   recursive = TRUE
 )
@@ -244,8 +244,7 @@ new_new_new
 
 new <- plotly::plot_ly() |>
   plotly::add_lines(
-    data = cads_baselined |>
-      dplyr::filter(grepl(pattern = "10043", x = id)),
+    data = chromatograms_cad_ready[[1]] |> normalize_chromatograms_list(),
     x = ~time,
     y = ~intensity,
     name = "<b> CAD </b>",
@@ -256,8 +255,7 @@ new <- plotly::plot_ly() |>
     )
   ) |>
   plotly::add_lines(
-    data = pdas_baselined |>
-      dplyr::filter(grepl(pattern = "10043", x = id)),
+    data = chromatograms_pda_ready[[1]] |> normalize_chromatograms_list(),
     x = ~time,
     y = ~intensity,
     name = "<b> PDA </b>",
@@ -268,8 +266,7 @@ new <- plotly::plot_ly() |>
     )
   ) |>
   plotly::add_lines(
-    data = bpis_baselined |>
-      dplyr::filter(grepl(pattern = "10043", x = id)),
+    data = chromatograms_bpi_ready[[1]] |> normalize_chromatograms_list(),
     x = ~time,
     y = ~ -intensity,
     name = "<b> MS Pos </b>",
@@ -280,8 +277,7 @@ new <- plotly::plot_ly() |>
     )
   ) |>
   plotly::add_lines(
-    data = bpis_neg_baselined |>
-      dplyr::filter(grepl(pattern = "10043", x = id)),
+    data = chromatograms_bpi_neg_ready[[1]] |> normalize_chromatograms_list(),
     x = ~time,
     y = ~ -intensity,
     name = "<b> MS Neg </b>",
@@ -299,7 +295,7 @@ new
 
 new_zoom <- plotly::plot_ly() |>
   plotly::add_lines(
-    data = cads_improved |>
+    data = cads_baselined |>
       dplyr::filter(grepl(pattern = "1", x = id)),
     x = ~time,
     y = ~intensity,
@@ -311,7 +307,7 @@ new_zoom <- plotly::plot_ly() |>
     )
   ) |>
   plotly::add_lines(
-    data = pdas_improved |>
+    data = pdas_baselined |>
       dplyr::filter(grepl(pattern = "1", x = id)),
     x = ~time,
     y = ~intensity,
@@ -323,7 +319,7 @@ new_zoom <- plotly::plot_ly() |>
     )
   ) |>
   plotly::add_lines(
-    data = bpis_improved |>
+    data = bpis_baselined |>
       dplyr::filter(grepl(pattern = "1", x = id)),
     x = ~time,
     y = ~ -intensity,
@@ -334,18 +330,18 @@ new_zoom <- plotly::plot_ly() |>
       color = "a6cee3"
     )
   ) |>
-  # plotly::add_lines(
-  #   data = bpis_neg_baselined |>
-  #     dplyr::filter(grepl(pattern = "10043", x = id)),
-  #   x = ~time,
-  #   y = ~ -intensity,
-  #   name = "<b> MS Neg </b>",
-  #   line = list(
-  #     width = 3,
-  #     # dash = "dot",
-  #     color = "1f78b4"
-  #   )
-  # ) |>
+  plotly::add_lines(
+    data = bpis_neg_baselined |>
+      dplyr::filter(grepl(pattern = "1", x = id)),
+    x = ~time,
+    y = ~ -intensity,
+    name = "<b> MS Neg </b>",
+    line = list(
+      width = 1,
+      # dash = "dot",
+      color = "1f78b4"
+    )
+  ) |>
   plotly::layout(
     xaxis = list(title = "<b> Time [minutes] </b>"),
     yaxis = list(title = "<b> Normalized Intensity </b>")
