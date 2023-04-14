@@ -35,4 +35,5 @@ formula \
 zodiac \
 fingerprint \
 structure \
-canopus
+canopus \
+W
