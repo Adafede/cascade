@@ -43,7 +43,7 @@ res_max <- get_peaks_fn(
 )
 expect_inherits(res_max, "peak_list")
 expect_identical(res_max$sample1$max$rt, 6)
-expect_identical(res_max$sample1$max$height, 2)
+expect_identical(res_max$sample1$max$height, 15)
 expect_identical(res_max$sample1$max$start, 4)
 expect_identical(res_max$sample1$max$end, 8)
 

@@ -420,6 +420,9 @@ local({
   )
   expect_identical(nrow(comp_empty$peaks_maj_precor_taxo), 0L)
   expect_identical(nrow(comp_empty$peaks_maj_precor_taxo_cor), 0L)
+  # Features outside peaks carry the default area as their integral
+  expect_false(anyNA(comp_empty$peaks_min$integral))
+  expect_equal(comp_empty$peaks_min$integral, comp_empty$peaks_min$peak_area)
 
   # Literal matching prevents regex failure on bracketed organism names
   cand_bracket <- data.table::copy(cand_conf)
@@ -436,3 +439,18 @@ local({
   )
   expect_true(all(comp_bracket$peaks_maj_precor_taxo$taxo == 1))
 })
+
+organism_matches <- utils::getFromNamespace("organism_matches", "cascade")
+expect_identical(
+  organism_matches(
+    c("Swertia chirayita", "Swertia", "Aster", "Swertia perennis", NA),
+    c(
+      "Swertia chirayita",
+      "Swertia chirayita",
+      "Asteriscus maritimus",
+      "Swertia chirayita",
+      "Swertia chirayita"
+    )
+  ),
+  c(TRUE, TRUE, FALSE, FALSE, FALSE)
+)

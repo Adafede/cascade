@@ -2,7 +2,7 @@
 % Please edit documentation in R/query_wikidata.R
 \name{query_wikidata}
 \alias{query_wikidata}
-\title{Query a SPARQL endpoint efficiently}
+\title{Query a SPARQL endpoint}
 \usage{
 query_wikidata(
   sparql_query,

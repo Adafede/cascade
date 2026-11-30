@@ -282,7 +282,16 @@ local({
   dt_feat <- load_features(feat_tsv, show_example = FALSE)
   expect_identical(dt_feat$id, 10L)
 
-  # Fallback to package data when default interim TSV does not exist
+  # show_example = TRUE returns bundled data even when an exported TSV exists
+  # under the working directory
+  dir.create(file.path(work_dir, "data/interim/peaks"), recursive = TRUE)
+  writeLines(
+    c("peak_id\tfeature_id", "1\t99"),
+    file.path(
+      work_dir,
+      "data/interim/peaks/210619_AR_06_V_03_2_01_featuresInformed_cad.tsv"
+    )
+  )
   dt_inf_pkg <- load_features_informed(show_example = TRUE)
   expect_identical(nrow(dt_inf_pkg), 4132L)
   dt_ninf_pkg <- load_features_not_informed(show_example = TRUE)
@@ -296,16 +305,16 @@ local({
     99L
   )
   expect_identical(
-    load_features_informed(inf_custom, show_example = TRUE)$feature_id,
-    99L
+    nrow(load_features_informed(inf_custom, show_example = TRUE)),
+    4132L
   )
   expect_identical(
     load_features_not_informed(inf_custom, show_example = FALSE)$feature_id,
     99L
   )
   expect_identical(
-    load_features_not_informed(inf_custom, show_example = TRUE)$feature_id,
-    99L
+    nrow(load_features_not_informed(inf_custom, show_example = TRUE)),
+    650L
   )
 
   # Fallback when file is non-existent and show_example = FALSE (calls

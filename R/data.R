@@ -15,12 +15,15 @@
 #' retention time, and intensity.
 #'
 #' @section cascade_features_informed:
-#' CAD-detected peaks that matched annotation hypotheses. Contains 4,132
-#' peak-feature matches.
+#' MS features whose retention-time range overlaps a detected CAD peak, with
+#' the peak bounds, area, and the XIC-to-peak Pearson correlation
+#' (`comparison_score`). Output of `process_compare_peaks(show_example = TRUE)`.
+#' Contains 4,132 peak-feature pairs.
 #'
 #' @section cascade_features_not_informed:
-#' CAD-detected peaks that did not match any annotation hypothesis. Contains
-#' 650 peak-feature matches.
+#' MS features outside every detected CAD peak (`comparison_score` is `NA`).
+#' Output of `process_compare_peaks(show_example = TRUE)`. Contains 650
+#' features.
 #'
 #' @section cascade_chromatograms_positive:
 #' Chromatogram traces from positive-mode analysis. Tidy long-form

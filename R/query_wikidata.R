@@ -1,4 +1,4 @@
-#' Query a SPARQL endpoint efficiently
+#' Query a SPARQL endpoint
 #'
 #' Performs a SPARQL query against Wikidata (or another SPARQL 1.1 endpoint)
 #' and returns a `data.table`. Requests gzip-compressed CSV (falling back to
@@ -143,7 +143,11 @@ query_wikidata <- function(
       "Accept-Encoding" = "gzip, deflate",
       "User-Agent" = agent
     )
-    curl::handle_setopt(h, timeout = as.integer(timeout), followlocation = 1L)
+    curl::handle_setopt(
+      h,
+      timeout_ms = as.integer(ceiling(timeout * 1000)),
+      followlocation = 1L
+    )
 
     if (use_post) {
       curl::handle_setopt(
@@ -377,6 +381,12 @@ wiki_progress <- function(xs) {
 #' @noRd
 tables_progress <- function(xs, structures_classified) {
   sc_dt <- data.table::as.data.table(structures_classified)
+  # LOTUS lists some InChIKeys more than once, with and without a
+  # classification; keep one row per key, classified first.
+  sc_dt <- unique(
+    sc_dt[order(is.na(chemical_pathway) | !nzchar(chemical_pathway))],
+    by = "structure_id"
+  )
 
   lapply(xs, function(x) {
     dt <- data.table::as.data.table(x)

@@ -71,13 +71,15 @@ second_der <- function(x, y) {
 
 #' Fast Fourier transform low-pass filter
 #'
-#' Applies a conjugate-symmetric 4th-order Butterworth low-pass filter in the
-#' frequency domain using reflection padding to prevent boundary wrap-around
-#' artifacts and Gibbs ringing around sharp chromatographic peaks.
+#' Pads `x` with its reflection (length `2n`), weights frequency bin `f` by
+#' `1 / (1 + (f / (2 n components))^8)` (squared magnitude of a 4th-order
+#' Butterworth response, zero phase), and returns the first `n` samples of
+#' the inverse transform. Reflection padding removes the discontinuity at the
+#' periodic boundary.
 #'
 #' @param x Numeric vector of signal intensities.
-#' @param components Numeric(1) fraction of low-frequency components to retain
-#'   (default `0.01`).
+#' @param components Numeric(1) cutoff as a fraction of the padded length
+#'   (default `0.01`); values `>= 0.5` return `x` unchanged.
 #'
 #' @return Numeric vector of FFT-filtered intensities.
 #' @keywords internal
@@ -121,9 +123,11 @@ runmean_symmetric <- function(x, k) {
 
 #' Signal sharpening via second and fourth derivatives
 #'
-#' Enhances chromatographic peak resolution via zero-phase symmetric smoothing
-#' and time-aligned centered second and fourth finite differences on the
-#' interior grid `3:(n - 2)`.
+#' Computes `y - (sigma / k2) y'' + (sigma / k4) y''''` on the interior grid
+#' `3:(n - 2)`, where `y` is the running-mean smoothed trace and the
+#' derivatives are smoothed finite differences with respect to `time`
+#' (O'Haver, Resolution enhancement,
+#' <https://terpconnect.umd.edu/~toh/spectrum/ResolutionEnhancement.html>).
 #'
 #' @param time Numeric vector of retention times.
 #' @param intensity Numeric vector of signal intensities.

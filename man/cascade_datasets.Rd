@@ -79,14 +79,17 @@ retention time, and intensity.
 
 \section{cascade_features_informed}{
 
-CAD-detected peaks that matched annotation hypotheses. Contains 4,132
-peak-feature matches.
+MS features whose retention-time range overlaps a detected CAD peak, with
+the peak bounds, area, and the XIC-to-peak Pearson correlation
+(\code{comparison_score}). Output of \code{process_compare_peaks(show_example = TRUE)}.
+Contains 4,132 peak-feature pairs.
 }
 
 \section{cascade_features_not_informed}{
 
-CAD-detected peaks that did not match any annotation hypothesis. Contains
-650 peak-feature matches.
+MS features outside every detected CAD peak (\code{comparison_score} is \code{NA}).
+Output of \code{process_compare_peaks(show_example = TRUE)}. Contains 650
+features.
 }
 
 \section{cascade_chromatograms_positive}{

@@ -1,4 +1,4 @@
-#' Ensure an export directory exists
+#' Create an export directory if missing
 #'
 #' @param dir Character(1) directory path to create if missing.
 #'
@@ -293,17 +293,9 @@ load_features <- function(file = NULL, show_example = FALSE) {
 load_example_features_table <- function(
   file = NULL,
   show_example = FALSE,
-  default_filename,
   dataset_name
 ) {
-  if (!is.null(file) && file.exists(file)) {
-    return(fread_gz(file))
-  }
   if (show_example) {
-    default_tsv <- file.path("data/interim/peaks", default_filename)
-    if (file.exists(default_tsv) && file.size(default_tsv) > 0) {
-      return(fread_gz(default_tsv))
-    }
     env <- new.env(parent = emptyenv())
     utils::data(list = dataset_name, package = "cascade", envir = env)
     return(data.table::as.data.table(get(
@@ -327,7 +319,6 @@ load_features_informed <- function(file = NULL, show_example = FALSE) {
   load_example_features_table(
     file = file,
     show_example = show_example,
-    default_filename = "210619_AR_06_V_03_2_01_featuresInformed_cad.tsv",
     dataset_name = "cascade_features_informed"
   )
 }
@@ -344,7 +335,6 @@ load_features_not_informed <- function(file = NULL, show_example = FALSE) {
   load_example_features_table(
     file = file,
     show_example = show_example,
-    default_filename = "210619_AR_06_V_03_2_01_featuresNotInformed_cad.tsv",
     dataset_name = "cascade_features_not_informed"
   )
 }

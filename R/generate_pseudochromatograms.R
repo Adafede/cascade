@@ -7,18 +7,13 @@
 #'
 #' @export
 #'
+#' @inheritParams check_peaks_integration
 #' @param annotations Path to TIMA annotations `.tsv` file (optional when
 #'   `show_example = TRUE`).
 #' @param features_informed Path to peak-informed features `.tsv` file
 #'   (optional when `show_example = TRUE`).
 #' @param features_not_informed Path to non-informed features `.tsv` file
 #'   (optional when `show_example = TRUE`).
-#' @param file Path to `.mzML` file (optional when `show_example = TRUE`).
-#' @param headers Named character vector mapping detector types to `.mzML`
-#'   chromatogram header IDs.
-#' @param detector Detector type: `"cad"`, `"bpi"`, or `"pda"`. Default is
-#'   `"cad"`.
-#' @param show_example Logical; use bundled example data. Default is `FALSE`.
 #' @param min_confidence Minimum final annotation confidence score. Default is
 #'   `0.4`.
 #' @param min_similarity_prefilter Minimum correlation score for pre-filtering.
@@ -28,25 +23,6 @@
 #' @param mode Ionization mode: `"pos"` or `"neg"`. Default is `"pos"`.
 #' @param organism Investigated organism scientific name for taxonomic
 #'   prioritization. Default is `"Swertia chirayita"`.
-#' @param fourier_components Fraction of Fourier components to retain. Default
-#'   is `0.01`.
-#' @param frequency Acquisition frequency in Hz. Default is `1`.
-#' @param resample Resampling factor. Default is `1`.
-#' @param shift Retention time shift in minutes. Default is `0.05`.
-#' @param time_min Minimum retention time in minutes. Default is `0.5`.
-#' @param time_max Maximum retention time in minutes. Default is `32.5`.
-#' @param intensity_floor Small positive value for intensity floor. Default is
-#'   `0.001`.
-#' @param k2 Second-derivative weight for signal sharpening. Default is `250`.
-#' @param k4 Fourth-derivative weight for signal sharpening. Default is
-#'   `1250000`.
-#' @param sigma Gaussian sigma for signal sharpening. Default is `0.05`.
-#' @param smoothing_width Moving-average window width for derivative smoothing.
-#'   Default is `8`.
-#' @param baseline_method Baseline correction method passed to
-#'   [baseline::baseline()]. Default is `"peakDetection"`.
-#' @param improve_signal Logical; apply Fourier filtering and sharpening.
-#'   Default is `TRUE`.
 #' @param correct_acn Logical; apply acetonitrile gradient response correction
 #'   to CAD peak areas. Default is `FALSE`.
 #' @param acn_time Numeric; gradient time in minutes to reach 100% acetonitrile
@@ -89,7 +65,6 @@ generate_pseudochromatograms <- function(
   fourier_components = 0.01,
   frequency = 1,
   resample = 1,
-  shift = 0.05,
   time_min = 0.5,
   time_max = 32.5,
   intensity_floor = 0.001,

@@ -2,7 +2,8 @@
 #'
 #' @param plot A `plotly` object.
 #' @param chromato Data frame / `data.table` with `rtime` and `intensity`.
-#' @param shift Retention time shift in minutes (default `0`).
+#' @param shift Detector-to-MS retention time offset, in minutes, added to
+#'   `rtime`.
 #' @param normalize_time Logical; normalize time to `[0, 1]`.
 #' @param name Trace display name.
 #' @param color Line color hex code.
@@ -163,43 +164,23 @@ check_chromatograms <- function(
 #'
 #' @export
 #'
+#' @inheritParams check_peaks_integration
 #' @param file_negative Path to negative-mode `.mzML` file (optional).
 #' @param file_positive Path to positive-mode `.mzML` file (optional).
-#' @param time_min Minimum retention time in minutes. Default is `0.5`.
-#' @param time_max Maximum retention time in minutes. Default is `32.5`.
 #' @param cad_shift CAD retention time shift in minutes, or `"auto"` / `NULL`
 #'   to estimate the optimal shift via FFT cross-correlation against the MS BPI
 #'   trace. Default is `0.05`.
 #' @param pda_shift PDA retention time shift in minutes, or `"auto"` / `NULL`
 #'   to estimate the optimal shift via FFT cross-correlation against the MS BPI
 #'   trace. Default is `0.1`.
-#' @param fourier_components Fraction of Fourier components to retain. Default
-#'   is `0.01`.
-#' @param frequency Acquisition frequency in Hz. Default is `1`.
-#' @param resample Resampling factor. Default is `1`.
 #' @param chromatograms Character vector of chromatograms to plot. Default is
 #'   `c("bpi_pos", "cad_pos", "pda_pos")`.
-#' @param headers Named character vector mapping detector types (`"bpi"`,
-#'   `"pda"`, `"cad"`) to `.mzML` chromatogram header IDs.
 #' @param type Type of chromatogram to display: `"baselined"` or `"improved"`.
 #'   Default is `"baselined"`.
 #' @param normalize_intensity Logical; normalize intensity to `[0, 1]`. Default
 #'   is `TRUE`.
 #' @param normalize_time Logical; normalize time to `[0, 1]`. Default is
 #'   `FALSE`.
-#' @param show_example Logical; use bundled example data. Default is `FALSE`.
-#' @param intensity_floor Small positive value for intensity floor. Default is
-#'   `0.001`.
-#' @param k2 Second-derivative weight for signal sharpening. Default is `250`.
-#' @param k4 Fourth-derivative weight for signal sharpening. Default is
-#'   `1250000`.
-#' @param sigma Gaussian sigma for signal sharpening. Default is `0.05`.
-#' @param smoothing_width Moving-average window width for derivative smoothing.
-#'   Default is `8`.
-#' @param baseline_method Baseline correction method passed to
-#'   [baseline::baseline()]. Default is `"peakDetection"`.
-#' @param improve_signal Logical; apply Fourier filtering and sharpening.
-#'   Default is `TRUE`.
 #'
 #' @return A `plotly` htmlwidget displaying the aligned chromatograms.
 #'

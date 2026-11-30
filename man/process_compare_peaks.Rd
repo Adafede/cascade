@@ -23,42 +23,53 @@ process_compare_peaks(
 )
 }
 \arguments{
-\item{file}{Path to \code{.mzML} file (optional when \code{show_example = TRUE}).}
+\item{file}{Path to the \code{.mzML} file (unused when \code{show_example = TRUE}).}
 
-\item{features}{Path to feature table (optional when \code{show_example = TRUE}).}
+\item{features}{Path to the mzmine feature table \code{.csv} (unused when
+\code{show_example = TRUE}).}
 
 \item{type}{Chromatogram processing stage: \code{"original"}, \code{"baselined"}, or
 \code{"improved"}. Default is \code{"baselined"}.}
 
-\item{detector}{Detector type: \code{"cad"}, \code{"bpi"}, or \code{"pda"}. Default is
+\item{detector}{Detector trace: \code{"cad"}, \code{"bpi"}, or \code{"pda"}. Default is
 \code{"cad"}.}
 
-\item{headers}{Named character vector mapping detector types to \code{.mzML}
-chromatogram header IDs.}
+\item{headers}{Named character vector mapping detector types (\code{"bpi"},
+\code{"pda"}, \code{"cad"}) to \code{.mzML} chromatogram IDs.}
 
 \item{export_dir}{Directory where the output \code{.tsv} files are written.
 Default is \code{"data/interim/peaks"}.}
 
-\item{show_example}{Logical; use bundled example data. Default is \code{FALSE}.}
+\item{show_example}{Logical; use the bundled example data. Default is
+\code{FALSE}.}
 
-\item{fourier_components}{Fraction of Fourier components to retain. Default
-is \code{0.01}.}
+\item{fourier_components}{Low-pass cutoff \code{c}, as a fraction of the length
+of the reflection-padded trace: frequency bin \code{f} is weighted by
+\verb{1 / (1 + (f / (2 n c))^8)}. Values \verb{>= 0.5} disable filtering. Default is
+\code{0.01}.}
 
-\item{frequency}{Acquisition frequency in Hz. Default is \code{1}.}
+\item{frequency}{Sampling frequency, in Hz, of the grid onto which the trace
+is resampled before sharpening; the grid step is
+\code{1 / (60 * frequency * resample)} min. Default is \code{1}.}
 
-\item{min_area}{Minimum relative area fraction for peak filtering. Default is
-\code{0.005}.}
+\item{min_area}{Peaks whose integral is below this fraction of the summed
+integral of all detected peaks are discarded. Default is \code{0.005}.}
 
-\item{min_intensity}{Minimum MS intensity for feature filtering. Default is
+\item{min_intensity}{Features whose maximum intensity in the sample
+(\code{intensity_range:max}) is below this value are discarded. Default is
 \code{1e4}.}
 
-\item{resample}{Resampling factor. Default is \code{1}.}
+\item{resample}{Multiplier of \code{frequency} for the resampling grid. Default
+is \code{1}.}
 
-\item{shift}{Retention time shift in minutes. Default is \code{0.05}.}
+\item{shift}{Detector-to-MS retention time offset, in minutes: detector time
+\code{t} corresponds to MS time \code{t + shift}. Applied to the MS1 XIC extraction
+window; feature-to-peak assignment compares MS feature times with detector
+times without the shift. Default is \code{0.05}.}
 
-\item{time_min}{Minimum retention time in minutes. Default is \code{0.5}.}
+\item{time_min}{Lower retention time bound, in minutes. Default is \code{0.5}.}
 
-\item{time_max}{Maximum retention time in minutes. Default is \code{32.5}.}
+\item{time_max}{Upper retention time bound, in minutes. Default is \code{32.5}.}
 }
 \value{
 Invisibly returns a named list with two \code{data.table} elements:
