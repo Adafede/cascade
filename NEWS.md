@@ -1,4 +1,28 @@
-# cascade
+# cascade (development version)
+
+## Breaking changes
+
+- `generate_pseudochromatograms()` no longer accepts `shift`; it was ignored.
+
+## Bug fixes
+
+- `noise_threshold` in `check_peaks_integration()` now discards apexes at or
+  below the threshold; it was previously ignored. Example outputs are unchanged.
+- `fit = "raw"` reports FWHM from interpolated half-height crossings,
+  `sd = FWHM / (2 sqrt(2 ln 2))`, and the window maximum as height. It
+  previously reported the peak base width as `sd`, so `sd_max` removed most raw
+  peaks.
+- A peak window containing one point integrates to `0`.
+- With `show_example = TRUE`, informed and not-informed feature tables are
+  always the bundled datasets, not files found under the working directory.
+- Features outside peaks keep `integral` equal to their default area instead of
+  `NA`.
+- The taxonomic prioritization matches a candidate organism to the studied
+  species only by exact name or genus; substring matches such as `"Aster"` in
+  `"Asteriscus maritimus"` no longer count.
+- LOTUS structures listed twice (classified and unclassified) join once.
+- Taxon names containing backslashes are escaped in SPARQL literals.
+- SPARQL request timeouts below 1 s are no longer truncated to `0` (no limit).
 
 # cascade 0.0.0.9003
 

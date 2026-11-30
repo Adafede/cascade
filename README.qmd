@@ -108,17 +108,20 @@ Further step-by-step examples are available in the
 
 ## Scope and Limitations
 
-- **Network-dependent functions**: `generate_ids()` queries the live Wikidata
-  SPARQL endpoint (`query.wikidata.org`, falling back to QLever), and
-  `generate_tables()` downloads the LOTUS snapshot archive from Zenodo on first
-  run unless already cached under `tools::R_user_dir("cascade", "cache")`.
+- **Network-dependent functions**: `generate_ids()` queries the Wikidata SPARQL
+  endpoint (`query.wikidata.org`, falling back to QLever). `generate_ids()` and
+  `generate_tables()` download the LOTUS snapshot from Zenodo to
+  `data/source/libraries/lotus.csv.gz` under the working directory when that
+  file is absent.
 - **Detector assumptions**: `process_compare_peaks()` correlates MS1 XICs
-  against a chosen trace (`"CAD"`, `"PDA"`, or `"ELSD"`); trace quality and
-  retention-time offset (`cad_shift`, `pda_shift`, or `"auto"`) affect
-  feature-to-peak matching.
-- **Bundled data coverage**: Built-in examples illustrate *Swertia chirayita*
-  positive- and negative-mode extracts; external files must follow mzmine CSV
-  and TIMA TSV column schemas.
+  against one trace, `detector = "cad"`, `"pda"`, or `"bpi"`; another universal
+  detector (e.g. ELSD) is read by mapping its chromatogram ID in `headers`. The
+  detector-to-MS offset `shift` (min) moves the XIC window;
+  `check_chromatograms_alignment()` can estimate it (`cad_shift = "auto"`).
+- **Bundled data coverage**: *Swertia chirayita* extract. Chromatograms are
+  bundled for both polarities; MS1 data, features, and annotations for positive
+  mode only. External files must follow the mzmine CSV and TIMA TSV column
+  schemas.
 
 ## Citations and Dependencies
 
