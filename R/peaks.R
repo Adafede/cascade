@@ -51,7 +51,8 @@ peaks_progress <- function(
 #' @param rt Numeric vector of retention times.
 #' @param int Numeric vector of intensities.
 #'
-#' @return Numeric(1) trapezoidal integral.
+#' @return Numeric(1) trapezoidal integral of `pmax(0, int)` over `rt`, in
+#'   intensity x `rt` units; `0` for fewer than two points.
 #' @keywords internal
 #' @noRd
 trapz_integral <- function(rt, int) {
@@ -63,7 +64,7 @@ trapz_integral <- function(rt, int) {
     return(0)
   }
   if (n == 1L) {
-    return(int[1L])
+    return(0)
   }
   ord <- order(rt)
   rt <- rt[ord]
@@ -421,7 +422,7 @@ extract_ms_progress <- function(xs, ms_data, rts, mzs) {
   sp_int <- spectra$intensity
 
   lapply(xs, function(x) {
-    message("CAD Peak: ", x)
+    message("Peak: ", x)
     rt_mat <- rts[[x]]
     mz_mat <- do.call(rbind, mzs[[x]])
     n_feat <- nrow(mz_mat)
@@ -502,7 +503,7 @@ extract_ms_peak <- function(x) {
 compare_peaks <- function(x, list_ms_peaks, peaks_prelist) {
   ms_pks <- list_ms_peaks[[x]]
   if (length(ms_pks) == 0L) {
-    return(rep(list(0), length(x)))
+    return(list())
   }
   chrom_pk <- peaks_prelist$list_chromato_peaks[[x]]
   x_rt <- chrom_pk$rtime

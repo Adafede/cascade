@@ -35,7 +35,7 @@ taxon_name_to_qid <- function(taxon_name) {
       "  ?taxon wdt:P225 \"%s\" .\n",
       "}"
     ),
-    gsub('"', '\\"', taxon_name, fixed = TRUE)
+    gsub('"', '\\"', gsub("\\", "\\\\", taxon_name, fixed = TRUE), fixed = TRUE)
   )
 
   res <- query_wikidata(sparql_query = query)

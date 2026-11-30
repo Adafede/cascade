@@ -20,7 +20,6 @@ generate_pseudochromatograms(
   fourier_components = 0.01,
   frequency = 1,
   resample = 1,
-  shift = 0.05,
   time_min = 0.5,
   time_max = 32.5,
   intensity_floor = 0.001,
@@ -45,15 +44,16 @@ generate_pseudochromatograms(
 \item{features_not_informed}{Path to non-informed features \code{.tsv} file
 (optional when \code{show_example = TRUE}).}
 
-\item{file}{Path to \code{.mzML} file (optional when \code{show_example = TRUE}).}
+\item{file}{Path to the \code{.mzML} file (unused when \code{show_example = TRUE}).}
 
-\item{headers}{Named character vector mapping detector types to \code{.mzML}
-chromatogram header IDs.}
+\item{headers}{Named character vector mapping detector types (\code{"bpi"},
+\code{"pda"}, \code{"cad"}) to \code{.mzML} chromatogram IDs.}
 
-\item{detector}{Detector type: \code{"cad"}, \code{"bpi"}, or \code{"pda"}. Default is
+\item{detector}{Detector trace: \code{"cad"}, \code{"bpi"}, or \code{"pda"}. Default is
 \code{"cad"}.}
 
-\item{show_example}{Logical; use bundled example data. Default is \code{FALSE}.}
+\item{show_example}{Logical; use the bundled example data. Default is
+\code{FALSE}.}
 
 \item{min_confidence}{Minimum final annotation confidence score. Default is
 \code{0.4}.}
@@ -69,36 +69,44 @@ Default is \code{0.8}.}
 \item{organism}{Investigated organism scientific name for taxonomic
 prioritization. Default is \code{"Swertia chirayita"}.}
 
-\item{fourier_components}{Fraction of Fourier components to retain. Default
-is \code{0.01}.}
+\item{fourier_components}{Low-pass cutoff \code{c}, as a fraction of the length
+of the reflection-padded trace: frequency bin \code{f} is weighted by
+\verb{1 / (1 + (f / (2 n c))^8)}. Values \verb{>= 0.5} disable filtering. Default is
+\code{0.01}.}
 
-\item{frequency}{Acquisition frequency in Hz. Default is \code{1}.}
+\item{frequency}{Sampling frequency, in Hz, of the grid onto which the trace
+is resampled before sharpening; the grid step is
+\code{1 / (60 * frequency * resample)} min. Default is \code{1}.}
 
-\item{resample}{Resampling factor. Default is \code{1}.}
+\item{resample}{Multiplier of \code{frequency} for the resampling grid. Default
+is \code{1}.}
 
-\item{shift}{Retention time shift in minutes. Default is \code{0.05}.}
+\item{time_min}{Lower retention time bound, in minutes. Default is \code{0.5}.}
 
-\item{time_min}{Minimum retention time in minutes. Default is \code{0.5}.}
+\item{time_max}{Upper retention time bound, in minutes. Default is \code{32.5}.}
 
-\item{time_max}{Maximum retention time in minutes. Default is \code{32.5}.}
+\item{intensity_floor}{When the trace minimum is \verb{<= 0}, the trace is
+offset by \code{abs(min) + intensity_floor} before filtering; baseline
+correction removes the offset. Default is \code{0.001}.}
 
-\item{intensity_floor}{Small positive value for intensity floor. Default is
-\code{0.001}.}
+\item{k2}{Divisor of the second-derivative term in the sharpened trace
+\verb{y - (sigma / k2) y'' + (sigma / k4) y''''}, derivatives taken with
+respect to retention time in minutes. Default is \code{250}.}
 
-\item{k2}{Second-derivative weight for signal sharpening. Default is \code{250}.}
-
-\item{k4}{Fourth-derivative weight for signal sharpening. Default is
+\item{k4}{Divisor of the fourth-derivative term (see \code{k2}). Default is
 \code{1250000}.}
 
-\item{sigma}{Gaussian sigma for signal sharpening. Default is \code{0.05}.}
+\item{sigma}{Dimensionless weight of both derivative terms (see \code{k2}).
+Default is \code{0.05}.}
 
-\item{smoothing_width}{Moving-average window width for derivative smoothing.
-Default is \code{8}.}
+\item{smoothing_width}{Width, in grid samples, of the centered running mean
+applied before and after each differentiation. Default is \code{8}.}
 
 \item{baseline_method}{Baseline correction method passed to
 \code{\link[baseline:baseline]{baseline::baseline()}}. Default is \code{"peakDetection"}.}
 
-\item{improve_signal}{Logical; apply Fourier filtering and sharpening.
+\item{improve_signal}{Logical; apply filtering, resampling, and sharpening.
+When \code{FALSE}, the trace is only cropped to \verb{[time_min, time_max]}.
 Default is \code{TRUE}.}
 
 \item{correct_acn}{Logical; apply acetonitrile gradient response correction

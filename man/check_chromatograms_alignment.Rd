@@ -34,9 +34,9 @@ check_chromatograms_alignment(
 
 \item{file_positive}{Path to positive-mode \code{.mzML} file (optional).}
 
-\item{time_min}{Minimum retention time in minutes. Default is \code{0.5}.}
+\item{time_min}{Lower retention time bound, in minutes. Default is \code{0.5}.}
 
-\item{time_max}{Maximum retention time in minutes. Default is \code{32.5}.}
+\item{time_max}{Upper retention time bound, in minutes. Default is \code{32.5}.}
 
 \item{cad_shift}{CAD retention time shift in minutes, or \code{"auto"} / \code{NULL}
 to estimate the optimal shift via FFT cross-correlation against the MS BPI
@@ -46,18 +46,23 @@ trace. Default is \code{0.05}.}
 to estimate the optimal shift via FFT cross-correlation against the MS BPI
 trace. Default is \code{0.1}.}
 
-\item{fourier_components}{Fraction of Fourier components to retain. Default
-is \code{0.01}.}
+\item{fourier_components}{Low-pass cutoff \code{c}, as a fraction of the length
+of the reflection-padded trace: frequency bin \code{f} is weighted by
+\verb{1 / (1 + (f / (2 n c))^8)}. Values \verb{>= 0.5} disable filtering. Default is
+\code{0.01}.}
 
-\item{frequency}{Acquisition frequency in Hz. Default is \code{1}.}
+\item{frequency}{Sampling frequency, in Hz, of the grid onto which the trace
+is resampled before sharpening; the grid step is
+\code{1 / (60 * frequency * resample)} min. Default is \code{1}.}
 
-\item{resample}{Resampling factor. Default is \code{1}.}
+\item{resample}{Multiplier of \code{frequency} for the resampling grid. Default
+is \code{1}.}
 
 \item{chromatograms}{Character vector of chromatograms to plot. Default is
 \code{c("bpi_pos", "cad_pos", "pda_pos")}.}
 
 \item{headers}{Named character vector mapping detector types (\code{"bpi"},
-\code{"pda"}, \code{"cad"}) to \code{.mzML} chromatogram header IDs.}
+\code{"pda"}, \code{"cad"}) to \code{.mzML} chromatogram IDs.}
 
 \item{type}{Type of chromatogram to display: \code{"baselined"} or \code{"improved"}.
 Default is \code{"baselined"}.}
@@ -68,25 +73,31 @@ is \code{TRUE}.}
 \item{normalize_time}{Logical; normalize time to \verb{[0, 1]}. Default is
 \code{FALSE}.}
 
-\item{show_example}{Logical; use bundled example data. Default is \code{FALSE}.}
+\item{show_example}{Logical; use the bundled example data. Default is
+\code{FALSE}.}
 
-\item{intensity_floor}{Small positive value for intensity floor. Default is
-\code{0.001}.}
+\item{intensity_floor}{When the trace minimum is \verb{<= 0}, the trace is
+offset by \code{abs(min) + intensity_floor} before filtering; baseline
+correction removes the offset. Default is \code{0.001}.}
 
-\item{k2}{Second-derivative weight for signal sharpening. Default is \code{250}.}
+\item{k2}{Divisor of the second-derivative term in the sharpened trace
+\verb{y - (sigma / k2) y'' + (sigma / k4) y''''}, derivatives taken with
+respect to retention time in minutes. Default is \code{250}.}
 
-\item{k4}{Fourth-derivative weight for signal sharpening. Default is
+\item{k4}{Divisor of the fourth-derivative term (see \code{k2}). Default is
 \code{1250000}.}
 
-\item{sigma}{Gaussian sigma for signal sharpening. Default is \code{0.05}.}
+\item{sigma}{Dimensionless weight of both derivative terms (see \code{k2}).
+Default is \code{0.05}.}
 
-\item{smoothing_width}{Moving-average window width for derivative smoothing.
-Default is \code{8}.}
+\item{smoothing_width}{Width, in grid samples, of the centered running mean
+applied before and after each differentiation. Default is \code{8}.}
 
 \item{baseline_method}{Baseline correction method passed to
 \code{\link[baseline:baseline]{baseline::baseline()}}. Default is \code{"peakDetection"}.}
 
-\item{improve_signal}{Logical; apply Fourier filtering and sharpening.
+\item{improve_signal}{Logical; apply filtering, resampling, and sharpening.
+When \code{FALSE}, the trace is only cropped to \verb{[time_min, time_max]}.
 Default is \code{TRUE}.}
 }
 \value{

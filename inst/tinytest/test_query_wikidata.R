@@ -276,6 +276,26 @@ local({
   )
   expect_identical(taxon_name_to_qid("NonExistentTaxon"), character(0L))
 
+  # Backslashes and quotes in taxon names are escaped in the SPARQL literal
+  query_store <- new.env()
+  orig_qw <- get("query_wikidata", envir = asNamespace("cascade"))
+  make_capture <- function(store) {
+    force(store)
+    function(sparql_query, ...) {
+      store$q <- sparql_query
+      data.frame(taxon = character(0L))
+    }
+  }
+  unlockBinding("query_wikidata", asNamespace("cascade"))
+  assign(
+    "query_wikidata",
+    make_capture(query_store),
+    envir = asNamespace("cascade")
+  )
+  taxon_name_to_qid('a\\" } #')
+  assign("query_wikidata", orig_qw, envir = asNamespace("cascade"))
+  expect_true(grepl('wdt:P225 "a\\\\\\" } #"', query_store$q, fixed = TRUE))
+
   # --- 4. wiki_progress ---
   assign(
     "curl_download",
@@ -382,6 +402,24 @@ tp_res <- tables_progress(
   structures_classified = sc_mock
 )
 expect_identical(nrow(tp_res$nonempty), 3L)
+
+# A structure listed twice in LOTUS (classified and unclassified) joins once,
+# keeping the classified row
+sc_dup <- data.table::rbindlist(list(
+  sc_mock,
+  data.table::data.table(
+    structure_id = "IK1",
+    chemical_pathway = "",
+    chemical_superclass = "",
+    chemical_class = ""
+  )
+))
+tp_dup <- tables_progress(
+  list(nonempty = wiki_nonempty),
+  structures_classified = sc_dup
+)
+expect_identical(nrow(tp_dup$nonempty), 3L)
+expect_true(all(nzchar(tp_dup$nonempty$chemical_pathway)))
 expect_false(any(
   c("references_ids", "structure_id", "structureSmiles") %in%
     names(tp_res$nonempty)

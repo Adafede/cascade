@@ -5,12 +5,13 @@
 #' @param lambdas Character or numeric vector of wavelength/channel identifiers.
 #' @param fit Character(1) peak fitting model: `"egh"` (exponential-Gaussian
 #'   hybrid), `"gaussian"`, or `"raw"`.
-#' @param sd.max Numeric(1) maximum allowed peak width (`sd`) in index units.
+#' @param sd.max Numeric(1) maximum fitted `sd`, in samples (rows of the
+#'   chromatogram matrix); `NULL` disables the filter.
 #' @param max.iter Integer(1) maximum fitting iterations.
-#' @param time.units Character(1) output time unit scaling (`"min"`, `"s"`, or
-#'   `"ms"`).
-#' @param estimate_purity Logical(1) compatibility parameter.
-#' @param noise_threshold Numeric(1) minimum peak amplitude threshold.
+#' @param time.units Character(1) output time unit (`"min"`, `"s"`, or
+#'   `"ms"`); row names of the chromatogram matrices are in minutes.
+#' @param noise_threshold Numeric(1) apexes with intensity `<=` this value are
+#'   discarded, in the units of the chromatogram.
 #' @param collapse Logical(1); bind wavelength tables per sample into a single
 #'   `data.frame`.
 #' @param ... Additional arguments passed to internal `find_peaks()`.
@@ -30,7 +31,6 @@ get_peaks <- function(
   sd.max = 50, # nolint: object_name_linter.
   max.iter = 100, # nolint: object_name_linter.
   time.units = c("min", "s", "ms"), # nolint: object_name_linter.
-  estimate_purity = FALSE,
   noise_threshold = 0.001,
   collapse = FALSE,
   ...
@@ -96,7 +96,6 @@ get_peaks <- function(
     smooth_type = c("gaussian", "box", "savgol", "mva", "tmva", "none"),
     smooth_window = 0.001,
     slope_thresh = 0,
-    amp_thresh = 0,
     bounds = TRUE
   ) {
     smooth_type <- match.arg(
@@ -150,7 +149,9 @@ get_peaks <- function(
     nd <- length(d)
     p1 <- which(sign(d[1:(nd - 1L)]) > sign(d[2:nd]))
     p2 <- which(abs(diff(d)) > slope_thresh)
-    p3 <- which(y > amp_thresh)
+    # Index i in p1 marks the sign change between d[i] = y[i + 1] - y[i] and
+    # d[i + 1], so the extremum sample is y[i + 1].
+    p3 <- which(y[-1L] > noise_threshold)
     p <- intersect(intersect(p1, p2), p3)
     if (bounds) {
       p4 <- which(sign(d[1:(nd - 1L)]) < sign(d[2:nd]))
@@ -218,8 +219,7 @@ get_peaks <- function(
             "FWHM",
             "height",
             "area",
-            "r.squared",
-            "purity"
+            "r.squared"
           ),
           "egh" = c(
             "rt",
@@ -230,8 +230,7 @@ get_peaks <- function(
             "FWHM",
             "height",
             "area",
-            "r.squared",
-            "purity"
+            "r.squared"
           ),
           "raw" = c(
             "rt",
@@ -240,8 +239,7 @@ get_peaks <- function(
             "sd",
             "FWHM",
             "height",
-            "area",
-            "purity"
+            "area"
           )
         )
         no_peaks_mat <- as.data.frame(matrix(
@@ -264,19 +262,6 @@ get_peaks <- function(
             peak_loc <- seq.int(row_pos[2L], row_pos[3L])
             y_pk <- y[peak_loc]
             n_pk <- length(y_pk)
-            if (fit == "raw") {
-              area <- sum((y_pk[-1L] + y_pk[-n_pk]) / 2, na.rm = TRUE)
-              return(c(
-                rt = xloc,
-                start = row_pos[2L],
-                end = row_pos[3L],
-                sd = row_pos[3L] - row_pos[2L],
-                FWHM = 2.35 * (row_pos[3L] - row_pos[2L]),
-                height = y[xloc],
-                area = area,
-                purity = NA_real_
-              ))
-            }
             start_center <- xloc
             valid_obs <- !is.na(y_pk)
             x_obs <- peak_loc[valid_obs]
@@ -319,6 +304,19 @@ get_peaks <- function(
             b_half <- max(0.25, mu_init - t_left)
             a_half <- max(0.25, t_right - mu_init)
             c_fwhm <- 2 * sqrt(2 * log(2))
+
+            if (fit == "raw") {
+              fwhm_raw <- t_right - t_left
+              return(c(
+                rt = xloc,
+                start = row_pos[2L],
+                end = row_pos[3L],
+                sd = fwhm_raw / c_fwhm,
+                FWHM = fwhm_raw,
+                height = start_height,
+                area = sum((y_pk[-1L] + y_pk[-n_pk]) / 2, na.rm = TRUE)
+              ))
+            }
 
             if (fit == "gaussian") {
               sd_init <- (a_half + b_half) / c_fwhm
@@ -433,8 +431,7 @@ get_peaks <- function(
                 FWHM = fwhm_fit,
                 height = h_fit,
                 area = area,
-                r.squared = r_sq,
-                purity = NA_real_
+                r.squared = r_sq
               )
             } else {
               c(
@@ -446,8 +443,7 @@ get_peaks <- function(
                 FWHM = fwhm_fit,
                 height = h_fit,
                 area = area,
-                r.squared = r_sq,
-                purity = NA_real_
+                r.squared = r_sq
               )
             }
           }
@@ -468,10 +464,7 @@ get_peaks <- function(
           if (!is.null(sd.max)) {
             huhn <- huhn[huhn$sd < sd.max, , drop = FALSE]
           }
-          pks <- try(huhn[huhn$rt > 0, , drop = FALSE], silent = TRUE)
-          if (inherits(pks, "try-error") || nrow(pks) == 0L) {
-            pks <- no_peaks_mat
-          }
+          pks <- if (nrow(huhn) == 0L) no_peaks_mat else huhn
         }
         pks <- cbind(sample = names(chrom_list)[sample], lambda, pks)
         pks <- remove_bad_peaks(pks, n = nrow(chrom_list[[sample]]))

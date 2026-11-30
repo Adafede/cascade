@@ -189,7 +189,6 @@ res_zero_h <- get_peaks(
   lambdas = "254",
   fit = "gaussian",
   smooth_type = "none",
-  amp_thresh = -20,
   noise_threshold = -1
 )$s1[["254"]]
 expect_identical(nrow(res_zero_h), 1L)
@@ -221,3 +220,61 @@ res_max_lam <- get_peaks(
 )$s1[["max"]]
 expect_identical(nrow(res_max_lam), 2L)
 expect_equal(res_max_lam$rt, c(15, 35), tolerance = 0.1)
+
+# 13. noise_threshold drops apexes at or below the threshold
+t_noise <- seq(1, 200, by = 1)
+y_noise <- exp(-(t_noise - 60)^2 / (2 * 5^2)) +
+  5e-4 * exp(-(t_noise - 150)^2 / (2 * 5^2))
+mat_noise <- matrix(
+  y_noise,
+  ncol = 1L,
+  dimnames = list(as.character(t_noise), "254")
+)
+res_noise_0 <- get_peaks(
+  list(s1 = mat_noise),
+  lambdas = "254",
+  fit = "gaussian",
+  smooth_type = "none",
+  noise_threshold = 0
+)$s1[["254"]]
+res_noise_1 <- get_peaks(
+  list(s1 = mat_noise),
+  lambdas = "254",
+  fit = "gaussian",
+  smooth_type = "none",
+  noise_threshold = 1e-3
+)$s1[["254"]]
+expect_identical(nrow(res_noise_0), 2L)
+expect_identical(nrow(res_noise_1), 1L)
+
+# 14. Raw fit: FWHM from interpolated half-height crossings, sd = FWHM /
+# (2 sqrt(2 ln 2)), trapezoidal area of the observed signal
+t_raw <- seq(1, 300, by = 1)
+raw_sd <- 20
+y_raw <- 10 * exp(-(t_raw - 150)^2 / (2 * raw_sd^2))
+mat_raw <- matrix(
+  y_raw,
+  ncol = 1L,
+  dimnames = list(as.character(t_raw), "254")
+)
+res_raw <- get_peaks(
+  list(s1 = mat_raw),
+  lambdas = "254",
+  fit = "raw",
+  sd.max = NULL,
+  smooth_type = "none"
+)$s1[["254"]]
+expect_identical(nrow(res_raw), 1L)
+expect_equal(res_raw$FWHM, 2 * sqrt(2 * log(2)) * raw_sd, tolerance = 1e-3)
+expect_equal(res_raw$sd, raw_sd, tolerance = 1e-3)
+expect_equal(res_raw$height, 10)
+expect_equal(res_raw$area, 10 * sqrt(2 * pi) * raw_sd, tolerance = 1e-4)
+
+# 15. Raw fit is kept under the default sd.max when its sd is below it
+res_raw_default <- get_peaks(
+  list(s1 = mat_raw),
+  lambdas = "254",
+  fit = "raw",
+  smooth_type = "none"
+)$s1[["254"]]
+expect_identical(nrow(res_raw_default), 1L)

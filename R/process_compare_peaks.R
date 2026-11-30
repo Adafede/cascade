@@ -9,28 +9,11 @@
 #'
 #' @export
 #'
-#' @param file Path to `.mzML` file (optional when `show_example = TRUE`).
-#' @param features Path to feature table (optional when `show_example = TRUE`).
+#' @inheritParams check_peaks_integration
 #' @param type Chromatogram processing stage: `"original"`, `"baselined"`, or
 #'   `"improved"`. Default is `"baselined"`.
-#' @param detector Detector type: `"cad"`, `"bpi"`, or `"pda"`. Default is
-#'   `"cad"`.
-#' @param headers Named character vector mapping detector types to `.mzML`
-#'   chromatogram header IDs.
 #' @param export_dir Directory where the output `.tsv` files are written.
 #'   Default is `"data/interim/peaks"`.
-#' @param show_example Logical; use bundled example data. Default is `FALSE`.
-#' @param fourier_components Fraction of Fourier components to retain. Default
-#'   is `0.01`.
-#' @param frequency Acquisition frequency in Hz. Default is `1`.
-#' @param min_area Minimum relative area fraction for peak filtering. Default is
-#'   `0.005`.
-#' @param min_intensity Minimum MS intensity for feature filtering. Default is
-#'   `1e4`.
-#' @param resample Resampling factor. Default is `1`.
-#' @param shift Retention time shift in minutes. Default is `0.05`.
-#' @param time_min Minimum retention time in minutes. Default is `0.5`.
-#' @param time_max Maximum retention time in minutes. Default is `32.5`.
 #'
 #' @return Invisibly returns a named list with two `data.table` elements:
 #'   `features_informed` and `features_not_informed`.

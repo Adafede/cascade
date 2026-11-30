@@ -466,6 +466,22 @@ make_chromatographiable <- function(
   ]
 }
 
+#' Match a candidate's source organism against the studied species
+#'
+#' @param organism Character vector of candidate source organisms (a species
+#'   binomial or a genus name).
+#' @param species Character vector of studied species binomials.
+#'
+#' @return Logical vector: `TRUE` when `organism` equals `species` or is its
+#'   genus (the first word of `species`); `FALSE` when either is `NA`.
+#' @keywords internal
+#' @noRd
+organism_matches <- function(organism, species) {
+  !is.na(organism) &
+    !is.na(species) &
+    (organism == species | startsWith(species, paste0(organism, " ")))
+}
+
 #' Prepare peak comparison tables across similarity and taxonomy filters
 #'
 #' @param features_informed Path to informed features table (or `NULL`).
@@ -580,7 +596,8 @@ prepare_comparison <- function(
   peaks_min <- add_id_cols(join_candidates(peaks_outside))
   peaks_min[, `:=`(
     peak_rt_apex = rt,
-    peak_area = default_peak_area
+    peak_area = default_peak_area,
+    integral = default_peak_area
   )]
 
   combine_excluded <- function(kept_dt) {
@@ -607,16 +624,7 @@ prepare_comparison <- function(
     bco <- peaks_maj_precor_taxo$best_candidate_organism
     sp <- peaks_maj_precor_taxo$species
     valid_pair <- !is.na(bco) & !is.na(sp)
-    taxo_val <- integer(nrow(peaks_maj_precor_taxo))
-    if (any(valid_pair)) {
-      taxo_val[valid_pair] <- as.integer(mapply(
-        grepl,
-        pattern = bco[valid_pair],
-        x = sp[valid_pair],
-        MoreArgs = list(fixed = TRUE),
-        USE.NAMES = FALSE
-      ))
-    }
+    taxo_val <- as.integer(organism_matches(bco, sp))
     taxo_2_val <- as.integer(valid_pair & bco == sp)
 
     peaks_maj_precor_taxo[, `:=`(

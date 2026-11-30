@@ -257,7 +257,9 @@ expect_equal(ext_res[[2L]][[2L]]$rtime, c(0.5, 1), tolerance = 1e-12)
 
 trapz_integral <- utils::getFromNamespace("trapz_integral", "cascade")
 expect_identical(trapz_integral(numeric(0L), numeric(0L)), 0)
-expect_identical(trapz_integral(1.5, 25), 25)
+expect_identical(trapz_integral(1.5, 25), 0)
+expect_equal(trapz_integral(c(0, 1, 2), c(0, 2, 0)), 2)
+expect_equal(trapz_integral(c(2, 0, 1), c(0, 0, 2)), 2)
 
 # Flat slice in normalize_chromato and zero-integral join_peaks
 nc_flat <- normalize_chromato(
@@ -289,7 +291,7 @@ expect_identical(nrow(jp_zero), 0L)
 # 1. Empty ms_pks
 expect_identical(
   compare_peaks(1L, list(list()), list()),
-  list(0)
+  list()
 )
 # 2. Identical retention time vectors
 p_pre_same <- list(

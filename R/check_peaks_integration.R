@@ -88,45 +88,64 @@ plot_peak_detection <- function(df1, df2, fun) {
 #'
 #' @export
 #'
-#' @param file Path to `.mzML` file (optional when `show_example = TRUE`).
-#' @param features Path to feature table (optional when `show_example = TRUE`).
-#' @param detector Detector type: `"cad"`, `"bpi"`, or `"pda"`. Default is
+#' @param file Path to the `.mzML` file (unused when `show_example = TRUE`).
+#' @param features Path to the mzmine feature table `.csv` (unused when
+#'   `show_example = TRUE`).
+#' @param detector Detector trace: `"cad"`, `"bpi"`, or `"pda"`. Default is
 #'   `"cad"`.
 #' @param chromatogram Chromatogram processing stage: `"original"`,
 #'   `"improved"`, or `"baselined"`. Default is `"baselined"`.
-#' @param headers Named character vector mapping detector types to `.mzML`
-#'   chromatogram header IDs.
-#' @param min_area Minimum relative area fraction for peak filtering. Default is
-#'   `0.005`.
-#' @param min_intensity Minimum MS intensity for feature filtering. Default is
+#' @param headers Named character vector mapping detector types (`"bpi"`,
+#'   `"pda"`, `"cad"`) to `.mzML` chromatogram IDs.
+#' @param min_area Peaks whose integral is below this fraction of the summed
+#'   integral of all detected peaks are discarded. Default is `0.005`.
+#' @param min_intensity Features whose maximum intensity in the sample
+#'   (`intensity_range:max`) is below this value are discarded. Default is
 #'   `1e4`.
-#' @param shift Retention time shift in minutes. Default is `0.05`.
-#' @param show_example Logical; use bundled example data. Default is `FALSE`.
-#' @param fourier_components Fraction of Fourier components to retain. Default
-#'   is `0.01`.
-#' @param time_min Minimum retention time in minutes. Default is `0.5`.
-#' @param time_max Maximum retention time in minutes. Default is `32.5`.
-#' @param frequency Acquisition frequency in Hz. Default is `1`.
-#' @param resample Resampling factor. Default is `1`.
-#' @param intensity_floor Small positive value for intensity floor. Default is
-#'   `0.001`.
-#' @param k2 Second-derivative weight for signal sharpening. Default is `250`.
-#' @param k4 Fourth-derivative weight for signal sharpening. Default is
+#' @param shift Detector-to-MS retention time offset, in minutes: detector time
+#'   `t` corresponds to MS time `t + shift`. Applied to the MS1 XIC extraction
+#'   window; feature-to-peak assignment compares MS feature times with detector
+#'   times without the shift. Default is `0.05`.
+#' @param show_example Logical; use the bundled example data. Default is
+#'   `FALSE`.
+#' @param fourier_components Low-pass cutoff `c`, as a fraction of the length
+#'   of the reflection-padded trace: frequency bin `f` is weighted by
+#'   `1 / (1 + (f / (2 n c))^8)`. Values `>= 0.5` disable filtering. Default is
+#'   `0.01`.
+#' @param time_min Lower retention time bound, in minutes. Default is `0.5`.
+#' @param time_max Upper retention time bound, in minutes. Default is `32.5`.
+#' @param frequency Sampling frequency, in Hz, of the grid onto which the trace
+#'   is resampled before sharpening; the grid step is
+#'   `1 / (60 * frequency * resample)` min. Default is `1`.
+#' @param resample Multiplier of `frequency` for the resampling grid. Default
+#'   is `1`.
+#' @param intensity_floor When the trace minimum is `<= 0`, the trace is
+#'   offset by `abs(min) + intensity_floor` before filtering; baseline
+#'   correction removes the offset. Default is `0.001`.
+#' @param k2 Divisor of the second-derivative term in the sharpened trace
+#'   `y - (sigma / k2) y'' + (sigma / k4) y''''`, derivatives taken with
+#'   respect to retention time in minutes. Default is `250`.
+#' @param k4 Divisor of the fourth-derivative term (see `k2`). Default is
 #'   `1250000`.
-#' @param sigma Gaussian sigma for signal sharpening. Default is `0.05`.
-#' @param smoothing_width Moving-average window width for derivative smoothing.
-#'   Default is `8`.
+#' @param sigma Dimensionless weight of both derivative terms (see `k2`).
+#'   Default is `0.05`.
+#' @param smoothing_width Width, in grid samples, of the centered running mean
+#'   applied before and after each differentiation. Default is `8`.
 #' @param baseline_method Baseline correction method passed to
 #'   [baseline::baseline()]. Default is `"peakDetection"`.
-#' @param sd_max Maximum standard deviation for peak filtering. Default is `50`.
-#' @param max_iter Maximum iterations for peak fitting. Default is `1000`.
-#' @param noise_threshold Noise threshold for peak detection. Default is
-#'   `0.001`.
-#' @param fit Peak fitting model: `"egh"`, `"gaussian"`, or `"raw"`. Default is
+#' @param sd_max Peaks whose fitted standard deviation exceeds this many grid
+#'   samples are discarded. Default is `50`.
+#' @param max_iter Maximum [stats::nlminb()] iterations per peak fit; `0` keeps
+#'   the analytical initial estimates. Default is `1000`.
+#' @param noise_threshold Peak apexes with intensity `<=` this value, in units
+#'   of the selected trace, are discarded. Default is `0.001`.
+#' @param fit Peak model: `"egh"` (exponential-Gaussian hybrid), `"gaussian"`,
+#'   or `"raw"` (no fit; FWHM from half-height crossings). Default is
 #'   `"egh"`.
-#' @param intensity_threshold Minimum normalized intensity threshold for peak
-#'   filtering. Default is `0.1`.
-#' @param improve_signal Logical; apply Fourier filtering and sharpening.
+#' @param intensity_threshold Detector points below this fraction of the
+#'   min-max scaled peak are dropped before correlation. Default is `0.1`.
+#' @param improve_signal Logical; apply filtering, resampling, and sharpening.
+#'   When `FALSE`, the trace is only cropped to `[time_min, time_max]`.
 #'   Default is `TRUE`.
 #'
 #' @return A `plotly` htmlwidget showing the chromatogram and detected peak
