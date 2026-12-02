@@ -33,7 +33,6 @@ preprocess_chromatograms <- utils::getFromNamespace(
   "cascade"
 )
 
-# --- runmean_center ---
 expect_identical(runmean_center(numeric(0L), 3L), numeric(0L))
 expect_identical(runmean_center(c(1, 2, 3), 1L), c(1, 2, 3))
 expect_identical(runmean_center(c(1, 2, 3), 0L), c(1, 2, 3))
@@ -73,7 +72,6 @@ expect_equal(
   tolerance = 1e-12
 )
 
-# --- deriv, middle_pts, second_der ---
 expect_identical(deriv_fn(c(1, 3, 4), c(2, 8, 6)), c(3, -2))
 expect_identical(middle_pts(c(1, 5, 6)), c(3, 5.5))
 # Second derivative of y = 3 * x^2 on uniform grid is identically 6
@@ -90,7 +88,6 @@ expect_equal(
   tolerance = 1e-12
 )
 
-# --- filter_fft ---
 x_fft <- c(2, NA, 4, 6, 8, 10, 8, 6, 4, 2)
 x_zero_na <- c(2, 0, 4, 6, 8, 10, 8, 6, 4, 2)
 expect_identical(
@@ -112,7 +109,6 @@ expect_equal(
   tolerance = 1e-12
 )
 
-# --- signal_sharpening ---
 runmean_symmetric <- utils::getFromNamespace("runmean_symmetric", "cascade")
 estimate_rt_shift <- utils::getFromNamespace("estimate_rt_shift", "cascade")
 expect_identical(runmean_symmetric(numeric(0L), 4L), numeric(0L))
@@ -164,7 +160,6 @@ expect_true(s_pos[49L] > s_no_d4[49L])
 # 1..101 -> index 49 in 3..99) remains strictly symmetric
 expect_equal(s_pos[49L - (1:20)], s_pos[49L + (1:20)], tolerance = 1e-12)
 
-# --- estimate_rt_shift ---
 t_shift_grid <- seq(0, 5, by = 0.01)
 y_shift_ref <- exp(-((t_shift_grid - 2.5)^2) / 0.02)
 df_shift_ref <- data.frame(rtime = t_shift_grid, intensity = y_shift_ref)
@@ -197,7 +192,6 @@ expect_identical(
   0
 )
 
-# --- improve_signal and improve_signals_progress ---
 df_pos <- data.frame(
   rtime = seq(0, 2, length.out = 50L),
   intensity = seq(1, 10, length.out = 50L)
@@ -268,7 +262,6 @@ prog_res <- improve_signals_progress(
 expect_identical(names(prog_res), c("a", "b"))
 expect_equal(prog_res$a, imp_pos, tolerance = 1e-12)
 
-# --- baseline_chromatogram ---
 df_bl <- data.frame(
   rtime = seq(1, 20, by = 1),
   intensity = c(
@@ -299,7 +292,6 @@ expect_identical(bl_out$rtime, df_bl$rtime)
 expect_identical(nrow(bl_out), nrow(df_bl))
 expect_true(all(is.finite(bl_out$intensity)))
 
-# --- normalize_chromatograms_list ---
 raw_chrom <- data.frame(rtime = c(2, 4, 8), intensity = c(10, 50, 25))
 n_int_only <- normalize_chromatograms_list(
   raw_chrom,
@@ -341,7 +333,6 @@ expect_equal(
   tolerance = 1e-12
 )
 
-# --- change_intensity_name & extract_chromatogram ---
 custom_df <- data.frame(ret_t = c(1.5, 2.5), sig = c(100, 200))
 expect_identical(
   change_intensity_name(custom_df, name_rt = "ret_t", name_intensity = "sig"),
@@ -413,7 +404,6 @@ imp_short <- improve_signal(
 )
 expect_identical(nrow(imp_short), 0L)
 
-# --- preprocess_chromatograms ---
 raw_list <- list(
   data.frame(
     rtime = seq(0, 2, length.out = 40L),

@@ -39,15 +39,17 @@ plot_tima <- function(tables) {
   histogram <- plot_histograms_litt(prepare_plot(hier), label = "")
   hierarchies <- list(comparison = hier)
 
-  treemaps <- treemaps_progress_no_title(
+  treemaps <- treemaps_progress(
     xs = "comparison",
-    hierarchies = hierarchies
+    hierarchies = hierarchies,
+    show_title = FALSE
   )
 
-  sunbursts <- treemaps_progress_no_title(
+  sunbursts <- treemaps_progress(
     xs = "comparison",
     type = "sunburst",
-    hierarchies = hierarchies
+    hierarchies = hierarchies,
+    show_title = FALSE
   )
 
   list(

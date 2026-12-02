@@ -28,17 +28,6 @@ fct_reorder2_base <- function(f, x, y, desc = TRUE) {
   factor(f, levels = levels(f)[order(keys, decreasing = desc, na.last = TRUE)])
 }
 
-#' Dense rank of a vector (base R replacement for tidytable::dense_rank)
-#'
-#' @param x Vector to rank.
-#'
-#' @return Integer vector of dense ranks (`1..K`).
-#' @keywords internal
-#' @noRd
-dense_rank_base <- function(x) {
-  match(x, sort(unique(x)))
-}
-
 #' @keywords internal
 #' @noRd
 strip_trailing_na <- function(dt, na_literal = FALSE) {

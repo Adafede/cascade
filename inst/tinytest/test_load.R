@@ -29,7 +29,6 @@ local({
     c(R_USER_CACHE_DIR = file.path(work_dir, "r_user_cache"))
   )
   withr::local_dir(work_dir)
-  # --- 1. check_export_dir ---
   nested_dir <- file.path(work_dir, "a", "b", "c")
   expect_false(dir.exists(nested_dir))
   ret_dir <- check_export_dir(nested_dir)
@@ -38,8 +37,6 @@ local({
   # Idempotent when directory already exists
   expect_identical(check_export_dir(nested_dir), nested_dir)
 
-  # --- 2. fread_gz (plain file, .gz cold cache, .gz warm cache, .gz evicted
-  # file) ---
   plain_csv <- file.path(work_dir, "plain.csv")
   writeLines(c("id,val", "1,10.5", "2,20.5"), plain_csv)
   dt_plain <- fread_gz(plain_csv)
@@ -78,7 +75,6 @@ local({
   dt_gz_updated <- fread_gz(gz_path)
   expect_identical(dt_gz_updated$id, c(5L, 6L, 7L))
 
-  # --- 3. get_zenodo_file branches ---
   orig_session_lotus <- cascade_env[["zenodo_lotus_path"]]
   on.exit(
     {
@@ -240,7 +236,6 @@ local({
   })
   cascade_env[["zenodo_lotus_path"]] <- orig_session_lotus
 
-  # --- 4. load_annotations ---
   ann_file <- file.path(work_dir, "custom_annotations.tsv")
   writeLines(
     c(
@@ -262,7 +257,6 @@ local({
   expect_identical(unique(dt_ex_neg$mode), "neg")
   expect_true(all(cascade_annotations$mode == "pos"))
 
-  # --- 5. load_name ---
   expect_identical(
     load_name("/some/dir/sample_run.mzML", show_example = FALSE),
     "sample_run.mzML"
@@ -276,7 +270,6 @@ local({
     "def.mzML"
   )
 
-  # --- 6. load_features, load_features_informed, load_features_not_informed ---
   feat_tsv <- file.path(work_dir, "feat.tsv")
   writeLines(c("id\trt\tmz", "10\t5.5\t250.1"), feat_tsv)
   dt_feat <- load_features(feat_tsv, show_example = FALSE)
@@ -332,7 +325,6 @@ local({
     )
   )
 
-  # --- 7. parse_ms_spectra & load_ms_data & load_chromatograms ---
   # 7a. Legacy S4/environment assayData with unsorted scans
   legacy_env <- new.env(parent = emptyenv())
   s1 <- list()

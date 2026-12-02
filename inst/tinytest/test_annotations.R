@@ -22,7 +22,6 @@ make_chromatographiable <- utils::getFromNamespace(
 )
 prepare_comparison <- utils::getFromNamespace("prepare_comparison", "cascade")
 
-# --- 1. y_as_na (factor and character inputs) ---
 expect_identical(
   y_as_na(factor(c("a", "", "b")), ""),
   c("a", NA_character_, "b")
@@ -32,8 +31,6 @@ expect_identical(
   c("x", NA_character_, NA_character_)
 )
 
-# --- 2. dt_left_join, dt_inner_join, dt_full_join (named by, colliding cols,
-# suffixes) ---
 dx <- data.table::data.table(
   id_x = c("b", "a", "c"),
   shared = c(1L, 1L, 1L),
@@ -94,7 +91,6 @@ nat_lj <- dt_left_join(
 expect_identical(nat_lj$k, c(2L, 1L))
 expect_identical(nat_lj$y, c("B", "A"))
 
-# --- 3. p_acn_i & predict_response & molinfo ---
 expect_equal(
   p_acn_i(c(0, 1, 2), q1 = 2, q2 = -3, q3 = 5),
   c(5, 4, 7),
@@ -122,8 +118,6 @@ expect_true(grepl(
   mi
 ))
 
-# --- 4. keep_best_candidates (with and without rank_final, pipes, sentinels)
-# ---
 raw_cand <- data.table::data.table(
   feature_id = c(1L, 1L, 2L, 3L, 4L),
   feature_mz = c("300.1|300.1", "300.1", "400.2", "500.3", "600.4"),
@@ -247,7 +241,6 @@ kbc_rk <- keep_best_candidates(raw_cand_rk)
 expect_identical(kbc_rk[feature_id == "1"]$smiles_2D, "C=C")
 expect_identical(kbc_rk[feature_id == "1"]$best_candidate_1, "Terpenoids")
 
-# --- 5. make_confident exact boundary ---
 mc_in <- data.table::data.table(
   score_final = c("0.5", "0.4999", NA_character_),
   best_candidate_1 = c("A", "B", "C"),
@@ -265,7 +258,6 @@ expect_identical(
   c("A3", "notConfident notConfident notConfident", NA_character_)
 )
 
-# --- 6. make_other & no_other ---
 # Empty table branch
 empty_mo <- make_other(data.table::data.table())
 expect_identical(nrow(empty_mo), 0L)
@@ -296,7 +288,6 @@ no_in <- data.table::data.table(
 )
 expect_identical(no_other(no_in)$best_candidate_1, "Alkaloids")
 
-# --- 7. make_no_stereo & make_chromatographiable ---
 ns_in <- data.table::data.table(
   taxon = c("T1", "T1", "T1"),
   structure = c("Q1", "Q2", "Q3"),
@@ -321,8 +312,6 @@ mc_filt <- make_chromatographiable(
 )
 expect_identical(mc_filt$id, c(1L, 3L, 5L, 7L, 9L))
 
-# --- 8. prepare_comparison (taxonomic prioritization, thresholds, ACN
-# correction, empty precor) ---
 local({
   tmp_inf <- tempfile(fileext = ".tsv")
   tmp_ninf <- tempfile(fileext = ".tsv")

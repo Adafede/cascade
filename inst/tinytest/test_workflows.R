@@ -4,7 +4,6 @@ library(cascade)
 add_chromato_line <- utils::getFromNamespace("add_chromato_line", "cascade")
 check_chromatograms <- utils::getFromNamespace("check_chromatograms", "cascade")
 
-# --- 1. add_chromato_line & check_chromatograms (neg polarity + validation) ---
 df_tr <- data.frame(rtime = c(1, 2, 4), intensity = c(10, 50, 25))
 p_base <- plotly::plot_ly()
 p_neg <- add_chromato_line(
@@ -134,7 +133,6 @@ expect_silent(
   suppressPackageStartupMessages(on_attach("/nonexistent/lib", "cascade"))
 )
 
-# --- 2. prepare_tima_annotations with unnamed annotations vector ---
 local({
   ann_tmp <- tempfile(fileext = ".tsv")
   on.exit(unlink(ann_tmp), add = TRUE)
@@ -203,7 +201,6 @@ local({
   )
 })
 
-# --- 3. generate_tables with file_negative, empty lotus match, export=FALSE ---
 local({
   wf_dir <- tempfile("cascade_wf_")
   dir.create(
@@ -387,7 +384,6 @@ local({
   })
 })
 
-# --- 4. generate_ids offline with comparison and format_tables = TRUE ---
 local({
   ids_dir <- tempfile("cascade_ids_")
   dir.create(
@@ -556,7 +552,6 @@ local({
   })
 })
 
-# --- 5. check_peaks_integration(original) & process_compare_peaks(0 peaks) ---
 local({
   ca_ns <- asNamespace("cascade")
   orig_load_chrom <- get("load_chromatograms", envir = ca_ns)
