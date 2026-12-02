@@ -46,6 +46,7 @@ Collate:
     'data.R'
     'colors.R'
     'globals.R'
+    'table_utils.R'
     'load.R'
     'signal.R'
     'get_peaks.R'

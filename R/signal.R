@@ -151,6 +151,24 @@ signal_sharpening <- function(
   Smoothing_width = 8,
   Baseline_adjust = 0
 ) {
+  validate_scalar_numeric(
+    k2,
+    "k2",
+    min = 0,
+    strict_min = TRUE,
+    allow_inf = TRUE
+  )
+  validate_scalar_numeric(
+    k4,
+    "k4",
+    min = 0,
+    strict_min = TRUE,
+    allow_inf = TRUE
+  )
+  validate_scalar_numeric(sigma, "sigma", min = 0)
+  validate_scalar_numeric(Smoothing_width, "Smoothing_width", min = 1)
+  validate_scalar_numeric(Baseline_adjust, "Baseline_adjust")
+
   n <- length(intensity)
   if (n < 5L) {
     return(numeric(0L))
@@ -253,6 +271,18 @@ improve_signal <- function(
   sigma = 0.05,
   smoothing_width = 8
 ) {
+  validate_signal_params(
+    fourier_components = fourier_components,
+    frequency = frequency,
+    resample = resample,
+    time_min = time_min,
+    time_max = time_max,
+    intensity_floor = intensity_floor,
+    k2 = k2,
+    k4 = k4,
+    sigma = sigma,
+    smoothing_width = smoothing_width
+  )
   valid <- is.finite(df$rtime) & is.finite(df$intensity)
   if (sum(valid) < 2L) {
     return(data.frame(rtime = numeric(0L), intensity = numeric(0L)))

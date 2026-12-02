@@ -93,7 +93,10 @@ get_zenodo_file <- function(
 
   materialize_cached_file <- function(src, dest) {
     check_export_dir(dirname(dest))
-    if (!suppressWarnings(file.symlink(src, dest))) {
+    can_symlink <- identical(.Platform$OS.type, "unix") &&
+      !file.exists(dest) &&
+      !nzchar(Sys.readlink(dest))
+    if (!can_symlink || !file.symlink(src, dest)) {
       file.copy(src, dest, overwrite = TRUE)
     }
     invisible(dest)
