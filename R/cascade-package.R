@@ -24,11 +24,13 @@ NULL
 
 .onAttach <- function(libname, pkgname) {
   packageStartupMessage("Welcome to ", pkgname)
-  cit <- tryCatch(
-    suppressWarnings(utils::citation(package = pkgname, lib.loc = libname)),
-    error = function(e) NULL
-  )
-  if (!is.null(cit)) {
-    packageStartupMessage(format(cit))
+  if (is.character(libname) && length(libname) == 1L && nzchar(libname)) {
+    pkg_dir <- file.path(libname, pkgname)
+    has_cit <- file.exists(file.path(pkg_dir, "CITATION")) ||
+      file.exists(file.path(pkg_dir, "inst", "CITATION"))
+    if (file.exists(file.path(pkg_dir, "DESCRIPTION")) && has_cit) {
+      cit <- utils::citation(package = pkgname, lib.loc = libname)
+      packageStartupMessage(format(cit))
+    }
   }
 }

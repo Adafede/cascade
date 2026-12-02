@@ -1,145 +1,3 @@
-#' Replace matching values with NA
-#'
-#' @param x A vector or factor.
-#' @param y Value to replace with `NA`.
-#'
-#' @return Vector `x` with occurrences of `y` replaced by `NA`.
-#' @keywords internal
-#' @noRd
-y_as_na <- function(x, y) {
-  if (is.factor(x)) {
-    x <- as.character(x)
-  }
-  x[as.character(x) == y] <- NA
-  x
-}
-
-#' URL-encode unique SMILES strings once and map back
-#'
-#' @param x Character vector of SMILES strings.
-#' @param empty Character(1) placeholder returned for missing/empty inputs.
-#' @param reserved Logical(1) passed to [utils::URLencode()].
-#'
-#' @return Character vector of URL-encoded SMILES strings.
-#' @keywords internal
-#' @noRd
-encode_smiles <- function(x, empty = NA_character_, reserved = TRUE) {
-  x_chr <- as.character(x)
-  out <- rep(empty, length(x_chr))
-  valid <- !is.na(x_chr) & nzchar(x_chr) & x_chr != "NA"
-  if (any(valid)) {
-    uniq_s <- unique(x_chr[valid])
-    enc_s <- vapply(
-      uniq_s,
-      utils::URLencode,
-      character(1L),
-      reserved = reserved,
-      USE.NAMES = FALSE
-    )
-    out[valid] <- enc_s[match(x_chr[valid], uniq_s)]
-  }
-  out
-}
-
-#' Order-preserving left join on data.tables (tidytable-compatible)
-#'
-#' @param x,y `data.table` or `data.frame` objects to join.
-#' @param by Character vector of join column names (named or unnamed), or `NULL`
-#'   for natural join.
-#' @param suffix Character(2) suffixes appended to colliding non-key columns.
-#'
-#' @return A `data.table` preserving `x`'s row order and left-to-right column
-#'   order.
-#' @keywords internal
-#' @noRd
-prepare_join_inputs <- function(
-  x,
-  y,
-  by = NULL,
-  suffix = c(".x", ".y"),
-  rename_coll = TRUE
-) {
-  x <- data.table::copy(data.table::as.data.table(x))
-  y <- data.table::copy(data.table::as.data.table(y))
-  if (is.null(by)) {
-    by_x <- by_y <- intersect(names(x), names(y))
-  } else if (!is.null(names(by))) {
-    by_x <- ifelse(names(by) == "", unname(by), names(by))
-    by_y <- unname(by)
-  } else {
-    by_x <- by_y <- unname(by)
-  }
-  x_names <- names(x)
-  y_non <- setdiff(names(y), by_y)
-  coll <- intersect(setdiff(x_names, by_x), y_non)
-  if (length(coll) > 0L) {
-    if (rename_coll) {
-      data.table::setnames(x, coll, paste0(coll, suffix[1L]))
-      data.table::setnames(y, coll, paste0(coll, suffix[2L]))
-    } else {
-      x_names[match(coll, x_names)] <- paste0(coll, suffix[1L])
-      y_non[match(coll, y_non)] <- paste0(coll, suffix[2L])
-    }
-  }
-  list(x = x, y = y, by_x = by_x, by_y = by_y, x_names = x_names, y_non = y_non)
-}
-
-#' @keywords internal
-#' @noRd
-dt_left_join <- function(x, y, by = NULL, suffix = c(".x", ".y")) {
-  ji <- prepare_join_inputs(x, y, by, suffix)
-  data.table::setnames(ji$y, ji$by_y, ji$by_x)
-  out <- ji$y[ji$x, on = ji$by_x, allow.cartesian = TRUE]
-  data.table::setcolorder(out, c(names(ji$x), setdiff(names(ji$y), ji$by_x)))
-  out
-}
-
-#' Order-preserving inner join on data.tables (tidytable-compatible)
-#'
-#' @param x,y `data.table` or `data.frame` objects to join.
-#' @param by Character vector of join column names (named or unnamed), or `NULL`
-#'   for natural join.
-#' @param suffix Character(2) suffixes appended to colliding non-key columns.
-#'
-#' @return A `data.table` preserving `y` lookup order and left-to-right column
-#'   order.
-#' @keywords internal
-#' @noRd
-dt_inner_join <- function(x, y, by = NULL, suffix = c(".x", ".y")) {
-  ji <- prepare_join_inputs(x, y, by, suffix)
-  on_vec <- stats::setNames(ji$by_y, ji$by_x)
-  ji$x[ji$y, on = on_vec, allow.cartesian = TRUE, nomatch = 0L]
-}
-
-#' Order-preserving full join on data.tables (tidytable-compatible)
-#'
-#' @param x,y `data.table` or `data.frame` objects to join.
-#' @param by Character vector of join column names (named or unnamed), or `NULL`
-#'   for natural join.
-#' @param suffix Character(2) suffixes appended to colliding non-key columns.
-#'
-#' @return A `data.table` containing all matched and unmatched rows from `x` and
-#'   `y` without key sorting.
-#' @keywords internal
-#' @noRd
-dt_full_join <- function(x, y, by = NULL, suffix = c(".x", ".y")) {
-  ji <- prepare_join_inputs(x, y, by, suffix, rename_coll = FALSE)
-  out <- merge(
-    x = ji$x,
-    y = ji$y,
-    by.x = ji$by_x,
-    by.y = ji$by_y,
-    suffixes = suffix,
-    all.x = TRUE,
-    all.y = TRUE,
-    allow.cartesian = TRUE,
-    sort = FALSE
-  )
-  data.table::setkey(out, NULL)
-  data.table::setcolorder(out, c(ji$x_names, ji$y_non))
-  out
-}
-
 #' Evaluate quadratic acetonitrile response polynomial
 #'
 #' @param acn_eluent Numeric vector of acetonitrile percentage in eluent.
@@ -158,7 +16,9 @@ p_acn_i <- function(acn_eluent, q1, q2, q3) {
 #'
 #' Applies the inverse quadratic calibration model to correct Charged Aerosol
 #' Detector (CAD) peak areas for the mobile-phase acetonitrile percentage at
-#' elution.
+#' elution. With the default calibration polynomial, the denominator
+#' `2 * p_acn_1 + p_acn_2` crosses zero near `acn = 70.9%` (calibrated mobile
+#' phase domain); inputs near that pole produce a warning and `NA_real_`.
 #'
 #' @param acn Numeric vector of acetonitrile percentages (default `100`).
 #' @param peak_area Numeric vector of raw peak areas.
@@ -187,46 +47,32 @@ predict_response <- function(
   p_acn_3 <- p_acn_i(acn_eluent = acn, q1 = p3q1, q2 = p3q2, q3 = p3q3)
   denom <- 2 * p_acn_1 + p_acn_2
 
-  ifelse(
-    !is.na(peak_area) & peak_area > 0,
-    peak_area^(1 / denom) * exp(-p_acn_3 / denom),
-    0
-  )
-}
-
-#' Format SMILES as CDK Depict web image for gt tables
-#'
-#' @param x Character vector of URL-encoded SMILES strings.
-#'
-#' @return HTML image tag generated by `gt::web_image()`.
-#' @keywords internal
-#' @noRd
-molinfo <- function(x) {
-  gt::web_image(
-    url = paste0(
-      "https://www.simolecule.com/cdkdepict/depict/bot/svg?smi=",
-      x
-    ),
-    height = 75
-  )
-}
-
-#' @keywords internal
-#' @noRd
-strip_pipe_alternatives <- function(dt) {
-  for (col in names(dt)) {
-    val <- dt[[col]]
-    if (!is.character(val)) {
-      val <- as.character(val)
+  pos_area <- !is.na(peak_area) & peak_area > 0
+  singular <- pos_area &
+    (!is.finite(denom) | abs(denom) < .Machine$double.eps^0.5)
+  out <- rep(0, length(peak_area))
+  eval_ok <- pos_area & !singular
+  if (any(eval_ok)) {
+    pa_e <- if (length(peak_area) == 1L) peak_area else peak_area[eval_ok]
+    dn_e <- if (length(denom) == 1L) denom else denom[eval_ok]
+    p3_e <- if (length(p_acn_3) == 1L) p_acn_3 else p_acn_3[eval_ok]
+    vals <- pa_e^(1 / dn_e) * exp(-p3_e / dn_e)
+    bad_vals <- !is.finite(vals)
+    if (any(bad_vals)) {
+      singular[which(eval_ok)[bad_vals]] <- TRUE
+      vals[bad_vals] <- NA_real_
     }
-    pos <- regexpr("|", val, fixed = TRUE)
-    hit <- which(pos > 0L)
-    if (length(hit) > 0L) {
-      val[hit] <- substr(val[hit], 1L, pos[hit] - 1L)
-    }
-    data.table::set(dt, j = col, value = val)
+    out[eval_ok] <- vals
   }
-  invisible(dt)
+  if (any(singular)) {
+    warning(
+      "ACN response model is singular or overflows (pole near 70.9% ACN); ",
+      "returning NA for affected entries.",
+      call. = FALSE
+    )
+    out[singular] <- NA_real_
+  }
+  out
 }
 
 #' Keep best structural candidates from TIMA annotation table
@@ -243,12 +89,12 @@ keep_best_candidates <- function(df) {
 
   if (nrow(dt) > 0L && anyDuplicated(dt$feature_id) > 0L) {
     rk <- if ("rank_final" %in% names(dt)) {
-      suppressWarnings(as.numeric(dt$rank_final))
+      as_numeric_clean(dt$rank_final)
     } else {
       rep_len(1, nrow(dt))
     }
-    sf <- -suppressWarnings(as.numeric(dt$score_final))
-    dt <- dt[order(as.numeric(dt$feature_id), rk, sf, na.last = TRUE)]
+    sf <- -as_numeric_clean(dt$score_final)
+    dt <- dt[order(as_numeric_clean(dt$feature_id), rk, sf, na.last = TRUE)]
   }
 
   dt[, `:=`(
@@ -323,7 +169,7 @@ keep_best_candidates <- function(df) {
 #' @noRd
 make_confident <- function(df, score) {
   dt <- data.table::copy(data.table::as.data.table(df))
-  sf <- suppressWarnings(as.numeric(dt$score_final))
+  sf <- as_numeric_clean(dt$score_final)
   na_sf <- is.na(sf)
   low_sf <- !na_sf & sf < score
   dt[
@@ -359,44 +205,33 @@ make_other <- function(dataframe, value = "peak_area") {
   if (nrow(dt) == 0L) {
     return(dt)
   }
+  if (!(value %in% names(dt))) {
+    stop("Column '", value, "' not found in data.", call. = FALSE)
+  }
+  if (!is.character(dt$best_candidate_1)) {
+    dt[, best_candidate_1 := as.character(best_candidate_1)]
+  }
+  if (!is.character(dt$best_candidate_2)) {
+    dt[, best_candidate_2 := as.character(best_candidate_2)]
+  }
 
-  tmp <- data.table::copy(dt)
-  tmp[,
-    new := sum(get(value)),
+  sup_totals <- dt[,
+    list(new = sum(get(value), na.rm = TRUE)),
     by = c("best_candidate_1", "best_candidate_2")
   ]
-  data.table::setorder(tmp, -new, na.last = TRUE)
-  tmp[, row_number := seq_len(.N), by = "best_candidate_1"]
-
-  top_4 <- unique(tmp[
+  data.table::setorder(sup_totals, -new, best_candidate_2, na.last = TRUE)
+  sup_totals[, row_number := seq_len(.N), by = "best_candidate_1"]
+  top_4 <- sup_totals[
     row_number <= 4L,
-    list(
-      smiles_2D,
-      inchikey_2D,
-      best_candidate_1,
-      best_candidate_2,
-      best_candidate_3
-    )
-  ])
+    list(best_candidate_1, best_candidate_2)
+  ]
 
-  last_dt <- dt[
+  dt[
     !top_4,
-    on = c("best_candidate_1", "best_candidate_2")
+    on = c("best_candidate_1", "best_candidate_2"),
+    best_candidate_2 := "Other"
   ]
-  last <- unique(last_dt[, list(
-    smiles_2D,
-    inchikey_2D,
-    best_candidate_1,
-    best_candidate_2 = "Other",
-    best_candidate_3
-  )])
-
-  new_map <- data.table::rbindlist(list(top_4, last))[,
-    list(best_candidate_1, best_candidate_2, best_candidate_3)
-  ]
-
-  dt[, best_candidate_2 := NULL]
-  unique(dt_left_join(dt, new_map))
+  dt
 }
 
 #' Filter out unannotated, unclassified, and low-confidence rows
@@ -547,7 +382,7 @@ prepare_comparison <- function(
     data.table::set(
       peaks_outside,
       j = col,
-      value = suppressWarnings(as.numeric(peaks_outside[[col]]))
+      value = as_numeric_clean(peaks_outside[[col]])
     )
   }
 

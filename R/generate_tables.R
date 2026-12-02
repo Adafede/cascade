@@ -159,7 +159,7 @@ generate_tables <- function(
   ]
   overlapped <- unique(overlapped, by = c("newrt", "newarea"))
   if (nrow(overlapped) > 0L) {
-    sf_num <- suppressWarnings(as.numeric(overlapped$score_final))
+    sf_num <- as_numeric_clean(overlapped$score_final)
     ord_score <- order(
       -sf_num,
       -overlapped$newarea,

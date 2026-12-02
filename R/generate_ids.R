@@ -205,10 +205,10 @@ generate_ids <- function(
   )
 
   message("Filtering treemaps")
-  treemaps <- treemaps[!grepl("ae$", names(treemaps))]
+  treemaps <- treemaps[!grepl("^[^[:space:]]+ae$", names(treemaps))]
 
   message("Filtering sunbursts")
-  sunbursts <- sunbursts[!grepl("ae$", names(sunbursts))]
+  sunbursts <- sunbursts[!grepl("^[^[:space:]]+ae$", names(sunbursts))]
 
   tables_out <- if (format_tables) {
     stats::setNames(

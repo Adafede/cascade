@@ -166,10 +166,21 @@ query_wikidata <- function(
 
     curl::curl_download(url, destfile = tmp, handle = h, quiet = TRUE)
 
+    if (!file.exists(tmp) || file.size(tmp) == 0L) {
+      stop("Endpoint returned an empty response.", call. = FALSE)
+    }
     first_line <- readLines(tmp, n = 1L, warn = FALSE)
-    if (length(first_line) && startsWith(trimws(first_line), "<")) {
+    if (length(first_line) == 0L) {
+      stop("Endpoint returned an empty response.", call. = FALSE)
+    }
+    trimmed_first <- trimws(first_line)
+    if (
+      startsWith(trimmed_first, "<") ||
+        startsWith(trimmed_first, "{") ||
+        startsWith(trimmed_first, "[")
+    ) {
       stop(
-        "Endpoint returned non-tabular response (HTML/XML). ",
+        "Endpoint returned non-tabular response (HTML/XML/JSON). ",
         "Check the URL or query syntax.",
         call. = FALSE
       )
@@ -232,13 +243,23 @@ query_wikidata <- function(
 
   fallback_ep <- "https://qlever.dev/api/wikidata"
 
+  format_endpoint_err <- function(err) {
+    msg <- conditionMessage(err)
+    if (grepl("429|Too Many Requests", msg, ignore.case = TRUE)) {
+      paste0("Rate limited (HTTP 429): ", msg)
+    } else {
+      msg
+    }
+  }
+
   tryCatch(
     execute(endpoint),
     error = function(e) {
+      err_msg <- format_endpoint_err(e)
       if (fallback && !identical(endpoint, fallback_ep)) {
         warning(
           "Primary endpoint failed: ",
-          conditionMessage(e),
+          err_msg,
           "\nRetrying with fallback: ",
           fallback_ep,
           call. = FALSE
@@ -249,16 +270,16 @@ query_wikidata <- function(
             stop(
               "Both endpoints failed.\n",
               "Primary : ",
-              conditionMessage(e),
+              err_msg,
               "\n",
               "Fallback: ",
-              conditionMessage(e2),
+              format_endpoint_err(e2),
               call. = FALSE
             )
           }
         )
       } else {
-        stop(conditionMessage(e), call. = FALSE)
+        stop(err_msg, call. = FALSE)
       }
     }
   )
@@ -312,21 +333,43 @@ queries_progress <- function(
   }
 
   if (!is.null(query_url)) {
-    query_template <- tryCatch(
-      paste0(
-        suppressWarnings(readLines(query_url, warn = FALSE)),
-        collapse = "\n"
-      ),
-      error = function(e) {
+    if (grepl("^https?://", query_url, ignore.case = TRUE)) {
+      resp <- tryCatch(
+        curl::curl_fetch_memory(query_url),
+        error = function(e) {
+          stop(
+            "Failed to fetch SPARQL query from: ",
+            query_url,
+            "\nError: ",
+            conditionMessage(e),
+            call. = FALSE
+          )
+        }
+      )
+      if (resp$status_code >= 400L) {
         stop(
           "Failed to fetch SPARQL query from: ",
           query_url,
-          "\nError: ",
-          conditionMessage(e),
+          "\nHTTP status: ",
+          resp$status_code,
           call. = FALSE
         )
       }
-    )
+      query_template <- rawToChar(resp$content)
+    } else {
+      if (!file.exists(query_url)) {
+        stop(
+          "Failed to fetch SPARQL query from: ",
+          query_url,
+          "\nError: File does not exist.",
+          call. = FALSE
+        )
+      }
+      query_template <- paste0(
+        readLines(query_url, warn = FALSE),
+        collapse = "\n"
+      )
+    }
   } else {
     query_template <- paste0(
       "SELECT DISTINCT ?structure ?structureLabel ?structure_id ",

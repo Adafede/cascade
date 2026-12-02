@@ -94,11 +94,11 @@ prepare_tima_annotations <- function(
         strip_pipe_alternatives(dt)
 
         if (!predicted_classes) {
-          s_init <- suppressWarnings(as.numeric(dt$score_initial))
-          peaks_matched <- suppressWarnings(as.numeric(
+          s_init <- as_numeric_clean(dt$score_initial)
+          peaks_matched <- as_numeric_clean(
             dt$candidate_count_similarity_peaks_matched
-          ))
-          spec_peaks <- suppressWarnings(as.numeric(dt$feature_spectrum_peaks))
+          )
+          spec_peaks <- as_numeric_clean(dt$feature_spectrum_peaks)
 
           valid_pct <- !is.na(peaks_matched) &
             !is.na(spec_peaks) &
@@ -114,9 +114,9 @@ prepare_tima_annotations <- function(
           dt <- dt[keep_idx]
         }
 
-        s_bio <- suppressWarnings(as.numeric(dt$score_biological))
-        s_chem <- suppressWarnings(as.numeric(dt$score_chemical))
-        s_fin <- suppressWarnings(as.numeric(dt$score_final))
+        s_bio <- as_numeric_clean(dt$score_biological)
+        s_chem <- as_numeric_clean(dt$score_chemical)
+        s_fin <- as_numeric_clean(dt$score_final)
 
         dt <- dt[
           !is.na(s_bio) &

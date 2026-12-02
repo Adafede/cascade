@@ -496,8 +496,11 @@ prepare_hierarchy <- function(
     n = n
   )]
 
-  t3_1 <- unique(table_3, by = "n")
-  data.table::setorder(t3_1, -n, na.last = TRUE)
+  t3_1 <- unique(
+    table_3,
+    by = c("chemical_pathway", "parents", "ids", "labels")
+  )
+  data.table::setorder(t3_1, -n, labels, na.last = TRUE)
   table_3_1 <- utils::head(t3_1, 4L)[, list(
     chemical_pathway,
     parents,
@@ -506,8 +509,8 @@ prepare_hierarchy <- function(
   )]
 
   tm <- table_3[parents %in% top_parents]
-  tm <- unique(tm, by = c("parents", "sum"))
-  data.table::setorder(tm, -sum, na.last = TRUE)
+  tm <- unique(tm, by = c("chemical_pathway", "parents", "ids", "labels"))
+  data.table::setorder(tm, -sum, labels, na.last = TRUE)
   tm[, row_number := seq_len(.N), by = "parents"]
   top_medium_table <- unique(tm[
     row_number <= 4L,
@@ -557,6 +560,23 @@ prepare_hierarchy <- function(
     labels = labels,
     new_labels = paste("Other", parents)
   )])
+
+  if (nrow(low_medium_table_2) > 0L && !("Other" %in% top_parents_table$ids)) {
+    top_parents_table <- data.table::rbindlist(
+      list(
+        top_parents_table,
+        data.table::data.table(
+          chemical_pathway = "Other",
+          parents = "",
+          ids = "Other",
+          labels = "Other",
+          new_labels = "Other"
+        )
+      ),
+      use.names = TRUE,
+      fill = TRUE
+    )
+  }
 
   genealogy_new_med <- unique(data.table::rbindlist(
     list(
@@ -666,7 +686,7 @@ prepare_hierarchy <- function(
   missing_children_2 <- unique(mc2_join[, list(
     chemical_pathway = as.character(chemical_pathway),
     parents = parents,
-    ids = paste(gsub(".*-", "\\1", parents), best_candidate_3, sep = "-"),
+    ids = paste(best_candidate_2, best_candidate_3, sep = "-"),
     labels = best_candidate_3,
     new_labels = best_candidate_3
   )])
@@ -837,7 +857,7 @@ prepare_hierarchy <- function(
     data.table::setorder(final_table_3, parents, ids, na.last = TRUE)
   }
 
-  t11_base <- table_1_1_new[, list(parents, ids, labels)]
+  t11_base <- unique(table_1_1_new[, list(parents, ids, labels)])
   ft2_join <- dt_left_join(
     t11_base,
     final_table_3[, list(values, sample, parents, species)],
@@ -870,7 +890,10 @@ prepare_hierarchy <- function(
   if (type == "analysis" && nrow(final_table) > 0L) {
     if (rescale) {
       final_table[,
-        values := values / (sum(values) / 3),
+        values := {
+          root_tot <- sum(values[parents == ""], na.rm = TRUE)
+          if (is.finite(root_tot) && root_tot > 0) values / root_tot else values
+        },
         by = c("sample", "species")
       ]
     } else {
@@ -1092,7 +1115,7 @@ prepare_plot_2 <- function(dataframe) {
     sum = sum
   )]
 
-  sb <- suppressWarnings(as.numeric(dataframe_prep$score_biological))
+  sb <- as_numeric_clean(dataframe_prep$score_biological)
   name_2_val <- ifelse(
     !is.na(sb) & sb >= 0.9,
     "Species",
