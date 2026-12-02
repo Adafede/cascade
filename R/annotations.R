@@ -317,6 +317,72 @@ organism_matches <- function(organism, species) {
     (organism == species | startsWith(species, paste0(organism, " ")))
 }
 
+#' Apply gradient acetonitrile correction to CAD peak areas in place
+#'
+#' @param dt `data.table` with `peak_rt_apex` and `peak_area`.
+#' @param acn_time Gradient time in minutes to reach 100% acetonitrile.
+#' @param dvol Dwell time offset in minutes.
+#'
+#' @return Modified `data.table` `dt`.
+#' @keywords internal
+#' @noRd
+apply_acn_correction <- function(dt, acn_time = 30.5, dvol = 0.5) {
+  if (nrow(dt) == 0L) {
+    return(dt)
+  }
+  dt[,
+    acn := 5 +
+      95 / (acn_time / pmin(acn_time, pmax(0.01, peak_rt_apex - dvol - 0.5)))
+  ]
+  dt[, peak_area := predict_response(acn = acn, peak_area = peak_area)]
+  dt[, `:=`(integral = peak_area, acn = NULL)]
+  dt
+}
+
+#' Prioritize peak-feature candidates by exact species then genus match
+#'
+#' @param dt `data.table` of correlated peak-feature candidates.
+#'
+#' @return Filtered `data.table` retaining species/genus-prioritized rows.
+#' @keywords internal
+#' @noRd
+prioritize_by_taxonomy <- function(dt) {
+  out <- data.table::copy(dt)
+  if (nrow(out) == 0L) {
+    out[, `:=`(
+      taxo = numeric(0),
+      taxo_2 = numeric(0),
+      sum = numeric(0),
+      sum_2 = numeric(0),
+      keep = character(0)
+    )]
+    return(out)
+  }
+  bco <- out$best_candidate_organism
+  sp <- out$species
+  valid_pair <- !is.na(bco) & !is.na(sp)
+  out[, `:=`(
+    taxo = as.numeric(organism_matches(bco, sp)),
+    taxo_2 = as.numeric(valid_pair & bco == sp)
+  )]
+  out[,
+    `:=`(sum = sum(taxo), sum_2 = sum(taxo_2)),
+    by = c("sample", "peak_id")
+  ]
+  out[,
+    keep := ifelse(
+      taxo_2 == 1,
+      "Y",
+      ifelse(
+        taxo == 1,
+        ifelse(sum != sum_2 & sum_2 == 0, "Y", "N"),
+        ifelse(sum == 0, "Y", "N")
+      )
+    )
+  ]
+  out[keep == "Y"]
+}
+
 #' Prepare peak comparison tables across similarity and taxonomy filters
 #'
 #' @param features_informed Path to informed features table (or `NULL`).
@@ -394,41 +460,30 @@ prepare_comparison <- function(
 
   message("joining compared peaks and candidates")
   cand_dt <- data.table::copy(data.table::as.data.table(candidates_confident))
-  cand_dt[, feature_id := as.numeric(feature_id)]
+  cand_dt[, feature_id := as_numeric_clean(feature_id)]
 
   join_candidates <- function(df) {
-    df[, feature_id := as.numeric(feature_id)]
+    df[, feature_id := as_numeric_clean(feature_id)]
     out <- dt_left_join(df, cand_dt)
-    out[, rt := as.numeric(rt)]
-    out
-  }
-
-  add_id_cols <- function(dt) {
-    dt <- data.table::copy(dt)
-    dt[, `:=`(
+    out[, `:=`(
+      rt = as_numeric_clean(rt),
       id = sample,
       integral = peak_area,
       intensity = feature_area
     )]
-    dt
+    out
   }
 
-  peaks_maj <- add_id_cols(join_candidates(peaks_compared))
-  if (correct_acn && nrow(peaks_maj) > 0L) {
-    peaks_maj[,
-      acn := 5 +
-        95 / (acn_time / pmin(acn_time, pmax(0.01, peak_rt_apex - dvol - 0.5)))
-    ]
-    peaks_maj[,
-      peak_area := predict_response(acn = acn, peak_area = peak_area)
-    ]
-    peaks_maj[, `:=`(
-      integral = peak_area,
-      acn = NULL
-    )]
+  peaks_maj <- join_candidates(peaks_compared)
+  if (correct_acn) {
+    peaks_maj <- apply_acn_correction(
+      peaks_maj,
+      acn_time = acn_time,
+      dvol = dvol
+    )
   }
 
-  peaks_min <- add_id_cols(join_candidates(peaks_outside))
+  peaks_min <- join_candidates(peaks_outside)
   peaks_min[, `:=`(
     peak_rt_apex = rt,
     peak_area = default_peak_area,
@@ -454,46 +509,7 @@ prepare_comparison <- function(
   peaks_min_precor <- combine_excluded(peaks_maj_precor)
 
   message("keeping multiple features only if none was reported in the species")
-  peaks_maj_precor_taxo <- data.table::copy(peaks_maj_precor)
-  if (nrow(peaks_maj_precor_taxo) > 0L) {
-    bco <- peaks_maj_precor_taxo$best_candidate_organism
-    sp <- peaks_maj_precor_taxo$species
-    valid_pair <- !is.na(bco) & !is.na(sp)
-    taxo_val <- as.integer(organism_matches(bco, sp))
-    taxo_2_val <- as.integer(valid_pair & bco == sp)
-
-    peaks_maj_precor_taxo[, `:=`(
-      taxo = as.numeric(taxo_val),
-      taxo_2 = as.numeric(taxo_2_val)
-    )]
-    peaks_maj_precor_taxo[,
-      `:=`(
-        sum = sum(taxo),
-        sum_2 = sum(taxo_2)
-      ),
-      by = c("sample", "peak_id")
-    ]
-    peaks_maj_precor_taxo[,
-      keep := ifelse(
-        taxo_2 == 1,
-        "Y",
-        ifelse(
-          taxo == 1,
-          ifelse(sum != sum_2 & sum_2 == 0, "Y", "N"),
-          ifelse(sum == 0, "Y", "N")
-        )
-      )
-    ]
-    peaks_maj_precor_taxo <- peaks_maj_precor_taxo[keep == "Y"]
-  } else {
-    peaks_maj_precor_taxo[, `:=`(
-      taxo = numeric(0),
-      taxo_2 = numeric(0),
-      sum = numeric(0),
-      sum_2 = numeric(0),
-      keep = character(0)
-    )]
-  }
+  peaks_maj_precor_taxo <- prioritize_by_taxonomy(peaks_maj_precor)
 
   peaks_min_precor_taxo <- combine_excluded(peaks_maj_precor_taxo)
 

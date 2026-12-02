@@ -78,7 +78,6 @@ generate_pseudochromatograms <- function(
   acn_time = 30.5,
   dvol = 0.5
 ) {
-  detector <- match.arg(detector, c("cad", "bpi", "pda"))
   target_mode <- match.arg(mode, c("pos", "neg"))
 
   message("loading annotations")
@@ -88,21 +87,12 @@ generate_pseudochromatograms <- function(
     mode = target_mode
   )
 
-  chrom_sub <- load_detector_chromatogram(
+  prep <- prepare_detector_stage(
     file = file,
     detector = detector,
+    stage = "baselined",
     headers = headers,
-    show_example = show_example
-  )
-
-  message("loading name")
-  name <- load_name(file, show_example = show_example)
-
-  chromatograms_list <- preprocess_chromatograms(
-    detector = detector,
-    name = name,
-    list = chrom_sub,
-    shift = 0,
+    show_example = show_example,
     fourier_components = fourier_components,
     time_min = time_min,
     time_max = time_max,
@@ -116,6 +106,8 @@ generate_pseudochromatograms <- function(
     baseline_method = baseline_method,
     improve_signal = improve_signal
   )
+  detector <- prep$detector
+  chromatograms_list <- prep$chromatograms_list
 
   message("keeping only best candidates above desired threshold")
   candidates_confident <- keep_best_candidates(annotation_table)
