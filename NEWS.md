@@ -21,8 +21,22 @@
   species only by exact name or genus; substring matches such as `"Aster"` in
   `"Asteriscus maritimus"` no longer count.
 - LOTUS structures listed twice (classified and unclassified) join once.
-- Taxon names containing backslashes are escaped in SPARQL literals.
-- SPARQL request timeouts below 1 s are no longer truncated to `0` (no limit).
+- `taxon_name_to_qid()` escapes backslashes in SPARQL string literals.
+- `query_wikidata()` preserves sub-second timeouts in milliseconds and rejects
+  empty or JSON error payloads cleanly with rate-limit diagnostics.
+- `make_other()` ranks the top 4 distinct chemical superclasses by summed area
+  without row duplication.
+- `prepare_hierarchy()` preserves tied superclasses, rolls overflow pathways
+  above 10 into `"Other"`, and rescales 4-level hierarchies so root values sum
+  to `1`.
+- `predict_response()` warns and returns `NA_real_` near the ~70.9% acetonitrile
+  calibration pole instead of `NaN` or `Inf`.
+- `generate_ids()` filters single-word family names ending in `"ae"` while
+  retaining species binomials whose epithet ends in `"ae"`.
+- Signal sharpening (`improve_signal()`, `signal_sharpening()`) validates
+  numeric inputs (`sigma`, `k2`, `k4`, `frequency`, `resample`,
+  `smoothing_width`) and replaces internal warning/error suppression with
+  explicit validation.
 
 # cascade 0.0.0.9003
 

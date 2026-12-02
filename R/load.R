@@ -107,7 +107,6 @@ get_zenodo_file <- function(
     h
   }
 
-  # Check session cache so repeated calls across tempdirs reuse the file
   session_cached <- .cascade_env[[cache_key]]
   if (
     !is.null(session_cached) &&
@@ -117,7 +116,6 @@ get_zenodo_file <- function(
     return(materialize_cached_file(session_cached, path))
   }
 
-  # Also check user cache directory
   cache_dir <- tools::R_user_dir("cascade", which = "cache")
   cache_file <- file.path(cache_dir, basename(path))
   if (file.exists(cache_file) && file.size(cache_file) > 0) {

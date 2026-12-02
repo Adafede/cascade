@@ -14,7 +14,6 @@ extract_ms_progress <- utils::getFromNamespace("extract_ms_progress", "cascade")
 extract_ms_peak <- utils::getFromNamespace("extract_ms_peak", "cascade")
 compare_peaks <- utils::getFromNamespace("compare_peaks", "cascade")
 
-# --- join_peaks boundary tests ---
 chrom_dt <- data.table::data.table(
   id = rep("s1", 6L),
   rt_1 = c(1, 2, 3, 5, 6, 7),
@@ -40,7 +39,6 @@ expect_identical(nrow(jp_above), 1L)
 expect_identical(jp_above$peak_id, 2L)
 expect_equal(jp_above$integral, 90, tolerance = 1e-12)
 
-# --- normalize_chromato boundary tests ---
 df_xy <- data.frame(
   rtime = c(1, 2, 3, 4, 5),
   intensity = c(10, 20, 60, 110, 10)
@@ -60,7 +58,6 @@ nc_empty <- normalize_chromato(data.frame(rt_min = 10, rt_max = 12), df_xy)
 expect_identical(nrow(nc_empty), 0L)
 expect_identical(names(nc_empty), c("rtime", "intensity"))
 
-# --- prepare_features ---
 sample_nm <- "sample.mzML"
 raw_feat <- data.frame(
   id = c("101", "102", "103"),
@@ -93,7 +90,6 @@ expect_identical(data.table::key(pf_500), c("rt_1", "rt_2"))
 pf_501 <- prepare_features(raw_feat, min_intensity = 501, name = sample_nm)
 expect_identical(pf_501$feature_id, 103)
 
-# --- prepare_peaks, prepare_rt, prepare_mz ---
 pp_res <- prepare_peaks(data.frame(rtime = c(2, 4, 10), intensity = c(5, 9, 7)))
 expect_equal(pp_res$rtime, c(0, 0.25, 1), tolerance = 1e-12)
 expect_identical(pp_res$intensity, c(5, 9, 7))
@@ -123,7 +119,6 @@ expect_identical(
   )
 )
 
-# --- preprocess_peaks with 0 overlapping features vs overlapping features ---
 t_seq <- seq(0, 10, by = 0.1)
 y_seq <- 100 * exp(-((t_seq - 5)^2) / 0.2)
 df_xy_synth <- data.frame(rtime = t_seq, intensity = y_seq)
@@ -153,7 +148,6 @@ pp_no_ov <- preprocess_peaks(
   df_features = feat_no_ov,
   df_long = df_long_synth,
   df_xy = df_xy_synth,
-  name = "sample.mzML",
   shift = 0,
   min_area = 0.01,
   fit = "gaussian"
@@ -170,7 +164,6 @@ pp_ov <- preprocess_peaks(
   df_features = feat_ov,
   df_long = df_long_synth,
   df_xy = df_xy_synth,
-  name = "sample.mzML",
   shift = 0,
   min_area = 0.01,
   fit = "gaussian"
@@ -183,7 +176,6 @@ x_bounded <- data.frame(rtime = c(2, 4), intensity = c(0.5, 1.0))
 attr(x_bounded, "rt_bounds") <- c(0, 8)
 expect_equal(prepare_peaks(x_bounded)$rtime, c(0.25, 0.50), tolerance = 1e-12)
 
-# --- transform_ms & extract_ms_peak ---
 raw_xic <- list(
   list(
     intensity = c(NA_real_, 10, 30, 50, 110),
@@ -207,8 +199,6 @@ emp <- extract_ms_peak(tms)
 expect_equal(emp[[1L]]$rtime, c(0, 0.5, 1), tolerance = 1e-12)
 expect_equal(emp[[1L]]$intensity, c(0.2, 1.0, 0.4), tolerance = 1e-12)
 
-# --- extract_ms_progress branches (empty RT window, empty scan, 1 hit, >1
-# hits) ---
 ms_synth <- list(
   rt = c(10, 20, 30, 40),
   mz = list(
@@ -287,7 +277,6 @@ jp_zero <- join_peaks(
 )
 expect_identical(nrow(jp_zero), 0L)
 
-# --- compare_peaks all branches ---
 # 1. Empty ms_pks
 expect_identical(
   compare_peaks(1L, list(list()), list()),

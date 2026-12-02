@@ -720,22 +720,3 @@ treemaps_progress <- function(
     }
   })
 }
-
-#' Build interactive plotly treemaps from hierarchy tables
-#'
-#' @param xs Character vector of hierarchy names.
-#' @param type Plotly trace type (default `"treemap"`).
-#' @param hierarchies Named list of hierarchy `data.table` objects.
-#'
-#' @return A named list of `plotly` treemap widgets.
-#' @keywords internal
-#' @noRd
-treemaps_progress_no_title <- function(xs, type = "treemap", hierarchies) {
-  treemaps_progress(
-    xs = xs,
-    type = type,
-    hierarchies = hierarchies,
-    tables = NULL,
-    show_title = FALSE
-  )
-}

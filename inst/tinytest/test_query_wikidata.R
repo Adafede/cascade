@@ -6,7 +6,6 @@ wiki_progress <- utils::getFromNamespace("wiki_progress", "cascade")
 tables_progress <- utils::getFromNamespace("tables_progress", "cascade")
 format_gt <- utils::getFromNamespace("format_gt", "cascade")
 
-# --- 1. query_wikidata input validation ---
 expect_error(
   query_wikidata(character(0L)),
   pattern = "`sparql_query` must be a single non-missing character string"
@@ -44,8 +43,6 @@ expect_error(
   pattern = "`post` must be a single non-missing logical value"
 )
 
-# --- 2. query_wikidata offline execution & branches via mocked curl_download
-# ---
 local({
   curl_ns <- asNamespace("curl")
   orig_dl <- get("curl_download", envir = curl_ns)
@@ -241,7 +238,6 @@ local({
     pattern = "Network unreachable"
   )
 
-  # --- 3. taxon_name_to_qid ---
   expect_error(
     taxon_name_to_qid(123),
     pattern = "`taxon_name` must be a single non-missing character string"
@@ -296,7 +292,6 @@ local({
   assign("query_wikidata", orig_qw, envir = asNamespace("cascade"))
   expect_true(grepl('wdt:P225 "a\\\\\\" } #"', query_store$q, fixed = TRUE))
 
-  # --- 4. wiki_progress ---
   assign(
     "curl_download",
     function(url, destfile, quiet = TRUE, mode = "wb", handle = NULL) {
@@ -310,8 +305,6 @@ local({
   expect_identical(wp_out$Swertia$structure, "Q415869")
 })
 
-# --- 5. queries_progress (default template, custom query_url, failing
-# query_url, legacy parts) ---
 local({
   # 5a. Default template
   qp_def <- queries_progress(
@@ -377,7 +370,6 @@ local({
   expect_identical(qp_leg$A, "P1:Q123:P2:1990:P3:2010:P4\nLIMIT 25")
 })
 
-# --- 6. tables_progress (non-empty and empty branches) ---
 sc_mock <- data.table::data.table(
   structure_id = c("IK1", "IK2"),
   chemical_pathway = c("Terpenoids", "Alkaloids"),
@@ -453,8 +445,6 @@ expect_identical(
   )
 )
 
-# --- 7. format_gt branches (NA/empty link values, http:// URLs vs QIDs,
-# missing structureImage) ---
 df_gt_edge <- data.frame(
   structureLabel = c("CompA", "CompB"),
   structure = c("https://www.wikidata.org/entity/Q1", NA_character_),

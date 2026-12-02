@@ -242,7 +242,6 @@ prepare_mz <- function(x) {
 #'   `prepare_features()`.
 #' @param df_long Long-format `data.table` of chromatogram points.
 #' @param df_xy Single-chromatogram `data.frame` (`rtime`, `intensity`).
-#' @param name Character(1) sample name.
 #' @param shift Numeric(1) retention time shift in minutes.
 #' @param min_area Numeric(1) minimum relative peak area fraction.
 #' @param sd_max,max_iter,noise_threshold,fit Peak detection parameters passed
@@ -259,7 +258,6 @@ preprocess_peaks <- function(
   df_features,
   df_long,
   df_xy,
-  name,
   shift = 0,
   min_area = 0,
   sd_max = 50,
@@ -396,7 +394,6 @@ detect_and_align_peaks <- function(
     df_xy = stage$df_xy,
     min_area = min_area,
     shift = shift,
-    name = name,
     sd_max = sd_max,
     max_iter = max_iter,
     noise_threshold = noise_threshold,

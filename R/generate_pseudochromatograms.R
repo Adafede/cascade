@@ -193,9 +193,10 @@ generate_pseudochromatograms <- function(
   }
   hierarchies$special <- h_special
 
-  treemaps <- treemaps_progress_no_title(
+  treemaps <- treemaps_progress(
     xs = names(hierarchies),
-    hierarchies = hierarchies
+    hierarchies = hierarchies,
+    show_title = FALSE
   )
 
   list(
