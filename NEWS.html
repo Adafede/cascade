@@ -315,7 +315,11 @@ window.Quarto = {
     <h2 id="toc-title">On this page</h2>
    
   <ul>
-  <li><a href="#cascade" id="toc-cascade" class="nav-link active" data-scroll-target="#cascade">cascade</a></li>
+  <li><a href="#cascade-development-version" id="toc-cascade-development-version" class="nav-link active" data-scroll-target="#cascade-development-version">cascade (development version)</a>
+  <ul class="collapse">
+  <li><a href="#breaking-changes" id="toc-breaking-changes" class="nav-link" data-scroll-target="#breaking-changes">Breaking changes</a></li>
+  <li><a href="#bug-fixes" id="toc-bug-fixes" class="nav-link" data-scroll-target="#bug-fixes">Bug fixes</a></li>
+  </ul></li>
   <li><a href="#cascade-0.0.0.9003" id="toc-cascade-0.0.0.9003" class="nav-link" data-scroll-target="#cascade-0.0.0.9003">cascade 0.0.0.9003</a>
   <ul class="collapse">
   <li><a href="#bug-fixes-stability" id="toc-bug-fixes-stability" class="nav-link" data-scroll-target="#bug-fixes-stability">Bug Fixes &amp; Stability</a></li>
@@ -339,8 +343,28 @@ window.Quarto = {
 
 
 
-<section id="cascade" class="level1">
-<h1>cascade</h1>
+<section id="cascade-development-version" class="level1">
+<h1>cascade (development version)</h1>
+<section id="breaking-changes" class="level2">
+<h2 class="anchored" data-anchor-id="breaking-changes">Breaking changes</h2>
+<ul>
+<li><code>generate_pseudochromatograms()</code> no longer accepts <code>shift</code>; it was ignored.</li>
+</ul>
+</section>
+<section id="bug-fixes" class="level2">
+<h2 class="anchored" data-anchor-id="bug-fixes">Bug fixes</h2>
+<ul>
+<li><code>noise_threshold</code> in <code>check_peaks_integration()</code> now discards apexes at or below the threshold; it was previously ignored. Example outputs are unchanged.</li>
+<li><code>fit = "raw"</code> reports FWHM from interpolated half-height crossings, <code>sd = FWHM / (2 sqrt(2 ln 2))</code>, and the window maximum as height. It previously reported the peak base width as <code>sd</code>, so <code>sd_max</code> removed most raw peaks.</li>
+<li>A peak window containing one point integrates to <code>0</code>.</li>
+<li>With <code>show_example = TRUE</code>, informed and not-informed feature tables are always the bundled datasets, not files found under the working directory.</li>
+<li>Features outside peaks keep <code>integral</code> equal to their default area instead of <code>NA</code>.</li>
+<li>The taxonomic prioritization matches a candidate organism to the studied species only by exact name or genus; substring matches such as <code>"Aster"</code> in <code>"Asteriscus maritimus"</code> no longer count.</li>
+<li>LOTUS structures listed twice (classified and unclassified) join once.</li>
+<li>Taxon names containing backslashes are escaped in SPARQL literals.</li>
+<li>SPARQL request timeouts below 1 s are no longer truncated to <code>0</code> (no limit).</li>
+</ul>
+</section>
 </section>
 <section id="cascade-0.0.0.9003" class="level1">
 <h1>cascade 0.0.0.9003</h1>

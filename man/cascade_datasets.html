@@ -375,11 +375,11 @@ cascade_ms_data
 </section>
 <section id="cascade_features_informed" class="level3">
 <h3 class="anchored" data-anchor-id="cascade_features_informed">cascade_features_informed</h3>
-<p>CAD-detected peaks that matched annotation hypotheses. Contains 4,132 peak-feature matches.</p>
+<p>MS features whose retention-time range overlaps a detected CAD peak, with the peak bounds, area, and the XIC-to-peak Pearson correlation (<code>comparison_score</code>). Output of <code>process_compare_peaks(show_example = TRUE)</code>. Contains 4,132 peak-feature pairs.</p>
 </section>
 <section id="cascade_features_not_informed" class="level3">
 <h3 class="anchored" data-anchor-id="cascade_features_not_informed">cascade_features_not_informed</h3>
-<p>CAD-detected peaks that did not match any annotation hypothesis. Contains 650 peak-feature matches.</p>
+<p>MS features outside every detected CAD peak (<code>comparison_score</code> is <code>NA</code>). Output of <code>process_compare_peaks(show_example = TRUE)</code>. Contains 650 features.</p>
 </section>
 <section id="cascade_chromatograms_positive" class="level3">
 <h3 class="anchored" data-anchor-id="cascade_chromatograms_positive">cascade_chromatograms_positive</h3>

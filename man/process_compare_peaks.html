@@ -375,7 +375,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <code id="file">file</code>
 </td>
 <td>
-Path to <code>.mzML</code> file (optional when <code>show_example = TRUE</code>).
+Path to the <code>.mzML</code> file (unused when <code>show_example = TRUE</code>).
 </td>
 </tr>
 <tr>
@@ -383,7 +383,7 @@ Path to <code>.mzML</code> file (optional when <code>show_example = TRUE</code>)
 <code id="features">features</code>
 </td>
 <td>
-Path to feature table (optional when <code>show_example = TRUE</code>).
+Path to the mzmine feature table <code>.csv</code> (unused when <code>show_example = TRUE</code>).
 </td>
 </tr>
 <tr>
@@ -399,7 +399,7 @@ Chromatogram processing stage: <code>“original”</code>, <code>“baselined�
 <code id="detector">detector</code>
 </td>
 <td>
-Detector type: <code>“cad”</code>, <code>“bpi”</code>, or <code>“pda”</code>. Default is <code>“cad”</code>.
+Detector trace: <code>“cad”</code>, <code>“bpi”</code>, or <code>“pda”</code>. Default is <code>“cad”</code>.
 </td>
 </tr>
 <tr>
@@ -407,7 +407,7 @@ Detector type: <code>“cad”</code>, <code>“bpi”</code>, or <code>“pda�
 <code id="headers">headers</code>
 </td>
 <td>
-Named character vector mapping detector types to <code>.mzML</code> chromatogram header IDs.
+Named character vector mapping detector types (<code>“bpi”</code>, <code>“pda”</code>, <code>“cad”</code>) to <code>.mzML</code> chromatogram IDs.
 </td>
 </tr>
 <tr>
@@ -423,7 +423,7 @@ Directory where the output <code>.tsv</code> files are written. Default is <code
 <code id="show_example">show_example</code>
 </td>
 <td>
-Logical; use bundled example data. Default is <code>FALSE</code>.
+Logical; use the bundled example data. Default is <code>FALSE</code>.
 </td>
 </tr>
 <tr>
@@ -431,7 +431,7 @@ Logical; use bundled example data. Default is <code>FALSE</code>.
 <code id="fourier_components">fourier_components</code>
 </td>
 <td>
-Fraction of Fourier components to retain. Default is <code>0.01</code>.
+Low-pass cutoff <code>c</code>, as a fraction of the length of the reflection-padded trace: frequency bin <code>f</code> is weighted by <code style="white-space: pre;">1 / (1 + (f / (2 n c))^8)</code>. Values <code style="white-space: pre;">&gt;= 0.5</code> disable filtering. Default is <code>0.01</code>.
 </td>
 </tr>
 <tr>
@@ -439,7 +439,7 @@ Fraction of Fourier components to retain. Default is <code>0.01</code>.
 <code id="frequency">frequency</code>
 </td>
 <td>
-Acquisition frequency in Hz. Default is <code>1</code>.
+Sampling frequency, in Hz, of the grid onto which the trace is resampled before sharpening; the grid step is <code>1 / (60 * frequency * resample)</code> min. Default is <code>1</code>.
 </td>
 </tr>
 <tr>
@@ -447,7 +447,7 @@ Acquisition frequency in Hz. Default is <code>1</code>.
 <code id="min_area">min_area</code>
 </td>
 <td>
-Minimum relative area fraction for peak filtering. Default is <code>0.005</code>.
+Peaks whose integral is below this fraction of the summed integral of all detected peaks are discarded. Default is <code>0.005</code>.
 </td>
 </tr>
 <tr>
@@ -455,7 +455,7 @@ Minimum relative area fraction for peak filtering. Default is <code>0.005</code>
 <code id="min_intensity">min_intensity</code>
 </td>
 <td>
-Minimum MS intensity for feature filtering. Default is <code>1e4</code>.
+Features whose maximum intensity in the sample (<code>intensity_range:max</code>) is below this value are discarded. Default is <code>1e4</code>.
 </td>
 </tr>
 <tr>
@@ -463,7 +463,7 @@ Minimum MS intensity for feature filtering. Default is <code>1e4</code>.
 <code id="resample">resample</code>
 </td>
 <td>
-Resampling factor. Default is <code>1</code>.
+Multiplier of <code>frequency</code> for the resampling grid. Default is <code>1</code>.
 </td>
 </tr>
 <tr>
@@ -471,7 +471,7 @@ Resampling factor. Default is <code>1</code>.
 <code id="shift">shift</code>
 </td>
 <td>
-Retention time shift in minutes. Default is <code>0.05</code>.
+Detector-to-MS retention time offset, in minutes: detector time <code>t</code> corresponds to MS time <code>t + shift</code>. Applied to the MS1 XIC extraction window; feature-to-peak assignment compares MS feature times with detector times without the shift. Default is <code>0.05</code>.
 </td>
 </tr>
 <tr>
@@ -479,7 +479,7 @@ Retention time shift in minutes. Default is <code>0.05</code>.
 <code id="time_min">time_min</code>
 </td>
 <td>
-Minimum retention time in minutes. Default is <code>0.5</code>.
+Lower retention time bound, in minutes. Default is <code>0.5</code>.
 </td>
 </tr>
 <tr>
@@ -487,7 +487,7 @@ Minimum retention time in minutes. Default is <code>0.5</code>.
 <code id="time_max">time_max</code>
 </td>
 <td>
-Maximum retention time in minutes. Default is <code>32.5</code>.
+Upper retention time bound, in minutes. Default is <code>32.5</code>.
 </td>
 </tr>
 </tbody></table>

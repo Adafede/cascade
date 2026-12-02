@@ -323,7 +323,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <h2 id="toc-title">On this page</h2>
    
   <ul>
-  <li><a href="#query-a-sparql-endpoint-efficiently" id="toc-query-a-sparql-endpoint-efficiently" class="nav-link active" data-scroll-target="#query-a-sparql-endpoint-efficiently">Query a SPARQL endpoint efficiently</a>
+  <li><a href="#query-a-sparql-endpoint" id="toc-query-a-sparql-endpoint" class="nav-link active" data-scroll-target="#query-a-sparql-endpoint">Query a SPARQL endpoint</a>
   <ul class="collapse">
   <li><a href="#description" id="toc-description" class="nav-link" data-scroll-target="#description">Description</a></li>
   <li><a href="#usage" id="toc-usage" class="nav-link" data-scroll-target="#usage">Usage</a></li>
@@ -340,8 +340,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
 
 
-<section id="query-a-sparql-endpoint-efficiently" class="level2 unnumbered">
-<h2 class="unnumbered anchored" data-anchor-id="query-a-sparql-endpoint-efficiently">Query a SPARQL endpoint efficiently</h2>
+<section id="query-a-sparql-endpoint" class="level2 unnumbered">
+<h2 class="unnumbered anchored" data-anchor-id="query-a-sparql-endpoint">Query a SPARQL endpoint</h2>
 <section id="description" class="level3">
 <h3 class="anchored" data-anchor-id="description">Description</h3>
 <p>Performs a SPARQL query against Wikidata (or another SPARQL 1.1 endpoint) and returns a <code>data.table</code>. Requests gzip-compressed CSV (falling back to TSV) streamed directly to disk via <code>curl</code> and parsed with <code>data.table::fread()</code>. Automatically retries against the QLever Wikidata endpoint (<code style="white-space: pre;">https://qlever.dev/api/wikidata</code>) when <code>fallback = TRUE</code>.</p>
