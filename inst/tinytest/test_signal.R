@@ -481,3 +481,83 @@ expect_true(nrow(prep_with_imp$chromatograms_improved$sample_A) > 0L)
 # filter_fft short input (n <= 2L) and high cutoff (components >= 0.5) return x
 expect_identical(filter_fft(c(1, 2), components = 0.01), c(1, 2))
 expect_identical(filter_fft(c(1, 2, 3, 4), components = 0.5), c(1, 2, 3, 4))
+
+# sigma and sharpening parameter validation edge cases
+for (bad_sigma in list(-0.1, NA_real_, Inf, "bad")) {
+  expect_error(
+    signal_sharpening(1:10, seq_len(10), sigma = bad_sigma),
+    pattern = "sigma"
+  )
+  expect_error(
+    improve_signal(df_pos, sigma = bad_sigma),
+    pattern = "sigma"
+  )
+}
+for (bad_k in list(0, -10, NA_real_)) {
+  expect_error(
+    signal_sharpening(1:10, seq_len(10), k2 = bad_k),
+    pattern = "k2"
+  )
+  expect_error(
+    signal_sharpening(1:10, seq_len(10), k4 = bad_k),
+    pattern = "k4"
+  )
+}
+expect_error(
+  improve_signal(df_pos, time_min = 5, time_max = 1),
+  pattern = "time_min"
+)
+
+# Empty, single-point, all-NA, and flat CAD chromatograms
+empty_chrom <- data.frame(rtime = numeric(0L), intensity = numeric(0L))
+one_pt_chrom <- data.frame(rtime = 1.0, intensity = 5.0)
+na_chrom <- data.frame(rtime = c(1, 2, 3), intensity = rep(NA_real_, 3L))
+flat_chrom <- data.frame(
+  rtime = seq(0, 5, by = 0.05),
+  intensity = rep(10, 101L)
+)
+expect_identical(nrow(improve_signal(empty_chrom)), 0L)
+expect_identical(nrow(improve_signal(one_pt_chrom)), 0L)
+expect_identical(nrow(improve_signal(na_chrom)), 0L)
+expect_identical(nrow(baseline_chromatogram(empty_chrom)), 0L)
+
+flat_imp <- improve_signal(
+  flat_chrom,
+  frequency = 1,
+  resample = 1,
+  time_min = 0.5,
+  time_max = 4.5
+)
+expect_true(nrow(flat_imp) > 0L)
+expect_equal(flat_imp$intensity, rep(10, nrow(flat_imp)), tolerance = 1e-10)
+flat_prep <- preprocess_chromatograms(
+  detector = "cad",
+  list = list(flat_chrom),
+  name = "flat_s1",
+  time_min = 0.5,
+  time_max = 4.5,
+  baseline_method = "als"
+)
+expect_true(all(is.finite(flat_prep$chromatograms_baselined_long$intensity)))
+
+# estimate_rt_shift() clamps shifts > max_shift and handles disjoint/flat traces
+t_lag <- seq(0, 5, by = 0.01)
+ref_lag <- data.frame(rtime = t_lag, intensity = exp(-((t_lag - 2.5)^2) / 0.02))
+tgt_far <- data.frame(
+  rtime = t_lag - 0.8,
+  intensity = exp(-((t_lag - 2.5)^2) / 0.02)
+)
+shift_clamped <- estimate_rt_shift(
+  ref_lag,
+  tgt_far,
+  max_shift = 0.2,
+  grid_step = 0.01
+)
+expect_true(abs(shift_clamped) <= 0.2 + 1e-12)
+expect_identical(
+  estimate_rt_shift(
+    data.frame(rtime = t_lag, intensity = rep(5, length(t_lag))),
+    ref_lag
+  ),
+  0
+)

@@ -359,3 +359,62 @@ pr2_empty <- plot_results_2(list(
 ))
 expect_inherits(pr2_empty$sunburst_signal_based_duo, "plotly")
 expect_inherits(pr2_empty$sunburst_conf_signal_based_duo, "plotly")
+
+# 4-level hierarchy with rescale = TRUE has root sum == 1 (F21) and keeps tied
+# superclasses (F19)
+four_lvl_dt <- data.table::data.table(
+  id = rep("s1", 6L),
+  sample = rep("s1", 6L),
+  species = rep("Swertia", 6L),
+  peak_id = 1:6,
+  feature_id = 1:6,
+  smiles_2D = paste0("C", 1:6),
+  inchikey_2D = paste0("IK", 1:6),
+  score_biological = rep(0.9, 6L),
+  score_chemical = rep(0.9, 6L),
+  score_final = rep(0.9, 6L),
+  best_candidate_organism = rep("Swertia", 6L),
+  best_candidate_1 = rep("Terpenoids", 6L),
+  best_candidate_2 = paste0("Sup", 1:6),
+  best_candidate_3 = paste0("Cla", 1:6),
+  comparison_score = rep(0.9, 6L),
+  intensity = c(100, 100, 100, 100, 100, 100),
+  integral = c(100, 100, 100, 100, 100, 100)
+)
+ph_4lvl <- prepare_hierarchy(
+  four_lvl_dt,
+  type = "analysis",
+  detector = "cad",
+  rescale = TRUE
+)
+expect_equal(sum(ph_4lvl[parents == ""]$values), 1.0, tolerance = 1e-12)
+expect_identical(nrow(ph_4lvl[parents == "Terpenoids"]), 5L)
+
+# >10 real pathways roll overflow pathways up into "Other" root (F19)
+twelve_pw_dt <- data.table::data.table(
+  id = rep("s1", 12L),
+  sample = rep("s1", 12L),
+  species = rep("Swertia", 12L),
+  peak_id = 1:12,
+  feature_id = 1:12,
+  smiles_2D = paste0("C", 1:12),
+  inchikey_2D = paste0("IK", 1:12),
+  score_biological = rep(0.9, 12L),
+  score_chemical = rep(0.9, 12L),
+  score_final = rep(0.9, 12L),
+  best_candidate_organism = rep("Swertia", 12L),
+  best_candidate_1 = paste0("Pathway", 1:12),
+  best_candidate_2 = paste0("Super", 1:12),
+  best_candidate_3 = paste0("Class", 1:12),
+  comparison_score = rep(0.9, 12L),
+  intensity = as.numeric(12:1),
+  integral = as.numeric(12:1)
+)
+ph_12pw <- prepare_hierarchy(
+  twelve_pw_dt,
+  type = "analysis",
+  detector = "cad",
+  rescale = TRUE
+)
+expect_true("Other" %in% ph_12pw[parents == ""]$ids)
+expect_equal(sum(ph_12pw[parents == ""]$values), 1.0, tolerance = 1e-12)

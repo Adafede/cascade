@@ -278,3 +278,16 @@ res_raw_default <- get_peaks(
   smooth_type = "none"
 )$s1[["254"]]
 expect_identical(nrow(res_raw_default), 1L)
+
+# 16. Non-numeric wavelength column names match silently without suppress*
+mat_named <- cbind("CAD" = sig_1, "PDA" = sig_2)
+rownames(mat_named) <- as.character(t_pts)
+expect_silent(
+  res_named <- get_peaks(
+    list(s1 = mat_named),
+    lambdas = "CAD",
+    fit = "gaussian",
+    smooth_type = "none"
+  )
+)
+expect_identical(nrow(res_named$s1$CAD), 2L)

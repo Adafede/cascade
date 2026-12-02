@@ -456,3 +456,112 @@ df_gt_edge <- data.frame(
 )
 gt_no_img <- format_gt(df_gt_edge, title = "Title", subtitle = "Sub")
 expect_inherits(gt_no_img, "gt_tbl")
+
+# Offline SPARQL error handling: empty response, JSON error, HTTP 429, remote
+# query_url
+local({
+  curl_ns <- asNamespace("curl")
+  orig_dl <- get("curl_download", envir = curl_ns)
+  orig_fetch <- get("curl_fetch_memory", envir = curl_ns)
+  unlockBinding("curl_download", curl_ns)
+  unlockBinding("curl_fetch_memory", curl_ns)
+  on.exit(
+    {
+      if (bindingIsLocked("curl_download", curl_ns)) {
+        unlockBinding("curl_download", curl_ns)
+      }
+      if (bindingIsLocked("curl_fetch_memory", curl_ns)) {
+        unlockBinding("curl_fetch_memory", curl_ns)
+      }
+      assign("curl_download", orig_dl, envir = curl_ns)
+      assign("curl_fetch_memory", orig_fetch, envir = curl_ns)
+      lockBinding("curl_download", curl_ns)
+      lockBinding("curl_fetch_memory", curl_ns)
+    },
+    add = TRUE
+  )
+
+  make_writer <- function(lines) {
+    force(lines)
+    function(url, destfile, quiet = TRUE, mode = "wb", handle = NULL) {
+      if (length(lines) == 0L) {
+        file.create(destfile)
+      } else {
+        writeLines(lines, destfile)
+      }
+      invisible(destfile)
+    }
+  }
+  assign("curl_download", make_writer(character(0L)), envir = curl_ns)
+  expect_error(
+    query_wikidata("SELECT * WHERE {}", fallback = FALSE),
+    pattern = "empty response"
+  )
+
+  assign(
+    "curl_download",
+    make_writer('{"status": "ERROR", "message": "Malformed query"}'),
+    envir = curl_ns
+  )
+  expect_error(
+    query_wikidata("SELECT * WHERE {}", fallback = FALSE),
+    pattern = "HTML/XML/JSON"
+  )
+
+  assign(
+    "curl_download",
+    function(url, destfile, quiet = TRUE, mode = "wb", handle = NULL) {
+      stop("HTTP error 429: Too Many Requests")
+    },
+    envir = curl_ns
+  )
+  expect_error(
+    query_wikidata("SELECT * WHERE {}", fallback = FALSE),
+    pattern = "Rate limited \\(HTTP 429\\)"
+  )
+
+  make_fetch <- function(status, txt) {
+    force(status)
+    force(txt)
+    function(url, handle = NULL) {
+      list(status_code = status, content = charToRaw(txt))
+    }
+  }
+  assign(
+    "curl_fetch_memory",
+    make_fetch(
+      200L,
+      paste0(
+        "SELECT * WHERE { ?x wd:Q158572 . ",
+        "FILTER(YEAR(?d) >= 0 && YEAR(?d) <= 9999 ) }\nLIMIT 1000000"
+      )
+    ),
+    envir = curl_ns
+  )
+  expect_silent(
+    qp_http <- queries_progress(
+      list(Swertia = "Q158572"),
+      start = "2000",
+      end = "2020",
+      limit = "50",
+      query_url = "https://example.org/query.sparql"
+    )
+  )
+  expect_true(grepl("wd:Q158572", qp_http$Swertia, fixed = TRUE))
+  expect_true(grepl("LIMIT 50$", qp_http$Swertia))
+
+  assign(
+    "curl_fetch_memory",
+    make_fetch(429L, "Too Many Requests"),
+    envir = curl_ns
+  )
+  expect_silent(
+    expect_error(
+      queries_progress(
+        list(Swertia = "Q158572"),
+        query_url = "https://example.org/query.sparql"
+      ),
+      pattern = "HTTP status: 429"
+    )
+  )
+})

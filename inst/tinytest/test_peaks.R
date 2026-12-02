@@ -333,3 +333,26 @@ ext_vec_mz <- extract_ms_progress(
   )
 )
 expect_equal(ext_vec_mz[[1L]][[1L]]$intensity, c(0.5, 1.0), tolerance = 1e-12)
+
+# Flat CAD chromatogram yields 0 peaks and routes features to without_peaks
+t_flat <- seq(0, 10, by = 0.1)
+df_xy_flat <- data.frame(rtime = t_flat, intensity = rep(0, length(t_flat)))
+df_long_flat <- data.table::data.table(
+  id = "1",
+  rtime = t_flat,
+  intensity = rep(0, length(t_flat)),
+  rt_1 = t_flat,
+  rt_2 = t_flat
+)
+pk_flat <- peaks_progress(df_xy_flat)
+expect_true(nrow(pk_flat) == 0L)
+pp_flat <- preprocess_peaks(
+  detector = "cad",
+  df_features = feat_ov,
+  df_long = df_long_flat,
+  df_xy = df_xy_flat,
+  shift = 0,
+  min_area = 0.01
+)
+expect_identical(length(pp_flat$list_df_features_with_peaks_long), 0L)
+expect_identical(nrow(pp_flat$df_features_without_peaks), 1L)

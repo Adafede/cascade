@@ -443,3 +443,61 @@ expect_identical(
   ),
   c(TRUE, TRUE, FALSE, FALSE, FALSE)
 )
+
+# as_numeric_clean() converts valid strings without warnings
+as_numeric_clean <- utils::getFromNamespace("as_numeric_clean", "cascade")
+expect_silent(
+  anc_res <- as_numeric_clean(c("1.5", "-2e-3", "Inf", "", "NA", "abc", NA))
+)
+expect_equal(anc_res[1:3], c(1.5, -0.002, Inf), tolerance = 1e-12)
+expect_true(all(is.na(anc_res[4:7])))
+expect_identical(as_numeric_clean(factor(c("10", "bad"))), c(10, NA_real_))
+expect_identical(as_numeric_clean(character(0L)), numeric(0L))
+
+# make_other() keeps top 4 distinct superclasses without duplicating shared
+# classes (F20)
+mo_multi <- data.table::data.table(
+  smiles_2D = paste0("S", 1:7),
+  inchikey_2D = paste0("IK", 1:7),
+  best_candidate_1 = rep("Terpenoids", 7L),
+  best_candidate_2 = c(
+    "Sup1",
+    "Sup1",
+    "Sup2",
+    "Sup3",
+    "Sup4",
+    "Sup5",
+    "Sup6"
+  ),
+  best_candidate_3 = c(
+    "SharedClass",
+    "Cla1b",
+    "Cla2",
+    "Cla3",
+    "Cla4",
+    "SharedClass",
+    "Cla6"
+  ),
+  peak_area = c(50, 50, 90, 80, 70, 20, 10)
+)
+mo_multi_out <- make_other(mo_multi)
+expect_identical(nrow(mo_multi_out), 7L)
+expect_equal(sum(mo_multi_out$peak_area), sum(mo_multi$peak_area))
+expect_identical(
+  sort(unique(mo_multi_out$best_candidate_2)),
+  c("Other", "Sup1", "Sup2", "Sup3", "Sup4")
+)
+expect_error(make_other(mo_multi, value = "missing_col"), pattern = "not found")
+
+# predict_response() warns and returns NA_real_ at the ~70.9% ACN pole (F24)
+acn_pole <- (0.00142 + sqrt(0.00142^2 + 4 * 0.00004 * 0.10061)) / 0.00008
+expect_warning(
+  pole_val <- predict_response(
+    acn = c(50, acn_pole, 71),
+    peak_area = c(100, 100, 100)
+  ),
+  pattern = "ACN response model"
+)
+expect_true(is.finite(pole_val[1L]))
+expect_true(is.na(pole_val[2L]))
+expect_true(is.na(pole_val[3L]))
