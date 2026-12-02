@@ -218,6 +218,21 @@ check_chromatograms_alignment <- function(
   baseline_method = "peakDetection",
   improve_signal = TRUE
 ) {
+  type <- match.arg(type, c("baselined", "improved"))
+  validate_shift_arg <- function(val, nm) {
+    if (is.null(val) || identical(val, "auto")) {
+      return(invisible(val))
+    }
+    validate_scalar_numeric(val, nm)
+  }
+  validate_shift_arg(cad_shift, "cad_shift")
+  validate_shift_arg(pda_shift, "pda_shift")
+  validate_scalar_numeric(time_min, "time_min")
+  validate_scalar_numeric(time_max, "time_max", allow_inf = TRUE)
+  if (time_min > time_max) {
+    stop("`time_min` must be <= `time_max`.", call. = FALSE)
+  }
+
   chromatogram_selected <- function(pattern) {
     any(grepl(pattern, chromatograms, fixed = TRUE))
   }
@@ -238,9 +253,11 @@ check_chromatograms_alignment <- function(
         smoothing_width = smoothing_width
       )
     } else {
-      dt <- data.table::as.data.table(chromatogram_df)
-      improved <- as.data.frame(
-        dt[rtime >= time_min & rtime <= time_max, list(rtime, intensity)]
+      sel <- chromatogram_df$rtime >= time_min &
+        chromatogram_df$rtime <= time_max
+      improved <- data.frame(
+        rtime = chromatogram_df$rtime[sel],
+        intensity = chromatogram_df$intensity[sel]
       )
     }
 

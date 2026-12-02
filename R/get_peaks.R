@@ -1,3 +1,370 @@
+#' Locate 1D chromatographic peak apexes and valley bounds
+#'
+#' @param y Numeric intensity vector.
+#' @param noise_threshold Numeric(1) minimum apex intensity.
+#' @param smooth_type Smoothing kernel applied to first differences.
+#' @param smooth_window Smoothing window width (fraction of `length(y)` if
+#'   `< 1`, otherwise samples).
+#' @param slope_thresh Minimum absolute second-difference magnitude at apex.
+#' @param bounds Logical; compute valley bounds around each apex.
+#'
+#' @return A `data.frame` with `pos`, `lower`, `upper` (when `bounds = TRUE`),
+#'   or integer vector of apex indices.
+#' @keywords internal
+#' @noRd
+find_peaks_1d <- function(
+  y,
+  noise_threshold = 0.001,
+  smooth_type = c("gaussian", "box", "savgol", "mva", "tmva", "none"),
+  smooth_window = 0.001,
+  slope_thresh = 0,
+  bounds = TRUE
+) {
+  smooth_type <- match.arg(
+    smooth_type,
+    c("gaussian", "box", "savgol", "mva", "tmva", "none")
+  )
+  if (smooth_window < 1) {
+    smooth_window <- max(length(y) * smooth_window, 1)
+  }
+  d <- switch(
+    smooth_type,
+    savgol = {
+      if ((smooth_window %% 2) == 0) {
+        smooth_window <- smooth_window + 1
+      }
+      fc <- (smooth_window - 1) / 2
+      x_mat <- outer(-fc:fc, 0:4, FUN = "^")
+      sv <- svd(x_mat)
+      pos_d <- sv$d > max(dim(x_mat)) * .Machine$double.eps * sv$d[1L]
+      y_mat <- sv$v[, pos_d, drop = FALSE] %*%
+        ((1 / sv$d[pos_d]) * t(sv$u[, pos_d, drop = FALSE]))
+      smoothed <- stats::convolve(diff(y), rev(y_mat[1L, ]), type = "o")
+      smoothed[(fc + 1):(length(smoothed) - fc)]
+    },
+    mva = runmean_center(diff(y), k = smooth_window),
+    gaussian = diff(
+      stats::ksmooth(
+        seq_along(y),
+        y,
+        kernel = "normal",
+        bandwidth = smooth_window
+      )$y
+    ),
+    box = diff(
+      stats::ksmooth(
+        seq_along(y),
+        y,
+        kernel = "box",
+        bandwidth = smooth_window
+      )$y
+    ),
+    tmva = runmean_center(
+      runmean_center(diff(y), k = smooth_window),
+      k = smooth_window
+    ),
+    none = diff(y)
+  )
+
+  nd <- length(d)
+  p1 <- which(sign(d[1:(nd - 1L)]) > sign(d[2:nd]))
+  p2 <- which(abs(diff(d)) > slope_thresh)
+  # Index i in p1 marks the sign change between d[i] = y[i + 1] - y[i] and
+  # d[i + 1], so the extremum sample is y[i + 1].
+  p3 <- which(y[-1L] > noise_threshold)
+  p <- intersect(intersect(p1, p2), p3)
+  if (!bounds) {
+    return(p)
+  }
+  p4 <- which(sign(d[1:(nd - 1L)]) < sign(d[2:nd]))
+  if (length(p) == 0L || length(p4) == 0L) {
+    return(data.frame(
+      pos = p,
+      lower = rep(1, length(p)),
+      upper = rep(length(y), length(p))
+    ))
+  }
+  idx_l <- findInterval(p - 1L, p4)
+  bl <- ifelse(idx_l > 0L, p4[pmax(1L, idx_l)], 1)
+  idx_u <- findInterval(p, p4) + 1L
+  bu <- ifelse(
+    idx_u <= length(p4),
+    p4[pmin(length(p4), idx_u)],
+    length(y)
+  )
+  data.frame(pos = p, lower = bl, upper = bu)
+}
+
+#' @keywords internal
+#' @noRd
+gaussian_peak_fn <- function(x, center = 0, width = 1, height = 1) {
+  height * exp(-(x - center)^2 / (2 * width * width))
+}
+
+#' @keywords internal
+#' @noRd
+egh_peak_fn <- function(x, center, width, height, tau = 0) {
+  result <- rep(0, length(x))
+  index <- which(2 * width^2 + tau * (x - center) > 0)
+  result[index] <- height *
+    exp(-(x[index] - center)^2 / (2 * width^2 + tau * (x[index] - center)))
+  result
+}
+
+#' @keywords internal
+#' @noRd
+estimate_half_height_bounds <- function(x_obs, y_obs, apex_obs, row_pos) {
+  mu_init <- x_obs[apex_obs]
+  start_height <- y_obs[apex_obs]
+  half_h <- start_height / 2
+  n_obs <- length(y_obs)
+
+  left_idx <- which(
+    seq_len(apex_obs) < apex_obs &
+      y_obs[seq_len(apex_obs)] <= half_h
+  )
+  if (length(left_idx) > 0L) {
+    il <- left_idx[length(left_idx)]
+    frac_l <- (half_h - y_obs[il]) / (y_obs[il + 1L] - y_obs[il])
+    t_left <- x_obs[il] + frac_l * (x_obs[il + 1L] - x_obs[il])
+  } else {
+    t_left <- max(row_pos[2L], mu_init - sum(y_obs > half_h) / 2)
+  }
+
+  right_candidates <- seq.int(apex_obs, n_obs)
+  right_below <- which(
+    right_candidates > apex_obs &
+      y_obs[right_candidates] <= half_h
+  )
+  if (length(right_below) > 0L) {
+    ir <- right_candidates[right_below[1L]]
+    frac_r <- (y_obs[ir - 1L] - half_h) / (y_obs[ir - 1L] - y_obs[ir])
+    t_right <- x_obs[ir - 1L] + frac_r * (x_obs[ir] - x_obs[ir - 1L])
+  } else {
+    t_right <- min(row_pos[3L], mu_init + sum(y_obs > half_h) / 2)
+  }
+
+  list(
+    mu_init = mu_init,
+    start_height = start_height,
+    t_left = t_left,
+    t_right = t_right,
+    b_half = max(0.25, mu_init - t_left),
+    a_half = max(0.25, t_right - mu_init)
+  )
+}
+
+#' @keywords internal
+#' @noRd
+fit_peak_nlminb <- function(start, objective, lower, upper, max_iter, model) {
+  if (
+    !all(is.finite(start)) ||
+      !all(is.finite(lower)) ||
+      !all(is.finite(upper)) ||
+      any(lower > upper)
+  ) {
+    return(list(par = start, objective = Inf, convergence = 1L))
+  }
+  start_clamped <- pmin(upper, pmax(lower, start))
+  safe_obj <- function(p) {
+    val <- objective(p)
+    if (!is.finite(val)) .Machine$double.xmax else val
+  }
+  tryCatch(
+    stats::nlminb(
+      start = start_clamped,
+      objective = safe_obj,
+      lower = lower,
+      upper = upper,
+      control = list(
+        iter.max = as.integer(max_iter),
+        eval.max = as.integer(max_iter) * 2L
+      )
+    ),
+    error = function(e) {
+      warning(
+        "Peak ",
+        model,
+        " optimization failed (",
+        conditionMessage(e),
+        "); using analytical initial estimate.",
+        call. = FALSE
+      )
+      list(par = start_clamped, objective = Inf, convergence = 1L)
+    }
+  )
+}
+
+#' @keywords internal
+#' @noRd
+fit_single_peak <- function(row_pos, y, fit, max_iter) {
+  xloc <- row_pos[1L]
+  peak_loc <- seq.int(row_pos[2L], row_pos[3L])
+  y_pk <- y[peak_loc]
+  n_pk <- length(y_pk)
+  valid_obs <- !is.na(y_pk)
+  x_obs <- peak_loc[valid_obs]
+  y_obs <- y_pk[valid_obs]
+  n_obs <- length(y_obs)
+  apex_obs <- which.max(y_obs)
+
+  hh <- estimate_half_height_bounds(x_obs, y_obs, apex_obs, row_pos)
+  c_fwhm <- 2 * sqrt(2 * log(2))
+
+  if (fit == "raw") {
+    fwhm_raw <- hh$t_right - hh$t_left
+    return(c(
+      rt = xloc,
+      start = row_pos[2L],
+      end = row_pos[3L],
+      sd = fwhm_raw / c_fwhm,
+      FWHM = fwhm_raw,
+      height = hh$start_height,
+      area = sum((y_pk[-1L] + y_pk[-n_pk]) / 2, na.rm = TRUE)
+    ))
+  }
+
+  if (fit == "gaussian") {
+    sd_init <- (hh$a_half + hh$b_half) / c_fwhm
+    mu_fit <- hh$mu_init
+    sd_fit <- sd_init
+    h_fit <- hh$start_height
+    if (max_iter > 0L && n_obs >= 3L && hh$start_height > 0) {
+      obj_g <- function(p) {
+        sum((y_obs - gaussian_peak_fn(x_obs, p[1L], p[2L], p[3L]))^2)
+      }
+      opt_g <- fit_peak_nlminb(
+        start = c(hh$mu_init, sd_init, hh$start_height),
+        objective = obj_g,
+        lower = c(row_pos[2L], 1e-3, hh$start_height * 0.2),
+        upper = c(row_pos[3L], max(n_pk, sd_init * 5), hh$start_height * 2.0),
+        max_iter = max_iter,
+        model = "gaussian"
+      )
+      if (
+        is.finite(opt_g$objective) &&
+          opt_g$objective < obj_g(c(hh$mu_init, sd_init, hh$start_height))
+      ) {
+        mu_fit <- opt_g$par[1L]
+        sd_fit <- opt_g$par[2L]
+        h_fit <- opt_g$par[3L]
+      }
+    }
+    y_fit <- gaussian_peak_fn(peak_loc, mu_fit, sd_fit, h_fit)
+    fwhm_fit <- c_fwhm * sd_fit
+  } else {
+    # Lan & Jorgenson (2001) analytical EGH parameter initialization
+    sd_init <- sqrt((hh$a_half * hh$b_half) / (2 * log(2)))
+    tau_init <- (hh$a_half - hh$b_half) / log(2)
+    mu_fit <- hh$mu_init
+    sd_fit <- sd_init
+    tau_fit <- tau_init
+    h_fit <- hh$start_height
+    if (max_iter > 0L && n_obs >= 4L && hh$start_height > 0) {
+      obj_egh <- function(p) {
+        sum((y_obs - egh_peak_fn(x_obs, p[1L], p[2L], p[4L], p[3L]))^2)
+      }
+      opt_e <- fit_peak_nlminb(
+        start = c(hh$mu_init, sd_init, tau_init, hh$start_height),
+        objective = obj_egh,
+        lower = c(row_pos[2L], 1e-3, -n_pk * 2, hh$start_height * 0.2),
+        upper = c(
+          row_pos[3L],
+          max(n_pk, sd_init * 5),
+          n_pk * 2,
+          hh$start_height * 2.0
+        ),
+        max_iter = max_iter,
+        model = "egh"
+      )
+      if (
+        is.finite(opt_e$objective) &&
+          opt_e$objective <
+            obj_egh(c(hh$mu_init, sd_init, tau_init, hh$start_height))
+      ) {
+        mu_fit <- opt_e$par[1L]
+        sd_fit <- opt_e$par[2L]
+        tau_fit <- opt_e$par[3L]
+        h_fit <- opt_e$par[4L]
+      }
+    }
+    y_fit <- egh_peak_fn(peak_loc, mu_fit, sd_fit, h_fit, tau_fit)
+    fwhm_fit <- sqrt(8 * log(2) * sd_fit^2 + (log(2) * tau_fit)^2)
+  }
+
+  area <- sum((y_fit[-1L] + y_fit[-n_pk]) / 2, na.rm = TRUE)
+  yf_v <- y_fit[valid_obs]
+  dy <- yf_v - mean(yf_v)
+  dx <- y_obs - mean(y_obs)
+  ssx <- sum(dx * dx)
+  ssy <- sum(dy * dy)
+  r_sq <- if (ssx == 0 || ssy == 0) {
+    0
+  } else {
+    cxy <- sum(dx * dy)
+    ((cxy * cxy) / ssx) / ssy
+  }
+
+  if (fit == "gaussian") {
+    c(
+      rt = xloc,
+      start = row_pos[2L],
+      end = row_pos[3L],
+      sd = sd_fit,
+      FWHM = fwhm_fit,
+      height = h_fit,
+      area = area,
+      r.squared = r_sq
+    )
+  } else {
+    c(
+      rt = xloc,
+      start = row_pos[2L],
+      end = row_pos[3L],
+      sd = sd_fit,
+      tau = tau_fit,
+      FWHM = fwhm_fit,
+      height = h_fit,
+      area = area,
+      r.squared = r_sq
+    )
+  }
+}
+
+#' @keywords internal
+#' @noRd
+remove_bad_peaks <- function(pks, n) {
+  pks[
+    which(
+      stats::complete.cases(pks[, c("rt", "start", "end")]) &
+        pks[, "rt"] >= 1 &
+        pks[, "rt"] <= n
+    ),
+    ,
+    drop = FALSE
+  ]
+}
+
+#' @keywords internal
+#' @noRd
+convert_peak_indices_to_times <- function(x, chrom_list, idx, tfac) {
+  if (nrow(x) == 0L) {
+    return(x)
+  }
+  timepoints <- as.numeric(rownames(chrom_list[[idx]]))
+  tdiff <- signif(stats::median(diff(timepoints)))
+  x[, c("rt", "start", "end")] <- cbind(
+    timepoints[x[, "rt"]],
+    timepoints[x[, "start"]],
+    timepoints[x[, "end"]]
+  )
+  x[, c("sd", "FWHM", "area")] <- x[, c("sd", "FWHM", "area")] * tdiff * tfac
+  if (!is.null(x$tau)) {
+    x[, c("tau")] <- x[, c("tau")] * tdiff * tfac
+  }
+  x
+}
+
 #' Detect and integrate chromatographic peaks
 #'
 #' @param chrom_list Matrix or list of chromatogram intensity matrices (rows =
@@ -14,7 +381,7 @@
 #'   discarded, in the units of the chromatogram.
 #' @param collapse Logical(1); bind wavelength tables per sample into a single
 #'   `data.frame`.
-#' @param ... Additional arguments passed to internal `find_peaks()`.
+#' @param ... Additional arguments passed to `find_peaks_1d()`.
 #'
 #' @return A `peak_list` object (nested list of peak `data.frame`s per sample
 #'   and wavelength).
@@ -35,36 +402,6 @@ get_peaks <- function(
   collapse = FALSE,
   ...
 ) {
-  remove_bad_peaks <- function(pks, n) {
-    pks[
-      which(
-        stats::complete.cases(pks[, c("rt", "start", "end")]) &
-          pks[, "rt"] >= 1 &
-          pks[, "rt"] <= n
-      ),
-      ,
-      drop = FALSE
-    ]
-  }
-
-  convert_indices_to_times <- function(x, chrom_list, idx, tfac) {
-    if (nrow(x) == 0L) {
-      return(x)
-    }
-    timepoints <- as.numeric(rownames(chrom_list[[idx]]))
-    tdiff <- signif(stats::median(diff(timepoints)))
-    x[, c("rt", "start", "end")] <- cbind(
-      timepoints[x[, "rt"]],
-      timepoints[x[, "start"]],
-      timepoints[x[, "end"]]
-    )
-    x[, c("sd", "FWHM", "area")] <- x[, c("sd", "FWHM", "area")] * tdiff * tfac
-    if (!is.null(x$tau)) {
-      x[, c("tau")] <- x[, c("tau")] * tdiff * tfac
-    }
-    x
-  }
-
   time_units <- match.arg(time.units, c("min", "s", "ms"))
   tfac <- switch(time_units, "min" = 1, "s" = 60, "ms" = 60 * 1000)
   fit <- match.arg(fit, c("egh", "gaussian", "raw"))
@@ -91,145 +428,41 @@ get_peaks <- function(
     names(chrom_list) <- seq_along(chrom_list)
   }
 
-  find_peaks <- function(
-    y,
-    smooth_type = c("gaussian", "box", "savgol", "mva", "tmva", "none"),
-    smooth_window = 0.001,
-    slope_thresh = 0,
-    bounds = TRUE
-  ) {
-    smooth_type <- match.arg(
-      smooth_type,
-      c("gaussian", "box", "savgol", "mva", "tmva", "none")
-    )
-    if (smooth_window < 1) {
-      smooth_window <- max(length(y) * smooth_window, 1)
-    }
-    if (smooth_type == "savgol") {
-      if ((smooth_window %% 2) == 0) {
-        smooth_window <- smooth_window + 1
-      }
-      fc <- (smooth_window - 1) / 2
-      x_mat <- outer(-fc:fc, 0:4, FUN = "^")
-      sv <- svd(x_mat)
-      pos_d <- sv$d > max(dim(x_mat)) * .Machine$double.eps * sv$d[1L]
-      y_mat <- sv$v[, pos_d, drop = FALSE] %*%
-        ((1 / sv$d[pos_d]) * t(sv$u[, pos_d, drop = FALSE]))
-      smoothed <- stats::convolve(diff(y), rev(y_mat[1L, ]), type = "o")
-      d <- smoothed[(fc + 1):(length(smoothed) - fc)]
-    } else if (smooth_type == "mva") {
-      d <- runmean_center(diff(y), k = smooth_window)
-    } else if (smooth_type == "gaussian") {
-      d <- diff(
-        stats::ksmooth(
-          seq_along(y),
-          y,
-          kernel = "normal",
-          bandwidth = smooth_window
-        )$y
-      )
-    } else if (smooth_type == "box") {
-      d <- diff(
-        stats::ksmooth(
-          seq_along(y),
-          y,
-          kernel = "box",
-          bandwidth = smooth_window
-        )$y
-      )
-    } else if (smooth_type == "tmva") {
-      d <- runmean_center(
-        runmean_center(diff(y), k = smooth_window),
-        k = smooth_window
-      )
-    } else {
-      d <- diff(y)
-    }
-
-    nd <- length(d)
-    p1 <- which(sign(d[1:(nd - 1L)]) > sign(d[2:nd]))
-    p2 <- which(abs(diff(d)) > slope_thresh)
-    # Index i in p1 marks the sign change between d[i] = y[i + 1] - y[i] and
-    # d[i + 1], so the extremum sample is y[i + 1].
-    p3 <- which(y[-1L] > noise_threshold)
-    p <- intersect(intersect(p1, p2), p3)
-    if (bounds) {
-      p4 <- which(sign(d[1:(nd - 1L)]) < sign(d[2:nd]))
-      if (length(p) == 0L || length(p4) == 0L) {
-        return(data.frame(
-          pos = p,
-          lower = rep(1, length(p)),
-          upper = rep(length(y), length(p))
-        ))
-      }
-      idx_l <- findInterval(p - 1L, p4)
-      bl <- ifelse(idx_l > 0L, p4[pmax(1L, idx_l)], 1)
-      idx_u <- findInterval(p, p4) + 1L
-      bu <- ifelse(
-        idx_u <= length(p4),
-        p4[pmin(length(p4), idx_u)],
-        length(y)
-      )
-      p <- data.frame(pos = p, lower = bl, upper = bu)
-    }
-    p
-  }
-
-  gaussian_fn <- function(x, center = 0, width = 1, height = 1) {
-    height * exp(-(x - center)^2 / (2 * width * width))
-  }
-
-  egh_fn <- function(x, center, width, height, tau = 0) {
-    result <- rep(0, length(x))
-    index <- which(2 * width^2 + tau * (x - center) > 0)
-    result[index] <- height *
-      exp(-(x[index] - center)^2 / (2 * width^2 + tau * (x[index] - center)))
-    result
-  }
-
-  fit_peak_nlminb <- function(start, objective, lower, upper, max_iter, model) {
-    if (
-      !all(is.finite(start)) ||
-        !all(is.finite(lower)) ||
-        !all(is.finite(upper)) ||
-        any(lower > upper)
-    ) {
-      return(list(par = start, objective = Inf, convergence = 1L))
-    }
-    start_clamped <- pmin(upper, pmax(lower, start))
-    safe_obj <- function(p) {
-      val <- objective(p)
-      if (!is.finite(val)) .Machine$double.xmax else val
-    }
-    tryCatch(
-      stats::nlminb(
-        start = start_clamped,
-        objective = safe_obj,
-        lower = lower,
-        upper = upper,
-        control = list(
-          iter.max = as.integer(max_iter),
-          eval.max = as.integer(max_iter) * 2L
-        )
-      ),
-      error = function(e) {
-        warning(
-          "Peak ",
-          model,
-          " optimization failed (",
-          conditionMessage(e),
-          "); using analytical initial estimate.",
-          call. = FALSE
-        )
-        list(par = start_clamped, objective = Inf, convergence = 1L)
-      }
-    )
-  }
+  tabnames <- switch(
+    fit,
+    "gaussian" = c(
+      "rt",
+      "start",
+      "end",
+      "sd",
+      "FWHM",
+      "height",
+      "area",
+      "r.squared"
+    ),
+    "egh" = c(
+      "rt",
+      "start",
+      "end",
+      "sd",
+      "tau",
+      "FWHM",
+      "height",
+      "area",
+      "r.squared"
+    ),
+    "raw" = c("rt", "start", "end", "sd", "FWHM", "height", "area")
+  )
+  no_peaks_mat <- as.data.frame(matrix(
+    rep(NA_real_, length(tabnames)),
+    nrow = 1L,
+    dimnames = list(NULL, tabnames)
+  ))
 
   result <- lapply(seq_along(chrom_list), function(sample) {
+    x <- chrom_list[[sample]]
+    cnames <- colnames(x)
     ptable <- lapply(lambdas, function(lambda) {
-      x <- chrom_list[[sample]]
-      cnames <- colnames(x)
       lambda_idx <- if (lambda == "max") {
         col_max <- apply(x, 2L, function(v) {
           if (any(is.finite(v))) max(v, na.rm = TRUE) else -Inf
@@ -253,49 +486,8 @@ get_peaks <- function(
           call. = FALSE
         )
       }
-      lambda_idx <- lambda_idx[1L]
-
-      y <- x[, lambda_idx]
-      pos <- find_peaks(y, ...)
-
-      tabnames <- switch(
-        fit,
-        "gaussian" = c(
-          "rt",
-          "start",
-          "end",
-          "sd",
-          "FWHM",
-          "height",
-          "area",
-          "r.squared"
-        ),
-        "egh" = c(
-          "rt",
-          "start",
-          "end",
-          "sd",
-          "tau",
-          "FWHM",
-          "height",
-          "area",
-          "r.squared"
-        ),
-        "raw" = c(
-          "rt",
-          "start",
-          "end",
-          "sd",
-          "FWHM",
-          "height",
-          "area"
-        )
-      )
-      no_peaks_mat <- as.data.frame(matrix(
-        rep(NA_real_, length(tabnames)),
-        nrow = 1L,
-        dimnames = list(NULL, tabnames)
-      ))
+      y <- x[, lambda_idx[1L]]
+      pos <- find_peaks_1d(y, noise_threshold = noise_threshold, ...)
       ny <- length(y)
       on_edge <- pos$pos <= 1L |
         pos$pos >= ny |
@@ -306,191 +498,10 @@ get_peaks <- function(
       if (nrow(pos) == 0L) {
         pks <- no_peaks_mat
       } else {
-        fitpk <- function(row_pos) {
-          xloc <- row_pos[1L]
-          peak_loc <- seq.int(row_pos[2L], row_pos[3L])
-          y_pk <- y[peak_loc]
-          n_pk <- length(y_pk)
-          start_center <- xloc
-          valid_obs <- !is.na(y_pk)
-          x_obs <- peak_loc[valid_obs]
-          y_obs <- y_pk[valid_obs]
-          n_obs <- length(y_obs)
-          apex_obs <- which.max(y_obs)
-          mu_init <- x_obs[apex_obs]
-          start_height <- y_obs[apex_obs]
-          half_h <- start_height / 2
-          # Sub-grid linear interpolation of left/right half-height crossings
-          left_idx <- which(
-            seq_len(apex_obs) < apex_obs &
-              y_obs[seq_len(apex_obs)] <= half_h
-          )
-          if (length(left_idx) > 0L) {
-            il <- left_idx[length(left_idx)]
-            frac_l <- (half_h - y_obs[il]) / (y_obs[il + 1L] - y_obs[il])
-            t_left <- x_obs[il] + frac_l * (x_obs[il + 1L] - x_obs[il])
-          } else {
-            t_left <- max(
-              row_pos[2L],
-              mu_init - sum(y_obs > half_h) / 2
-            )
-          }
-          right_candidates <- seq.int(apex_obs, n_obs)
-          right_below <- which(
-            right_candidates > apex_obs &
-              y_obs[right_candidates] <= half_h
-          )
-          if (length(right_below) > 0L) {
-            ir <- right_candidates[right_below[1L]]
-            frac_r <- (y_obs[ir - 1L] - half_h) / (y_obs[ir - 1L] - y_obs[ir])
-            t_right <- x_obs[ir - 1L] + frac_r * (x_obs[ir] - x_obs[ir - 1L])
-          } else {
-            t_right <- min(
-              row_pos[3L],
-              mu_init + sum(y_obs > half_h) / 2
-            )
-          }
-          b_half <- max(0.25, mu_init - t_left)
-          a_half <- max(0.25, t_right - mu_init)
-          c_fwhm <- 2 * sqrt(2 * log(2))
-
-          if (fit == "raw") {
-            fwhm_raw <- t_right - t_left
-            return(c(
-              rt = xloc,
-              start = row_pos[2L],
-              end = row_pos[3L],
-              sd = fwhm_raw / c_fwhm,
-              FWHM = fwhm_raw,
-              height = start_height,
-              area = sum((y_pk[-1L] + y_pk[-n_pk]) / 2, na.rm = TRUE)
-            ))
-          }
-
-          if (fit == "gaussian") {
-            sd_init <- (a_half + b_half) / c_fwhm
-            tau_fit <- 0
-            mu_fit <- mu_init
-            sd_fit <- sd_init
-            h_fit <- start_height
-            if (max.iter > 0L && n_obs >= 3L && start_height > 0) {
-              obj_g <- function(p) {
-                yf <- gaussian_fn(x_obs, p[1L], p[2L], p[3L])
-                sum((y_obs - yf)^2)
-              }
-              opt_g <- fit_peak_nlminb(
-                start = c(mu_init, sd_init, start_height),
-                objective = obj_g,
-                lower = c(row_pos[2L], 1e-3, start_height * 0.2),
-                upper = c(
-                  row_pos[3L],
-                  max(n_pk, sd_init * 5),
-                  start_height * 2.0
-                ),
-                max_iter = max.iter,
-                model = "gaussian"
-              )
-              if (is.finite(opt_g$objective)) {
-                if (
-                  opt_g$objective < obj_g(c(mu_init, sd_init, start_height))
-                ) {
-                  mu_fit <- opt_g$par[1L]
-                  sd_fit <- opt_g$par[2L]
-                  h_fit <- opt_g$par[3L]
-                }
-              }
-            }
-            y_fit <- gaussian_fn(peak_loc, mu_fit, sd_fit, h_fit)
-            fwhm_fit <- c_fwhm * sd_fit
-          } else {
-            # Lan & Jorgenson (2001) analytical EGH parameter initialization
-            sd_init <- sqrt((a_half * b_half) / (2 * log(2)))
-            tau_init <- (a_half - b_half) / log(2)
-            mu_fit <- mu_init
-            sd_fit <- sd_init
-            tau_fit <- tau_init
-            h_fit <- start_height
-            if (max.iter > 0L && n_obs >= 4L && start_height > 0) {
-              obj_egh <- function(p) {
-                yf <- egh_fn(x_obs, p[1L], p[2L], p[4L], p[3L])
-                sum((y_obs - yf)^2)
-              }
-              opt_e <- fit_peak_nlminb(
-                start = c(mu_init, sd_init, tau_init, start_height),
-                objective = obj_egh,
-                lower = c(
-                  row_pos[2L],
-                  1e-3,
-                  -n_pk * 2,
-                  start_height * 0.2
-                ),
-                upper = c(
-                  row_pos[3L],
-                  max(n_pk, sd_init * 5),
-                  n_pk * 2,
-                  start_height * 2.0
-                ),
-                max_iter = max.iter,
-                model = "egh"
-              )
-              if (is.finite(opt_e$objective)) {
-                if (
-                  opt_e$objective <
-                    obj_egh(c(mu_init, sd_init, tau_init, start_height))
-                ) {
-                  mu_fit <- opt_e$par[1L]
-                  sd_fit <- opt_e$par[2L]
-                  tau_fit <- opt_e$par[3L]
-                  h_fit <- opt_e$par[4L]
-                }
-              }
-            }
-            y_fit <- egh_fn(peak_loc, mu_fit, sd_fit, h_fit, tau_fit)
-            fwhm_fit <- sqrt(8 * log(2) * sd_fit^2 + (log(2) * tau_fit)^2)
-          }
-          area <- sum((y_fit[-1L] + y_fit[-n_pk]) / 2, na.rm = TRUE)
-          yf_v <- y_fit[valid_obs]
-          yp_v <- y_obs
-          dy <- yf_v - mean(yf_v)
-          dx <- yp_v - mean(yp_v)
-          ssx <- sum(dx * dx)
-          ssy <- sum(dy * dy)
-          r_sq <- if (ssx == 0 || ssy == 0) {
-            0
-          } else {
-            cxy <- sum(dx * dy)
-            ((cxy * cxy) / ssx) / ssy
-          }
-          if (fit == "gaussian") {
-            c(
-              rt = start_center,
-              start = row_pos[2L],
-              end = row_pos[3L],
-              sd = sd_fit,
-              FWHM = fwhm_fit,
-              height = h_fit,
-              area = area,
-              r.squared = r_sq
-            )
-          } else {
-            c(
-              rt = start_center,
-              start = row_pos[2L],
-              end = row_pos[3L],
-              sd = sd_fit,
-              tau = tau_fit,
-              FWHM = fwhm_fit,
-              height = h_fit,
-              area = area,
-              r.squared = r_sq
-            )
-          }
-        }
-
         pos_mat <- as.matrix(pos)
         huhn_mat <- vapply(
           seq_len(nrow(pos_mat)),
-          function(i) fitpk(pos_mat[i, ]),
+          function(i) fit_single_peak(pos_mat[i, ], y, fit, max.iter),
           numeric(length(tabnames))
         )
         huhn <- as.data.frame(matrix(
@@ -505,9 +516,10 @@ get_peaks <- function(
         }
         pks <- if (nrow(huhn) == 0L) no_peaks_mat else huhn
       }
+
       pks <- cbind(sample = names(chrom_list)[sample], lambda, pks)
-      pks <- remove_bad_peaks(pks, n = nrow(chrom_list[[sample]]))
-      convert_indices_to_times(
+      pks <- remove_bad_peaks(pks, n = nrow(x))
+      convert_peak_indices_to_times(
         pks,
         chrom_list = chrom_list,
         idx = sample,

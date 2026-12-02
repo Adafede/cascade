@@ -189,36 +189,12 @@ check_peaks_integration <- function(
   intensity_threshold = 0.1,
   improve_signal = TRUE
 ) {
-  detector <- match.arg(detector, c("cad", "bpi", "pda"))
-  chromatogram <- match.arg(
-    chromatogram,
-    c("baselined", "improved", "original")
-  )
-
-  chrom_sub <- load_detector_chromatogram(
+  prep <- prepare_detector_stage(
     file = file,
     detector = detector,
+    stage = chromatogram,
     headers = headers,
-    show_example = show_example
-  )
-
-  message("loading name")
-  name <- load_name(file, show_example = show_example)
-
-  message("loading feature table")
-  feature_table <- load_features(features, show_example = show_example)
-
-  df_features <- prepare_features(
-    feature_table,
-    min_intensity = min_intensity,
-    name = name
-  )
-
-  chromatograms_list <- preprocess_chromatograms(
-    detector = detector,
-    name = name,
-    list = chrom_sub,
-    shift = 0,
+    show_example = show_example,
     fourier_components = fourier_components,
     time_min = time_min,
     time_max = time_max,
@@ -232,18 +208,18 @@ check_peaks_integration <- function(
     baseline_method = baseline_method,
     improve_signal = improve_signal
   )
+  chromatograms_list <- prep$chromatograms_list
+  df_long_sel <- prep$stage$df_long
 
-  stage <- select_chromatogram_stage(chromatograms_list, chromatogram)
-  df_long_sel <- stage$df_long
-  df_xy_sel <- stage$df_xy
-
-  peaks <- preprocess_peaks(
-    df_features = df_features,
-    df_long = df_long_sel,
-    df_xy = df_xy_sel,
+  peaks <- detect_and_align_peaks(
+    features = features,
+    name = prep$name,
+    min_intensity = min_intensity,
+    detector = prep$detector,
+    stage = prep$stage,
+    show_example = show_example,
     min_area = min_area,
     shift = shift,
-    name = name,
     sd_max = sd_max,
     max_iter = max_iter,
     noise_threshold = noise_threshold,

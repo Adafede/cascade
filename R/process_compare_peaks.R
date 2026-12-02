@@ -50,55 +50,33 @@ process_compare_peaks <- function(
   time_min = 0.5,
   time_max = 32.5
 ) {
-  detector <- match.arg(detector, c("cad", "bpi", "pda"))
-  type <- match.arg(type, c("baselined", "improved", "original"))
-
-  message("loading MS data")
-  ms_data <- load_ms_data(file, show_example = show_example)
-
-  chrom_sub <- load_detector_chromatogram(
+  prep <- prepare_detector_stage(
     file = file,
     detector = detector,
+    stage = type,
     headers = headers,
-    show_example = show_example
-  )
-
-  message("loading name")
-  name <- load_name(file, show_example = show_example)
-
-  message("loading feature table")
-  feature_table <- load_features(features, show_example = show_example)
-
-  df_features <- prepare_features(
-    feature_table,
-    min_intensity = min_intensity,
-    name = name
-  )
-
-  chromatograms_list <- preprocess_chromatograms(
-    detector = detector,
-    name = name,
-    list = chrom_sub,
-    shift = 0,
+    show_example = show_example,
     fourier_components = fourier_components,
     time_min = time_min,
     time_max = time_max,
     frequency = frequency,
     resample = resample
   )
+  detector <- prep$detector
+  name <- prep$name
 
-  stage <- select_chromatogram_stage(chromatograms_list, type)
-  df_long_sel <- stage$df_long
-  df_xy_sel <- stage$df_xy
+  message("loading MS data")
+  ms_data <- load_ms_data(file, show_example = show_example)
 
-  peaks_prelist <- preprocess_peaks(
+  peaks_prelist <- detect_and_align_peaks(
+    features = features,
+    name = name,
+    min_intensity = min_intensity,
     detector = detector,
-    df_features = df_features,
-    df_long = df_long_sel,
-    df_xy = df_xy_sel,
+    stage = prep$stage,
+    show_example = show_example,
     min_area = min_area,
-    shift = shift,
-    name = name
+    shift = shift
   )
 
   message("processing ", detector, " peaks")
