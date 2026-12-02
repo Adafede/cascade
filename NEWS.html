@@ -361,8 +361,13 @@ window.Quarto = {
 <li>Features outside peaks keep <code>integral</code> equal to their default area instead of <code>NA</code>.</li>
 <li>The taxonomic prioritization matches a candidate organism to the studied species only by exact name or genus; substring matches such as <code>"Aster"</code> in <code>"Asteriscus maritimus"</code> no longer count.</li>
 <li>LOTUS structures listed twice (classified and unclassified) join once.</li>
-<li>Taxon names containing backslashes are escaped in SPARQL literals.</li>
-<li>SPARQL request timeouts below 1 s are no longer truncated to <code>0</code> (no limit).</li>
+<li><code>taxon_name_to_qid()</code> escapes backslashes in SPARQL string literals.</li>
+<li><code>query_wikidata()</code> preserves sub-second timeouts in milliseconds and rejects empty or JSON error payloads cleanly with rate-limit diagnostics.</li>
+<li><code>make_other()</code> ranks the top 4 distinct chemical superclasses by summed area without row duplication.</li>
+<li><code>prepare_hierarchy()</code> preserves tied superclasses, rolls overflow pathways above 10 into <code>"Other"</code>, and rescales 4-level hierarchies so root values sum to <code>1</code>.</li>
+<li><code>predict_response()</code> warns and returns <code>NA_real_</code> near the ~70.9% acetonitrile calibration pole instead of <code>NaN</code> or <code>Inf</code>.</li>
+<li><code>generate_ids()</code> filters single-word family names ending in <code>"ae"</code> while retaining species binomials whose epithet ends in <code>"ae"</code>.</li>
+<li>Signal sharpening (<code>improve_signal()</code>, <code>signal_sharpening()</code>) validates numeric inputs (<code>sigma</code>, <code>k2</code>, <code>k4</code>, <code>frequency</code>, <code>resample</code>, <code>smoothing_width</code>) and replaces internal warning/error suppression with explicit validation.</li>
 </ul>
 </section>
 </section>
