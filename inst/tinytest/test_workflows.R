@@ -696,3 +696,212 @@ expect_true(length(pseudo_neg$treemaps) == 3L)
 expect_true(
   length(pseudo_neg$treemaps$peaks_maj$x$attrs[[1L]]$labels) > 1L
 )
+
+# check_chromatograms_alignment validation and disjoint RT windows
+expect_error(
+  check_chromatograms_alignment(show_example = TRUE, cad_shift = "bad"),
+  pattern = "cad_shift"
+)
+expect_error(
+  check_chromatograms_alignment(show_example = TRUE, pda_shift = Inf),
+  pattern = "pda_shift"
+)
+local({
+  ca_ns <- asNamespace("cascade")
+  orig_load_chrom <- get("load_chromatograms", envir = ca_ns)
+  orig_load_ms <- get("load_ms_data", envir = ca_ns)
+  unlockBinding("load_chromatograms", ca_ns)
+  unlockBinding("load_ms_data", ca_ns)
+  on.exit(
+    {
+      assign("load_chromatograms", orig_load_chrom, envir = ca_ns)
+      assign("load_ms_data", orig_load_ms, envir = ca_ns)
+      lockBinding("load_chromatograms", ca_ns)
+      lockBinding("load_ms_data", ca_ns)
+    },
+    add = TRUE
+  )
+
+  t_disj_bpi <- seq(1, 5, by = 0.05)
+  t_disj_cad <- seq(10, 15, by = 0.05)
+  disj_chroms <- list(
+    bpi = data.frame(
+      rtime = t_disj_bpi,
+      intensity = exp(-((t_disj_bpi - 3)^2) / 0.1)
+    ),
+    cad = data.frame(
+      rtime = t_disj_cad,
+      intensity = exp(-((t_disj_cad - 12)^2) / 0.1)
+    ),
+    pda = data.frame(rtime = t_disj_bpi, intensity = rep(0, length(t_disj_bpi)))
+  )
+  make_const <- function(val) {
+    force(val)
+    function(...) val
+  }
+  assign("load_chromatograms", make_const(disj_chroms), envir = ca_ns)
+  expect_inherits(
+    check_chromatograms_alignment(
+      file_positive = "disjoint.mzML",
+      chromatograms = c("bpi_pos", "cad_pos"),
+      time_min = 0.5,
+      time_max = 20,
+      improve_signal = FALSE,
+      baseline_method = "als",
+      cad_shift = "auto"
+    ),
+    "plotly"
+  )
+
+  # Flat CAD chromatogram in check_peaks_integration/process_compare_peaks
+  t_flat <- seq(0.5, 5.0, by = 0.05)
+  flat_chroms <- list(
+    bpi = data.frame(rtime = t_flat, intensity = rep(0, length(t_flat))),
+    cad = data.frame(rtime = t_flat, intensity = rep(10, length(t_flat))),
+    pda = data.frame(rtime = t_flat, intensity = rep(0, length(t_flat)))
+  )
+  assign("load_chromatograms", make_const(flat_chroms), envir = ca_ns)
+  assign(
+    "load_ms_data",
+    make_const(list(
+      rt = c(60, 120),
+      mz = list(300.1, 300.1),
+      intensity = list(100, 100)
+    )),
+    envir = ca_ns
+  )
+  feat_tmp <- tempfile(fileext = ".csv")
+  exp_dir <- tempfile("cascade_flat_exp_")
+  on.exit(unlink(c(feat_tmp, exp_dir), recursive = TRUE), add = TRUE)
+  feat_df <- data.frame(
+    id = 1L,
+    rt = 2.0,
+    mz = 300.1,
+    area = 10000,
+    status = "DETECTED",
+    rt_min = 1.8,
+    rt_max = 2.2,
+    mz_min = 300.09,
+    mz_max = 300.11,
+    int_min = 100,
+    int_max = 50000,
+    check.names = FALSE,
+    stringsAsFactors = FALSE
+  )
+  names(feat_df)[5:11] <- c(
+    "datafile:flat.mzML:feature_state",
+    "datafile:flat.mzML:rt_range:min",
+    "datafile:flat.mzML:rt_range:max",
+    "datafile:flat.mzML:mz_range:min",
+    "datafile:flat.mzML:mz_range:max",
+    "datafile:flat.mzML:intensity_range:min",
+    "datafile:flat.mzML:intensity_range:max"
+  )
+  data.table::fwrite(feat_df, feat_tmp)
+  expect_inherits(
+    check_peaks_integration(
+      file = "flat.mzML",
+      features = feat_tmp,
+      time_min = 0.5,
+      time_max = 5.0,
+      baseline_method = "als"
+    ),
+    "plotly"
+  )
+  res_flat_cmp <- process_compare_peaks(
+    file = "flat.mzML",
+    features = feat_tmp,
+    time_min = 0.5,
+    time_max = 5.0,
+    export_dir = exp_dir
+  )
+  expect_identical(nrow(res_flat_cmp$features_informed), 0L)
+  expect_identical(nrow(res_flat_cmp$features_not_informed), 1L)
+})
+
+# generate_ids() retains species binomials ending in "ae" while filtering family
+local({
+  ids_ae_dir <- tempfile("cascade_ids_ae_")
+  dir.create(
+    file.path(ids_ae_dir, "data/source/libraries"),
+    recursive = TRUE,
+    showWarnings = FALSE
+  )
+  on.exit(unlink(ids_ae_dir, recursive = TRUE), add = TRUE)
+
+  curl_ns <- asNamespace("curl")
+  orig_dl <- get("curl_download", envir = curl_ns)
+  unlockBinding("curl_download", curl_ns)
+  on.exit(
+    {
+      assign("curl_download", orig_dl, envir = curl_ns)
+      lockBinding("curl_download", curl_ns)
+    },
+    add = TRUE
+  )
+
+  st <- new.env(parent = emptyenv())
+  st$call <- 0L
+  make_ae_dl <- function(state) {
+    force(state)
+    function(url, destfile, quiet = TRUE, mode = "wb", handle = NULL) {
+      state$call <- state$call + 1L
+      if (state$call <= 2L) {
+        qid <- if (state$call == 1L) "Q111" else "Q222"
+        writeLines(c("taxon", qid), destfile)
+      } else {
+        tx_lbl <- if (state$call == 3L) "Begonia annae" else "Gentianaceae sp"
+        writeLines(
+          c(
+            paste(
+              "structure",
+              "structureLabel",
+              "structure_id",
+              "structureSmiles",
+              "taxaLabels",
+              "taxa",
+              "referencesLabels",
+              "references_ids",
+              "references",
+              sep = ","
+            ),
+            paste0("Q1,Comp1,IK1,C=C,", tx_lbl, ",QT1,Ref1,10.1/1,QR1")
+          ),
+          destfile
+        )
+      }
+      invisible(destfile)
+    }
+  }
+  assign("curl_download", make_ae_dl(st), envir = curl_ns)
+
+  withr::with_dir(ids_ae_dir, {
+    lotus_gz <- gzfile("data/source/libraries/lotus.csv.gz", open = "wb")
+    writeLines(
+      c(
+        paste(
+          "structure_inchikey",
+          "structure_smiles_2D",
+          "structure_exact_mass",
+          "structure_xlogp",
+          "structure_taxonomy_npclassifier_01pathway",
+          "structure_taxonomy_npclassifier_02superclass",
+          "structure_taxonomy_npclassifier_03class",
+          sep = ","
+        ),
+        "IK1,C=C,300.0,1.5,Terpenoids,Monoterpenoids,Secoiridoids"
+      ),
+      lotus_gz
+    )
+    close(lotus_gz)
+    res_ae <- generate_ids(
+      taxa = c("Begonia annae", "Gentianaceae"),
+      no_stereo = FALSE,
+      filter_ms_conditions = FALSE
+    )
+    expect_true("Begonia annae" %in% names(res_ae$treemaps))
+    expect_false("Gentianaceae" %in% names(res_ae$treemaps))
+    expect_true("Begonia annae" %in% names(res_ae$sunbursts))
+    expect_false("Gentianaceae" %in% names(res_ae$sunbursts))
+  })
+})

@@ -53,6 +53,12 @@ baseline_chromatogram <- function(df, method = "peakDetection", ...) {
   }
   intensity <- df$intensity
   intensity[is.na(intensity)] <- 0
+  rng <- diff(range(intensity))
+  tol <- sqrt(.Machine$double.eps) * max(1, abs(mean(intensity)))
+  if (length(intensity) < 3L || !is.finite(rng) || rng <= tol) {
+    df$intensity <- rep(0, length(intensity))
+    return(df)
+  }
   intensity_baseline <- baseline::baseline(
     spectra = t(intensity),
     method = method,

@@ -126,27 +126,12 @@ rank_hierarchy_groups <- function(
   data.table::setkey(table_2, NULL)
 
   t3_join <- dt_inner_join(table_2, children_1, by = c("parents" = "ids"))
-  t3_join[, n := sum(sum), by = c("chemical_pathway.y", "i.parents")]
-  t3_join[i.parents == "Other", n := n + 666]
   table_3 <- t3_join[, list(
     chemical_pathway = chemical_pathway.y,
     parents = i.parents,
     ids = parents,
     labels = labels,
-    sum = sum,
-    n = n
-  )]
-
-  t3_1 <- unique(
-    table_3,
-    by = c("chemical_pathway", "parents", "ids", "labels")
-  )
-  data.table::setorder(t3_1, -n, labels, na.last = TRUE)
-  table_3_1 <- utils::head(t3_1, 4L)[, list(
-    chemical_pathway,
-    parents,
-    ids,
-    labels
+    sum = sum
   )]
 
   tm <- table_3[parents %in% top_parents]
@@ -158,14 +143,7 @@ rank_hierarchy_groups <- function(
     list(chemical_pathway, parents, ids, labels, new_labels = labels)
   ])
 
-  excl <- data.table::rbindlist(
-    list(
-      table_3_1,
-      top_medium_table[, list(chemical_pathway, parents, ids, labels)]
-    ),
-    use.names = TRUE,
-    fill = TRUE
-  )
+  excl <- top_medium_table[, list(chemical_pathway, parents, ids, labels)]
   low_medium_table <- unique(
     table_3[!excl, on = c("chemical_pathway", "parents", "ids", "labels")][
       !is.na(parents),

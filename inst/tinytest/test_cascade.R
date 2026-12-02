@@ -193,9 +193,12 @@ local({
     )
   )
 
-  res_pseudo <- generate_pseudochromatograms(
-    show_example = TRUE,
-    correct_acn = TRUE
+  expect_warning(
+    res_pseudo <- generate_pseudochromatograms(
+      show_example = TRUE,
+      correct_acn = TRUE
+    ),
+    pattern = "ACN response model"
   )
   expect_true(is.list(res_pseudo))
   expect_true(all(
