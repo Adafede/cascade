@@ -37,13 +37,16 @@ is \code{0.0}.}
 \item{min_score_final}{Minimum final combined score. Default is \code{0.0}.}
 
 \item{min_matched_peaks_absolute}{Minimum absolute number of matched MS2
-peaks. Default is \code{0L}.}
+peaks (ignored when \verb{<= 0} or when \code{candidate_library == "TIMA MS1"}).
+Default is \code{0L}.}
 
 \item{min_matched_peaks_percentage}{Minimum fraction of spectrum peaks
-matched. Default is \code{0.0}.}
+matched (combined with \code{min_matched_peaks_absolute} via \code{AND} when both
+are \verb{> 0}; ignored when \verb{<= 0} or when \code{candidate_library == "TIMA MS1"}).
+Default is \code{0.0}.}
 
-\item{min_peaks}{Minimum total number of peaks in the query MS2 spectrum.
-Default is \code{3L}.}
+\item{min_peaks}{Minimum total number of peaks in the query MS2 spectrum
+(bypassed when \code{candidate_library == "TIMA MS1"}). Default is \code{3L}.}
 
 \item{libraries}{Character vector of spectral libraries to retain. Default
 is \verb{c("gnps", "massbank", "merlin", "ISDB", "ISDB - Wikidata",}
@@ -58,7 +61,8 @@ A named list of prepared \code{data.table} annotation tables.
 Filters and standardizes Taxonomically Informed Metabolite Annotation (TIMA)
 output tables across initial spectral similarity, matched peak counts,
 biological, chemical, and final confidence scores, retaining the top
-candidate per feature for downstream visualization with \code{\link[=plot_tima]{plot_tima()}}.
+surviving candidate per feature for downstream visualization with
+\code{\link[=plot_tima]{plot_tima()}}.
 }
 \examples{
 prepare_tima_annotations(show_example = TRUE)
