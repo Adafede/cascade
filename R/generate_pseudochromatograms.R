@@ -1,3 +1,63 @@
+#' Build major, minor, and combined chemical hierarchies for treemaps
+#'
+#' @keywords internal
+#' @noRd
+build_pseudo_hierarchies <- function(
+  compared_peaks_list,
+  detector,
+  target_mode
+) {
+  hierarchies <- list()
+
+  maj_dt <- data.table::copy(compared_peaks_list$peaks_maj_precor_taxo_cor)
+  maj_dt[, `:=`(id = "peaks_maj", sample = "peaks_maj", species = "peaks_maj")]
+  hierarchies$peaks_maj <- prepare_hierarchy(
+    dataframe = no_other(make_other(unique(maj_dt))),
+    type = "analysis",
+    detector = detector
+  )
+
+  min_dt <- compared_peaks_list$peaks_min_precor_taxo_cor[mode == target_mode]
+  min_dt[, `:=`(id = "peaks_min", sample = "peaks_min", species = "peaks_min")]
+  min_dt_clean <- no_other(make_other(unique(min_dt)))
+  min_dt_clean[, intensity := 1]
+  hierarchies$peaks_min <- prepare_hierarchy(
+    dataframe = min_dt_clean,
+    type = "analysis",
+    detector = "ms"
+  )
+
+  maj_spec <- compared_peaks_list$peaks_maj_precor_taxo_cor[mode == target_mode]
+  maj_spec[, `:=`(
+    id = "peaks_maj",
+    sample = "peaks_maj",
+    species = "peaks_maj"
+  )]
+  drop_tax_cols <- intersect(
+    c("taxo", "taxo_2", "sum", "sum_2", "keep"),
+    names(maj_spec)
+  )
+  if (length(drop_tax_cols) > 0L) {
+    maj_spec[, (drop_tax_cols) := NULL]
+  }
+
+  spec_combined <- unique(data.table::rbindlist(
+    list(maj_spec, min_dt),
+    use.names = TRUE,
+    fill = TRUE
+  ))
+  h_special <- prepare_hierarchy(
+    dataframe = spec_combined,
+    type = "analysis",
+    detector = detector
+  )
+  if (nrow(h_special) > 0L) {
+    data.table::setorder(h_special, sample, na.last = TRUE)
+  }
+  hierarchies$special <- h_special
+  hierarchies
+}
+
 #' Generate annotated pseudochromatograms and chemical class treemaps
 #'
 #' Combines preprocessed detector chromatograms, peak-correlated MS features,
@@ -146,54 +206,11 @@ generate_pseudochromatograms <- function(
 
   plots_2 <- plot_results_2(list = compared_peaks_list)
 
-  hierarchies <- list()
-
-  maj_dt <- data.table::copy(compared_peaks_list$peaks_maj_precor_taxo_cor)
-  maj_dt[, `:=`(id = "peaks_maj", sample = "peaks_maj", species = "peaks_maj")]
-  hierarchies$peaks_maj <- prepare_hierarchy(
-    dataframe = no_other(make_other(unique(maj_dt))),
-    type = "analysis",
-    detector = detector
+  hierarchies <- build_pseudo_hierarchies(
+    compared_peaks_list = compared_peaks_list,
+    detector = detector,
+    target_mode = target_mode
   )
-
-  min_dt <- compared_peaks_list$peaks_min_precor_taxo_cor[mode == target_mode]
-  min_dt[, `:=`(id = "peaks_min", sample = "peaks_min", species = "peaks_min")]
-  min_dt_clean <- no_other(make_other(unique(min_dt)))
-  min_dt_clean[, intensity := 1]
-  hierarchies$peaks_min <- prepare_hierarchy(
-    dataframe = min_dt_clean,
-    type = "analysis",
-    detector = "ms"
-  )
-
-  maj_spec <- compared_peaks_list$peaks_maj_precor_taxo_cor[mode == target_mode]
-  maj_spec[, `:=`(
-    id = "peaks_maj",
-    sample = "peaks_maj",
-    species = "peaks_maj"
-  )]
-  drop_tax_cols <- intersect(
-    c("taxo", "taxo_2", "sum", "sum_2", "keep"),
-    names(maj_spec)
-  )
-  if (length(drop_tax_cols) > 0L) {
-    maj_spec[, (drop_tax_cols) := NULL]
-  }
-
-  spec_combined <- unique(data.table::rbindlist(
-    list(maj_spec, min_dt),
-    use.names = TRUE,
-    fill = TRUE
-  ))
-  h_special <- prepare_hierarchy(
-    dataframe = spec_combined,
-    type = "analysis",
-    detector = detector
-  )
-  if (nrow(h_special) > 0L) {
-    data.table::setorder(h_special, sample, na.last = TRUE)
-  }
-  hierarchies$special <- h_special
 
   treemaps <- treemaps_progress(
     xs = names(hierarchies),

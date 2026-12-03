@@ -1,3 +1,179 @@
+#' Fetch and load classified LOTUS structure metadata
+#'
+#' @keywords internal
+#' @noRd
+load_lotus_classified <- function(
+  lotus_path = "data/source/libraries/lotus.csv.gz"
+) {
+  message("Getting last LOTUS version")
+  get_zenodo_file(
+    doi = "10.5281/zenodo.5794106",
+    pattern = "frozen_metadata.csv.gz",
+    path = lotus_path
+  )
+
+  message("Loading LOTUS classified structures")
+  structures_classified <- fread_gz(
+    file = lotus_path,
+    select = c(
+      "structure_inchikey",
+      "structure_smiles_2D",
+      "structure_exact_mass",
+      "structure_xlogp",
+      "structure_taxonomy_npclassifier_01pathway",
+      "structure_taxonomy_npclassifier_02superclass",
+      "structure_taxonomy_npclassifier_03class"
+    )
+  )
+  data.table::setnames(
+    structures_classified,
+    old = c(
+      "structure_inchikey",
+      "structure_taxonomy_npclassifier_01pathway",
+      "structure_taxonomy_npclassifier_02superclass",
+      "structure_taxonomy_npclassifier_03class"
+    ),
+    new = c(
+      "structure_id",
+      "chemical_pathway",
+      "chemical_superclass",
+      "chemical_class"
+    )
+  )
+  unique(structures_classified)
+}
+
+#' Resolve scientific taxon names or QIDs to deterministic Wikidata QIDs
+#'
+#' @keywords internal
+#' @noRd
+resolve_taxa_qids <- function(taxa) {
+  message("Converting taxa to QIDs")
+  stats::setNames(
+    lapply(taxa, function(tx) {
+      if (grepl("^Q[0-9]+$", tx)) {
+        return(tx)
+      }
+      q <- taxon_name_to_qid(tx)
+      if (length(q) == 0L || all(is.na(q)) || !nzchar(q[1L])) {
+        stop(
+          "Could not resolve Wikidata QID for taxon: '",
+          tx,
+          "'.",
+          call. = FALSE
+        )
+      }
+      if (length(q) > 1L) {
+        message(
+          "Multiple Wikidata QIDs found for '",
+          tx,
+          "' (",
+          paste(q, collapse = ", "),
+          "); selecting ",
+          q[1L],
+          ". Pass a QID directly to disambiguate."
+        )
+        q <- q[1L]
+      }
+      q
+    }),
+    taxa
+  )
+}
+
+#' Build single, grouped, and comparative literature hierarchies
+#'
+#' @keywords internal
+#' @noRd
+build_ids_hierarchies <- function(tables, comparison = NULL) {
+  message("Generating chemical hierarchies...")
+  message("... for single taxa")
+  hierarchies_simple <- hierarchies_progress(tables, comparison = comparison)
+  message("... for grouped taxa")
+  hierarchies_grouped <- hierarchies_grouped_progress(xs = tables)
+  message("... combining")
+  if (length(hierarchies_grouped) > 0L) {
+    names(hierarchies_grouped) <- ifelse(
+      !grepl("\\W+", names(hierarchies_grouped)),
+      paste(names(hierarchies_grouped), "grouped", sep = "_"),
+      names(hierarchies_grouped)
+    )
+  }
+  hierarchies_grouped <- Filter(Negate(is.null), hierarchies_grouped)
+  hierarchies <- c(hierarchies_simple, hierarchies_grouped)
+
+  if (!is.null(comparison)) {
+    message("Generating special comparison")
+    spec_dt <- data.table::rbindlist(
+      tables[comparison],
+      use.names = TRUE,
+      fill = TRUE
+    )
+    hierarchies[["special"]] <- prepare_literature_hierarchy(
+      spec_dt,
+      full_species_name = all(grepl("\\W+", comparison))
+    )
+  }
+  hierarchies
+}
+
+#' Build plots, treemaps, sunbursts, and formatted tables for generate_ids()
+#'
+#' @keywords internal
+#' @noRd
+build_ids_outputs <- function(
+  hierarchies,
+  tables,
+  show_title = FALSE,
+  format_tables = FALSE
+) {
+  prepared_plots <- lapply(hierarchies, prepare_plot)
+  plots <- lapply(prepared_plots, plot_histograms_litt, label = "")
+
+  non_grouped_names <- names(hierarchies)[
+    !grepl("_grouped", names(hierarchies))
+  ]
+  plot_tables <- if (show_title) tables else NULL
+
+  message("Generating treemaps")
+  treemaps <- treemaps_progress(
+    xs = non_grouped_names,
+    hierarchies = hierarchies,
+    tables = plot_tables,
+    show_title = show_title
+  )
+
+  message("Generating sunbursts")
+  sunbursts <- treemaps_progress(
+    xs = non_grouped_names,
+    type = "sunburst",
+    hierarchies = hierarchies,
+    tables = plot_tables,
+    show_title = show_title
+  )
+
+  message("Filtering treemaps")
+  treemaps <- treemaps[!grepl("^[^[:space:]]+ae$", names(treemaps))]
+  message("Filtering sunbursts")
+  sunbursts <- sunbursts[!grepl("^[^[:space:]]+ae$", names(sunbursts))]
+
+  tables_out <- if (format_tables) {
+    stats::setNames(
+      lapply(names(tables), function(nm) format_gt(tables[[nm]], title = nm)),
+      names(tables)
+    )
+  } else {
+    tables
+  }
+
+  list(
+    plots = plots,
+    treemaps = treemaps,
+    sunbursts = sunbursts,
+    tables = tables_out
+  )
+}
+
 #' Generate chemotaxonomic literature hierarchies and plots from Wikidata/LOTUS
 #'
 #' Queries Wikidata for natural products reported in the specified `taxa`
@@ -56,75 +232,8 @@ generate_ids <- function(
   show_title = FALSE,
   format_tables = FALSE
 ) {
-  lotus_path <- "data/source/libraries/lotus.csv.gz"
-  message("Getting last LOTUS version")
-  get_zenodo_file(
-    doi = "10.5281/zenodo.5794106",
-    pattern = "frozen_metadata.csv.gz",
-    path = lotus_path
-  )
-
-  message("Loading LOTUS classified structures")
-  structures_classified <- fread_gz(
-    file = lotus_path,
-    select = c(
-      "structure_inchikey",
-      "structure_smiles_2D",
-      "structure_exact_mass",
-      "structure_xlogp",
-      "structure_taxonomy_npclassifier_01pathway",
-      "structure_taxonomy_npclassifier_02superclass",
-      "structure_taxonomy_npclassifier_03class"
-    )
-  )
-  data.table::setnames(
-    structures_classified,
-    old = c(
-      "structure_inchikey",
-      "structure_taxonomy_npclassifier_01pathway",
-      "structure_taxonomy_npclassifier_02superclass",
-      "structure_taxonomy_npclassifier_03class"
-    ),
-    new = c(
-      "structure_id",
-      "chemical_pathway",
-      "chemical_superclass",
-      "chemical_class"
-    )
-  )
-  structures_classified <- unique(structures_classified)
-
-  message("Converting taxa to QIDs")
-  qids <- stats::setNames(
-    lapply(taxa, function(tx) {
-      if (grepl("^Q[0-9]+$", tx)) {
-        return(tx)
-      }
-      q <- taxon_name_to_qid(tx)
-      if (length(q) == 0L || all(is.na(q)) || !nzchar(q[1L])) {
-        stop(
-          "Could not resolve Wikidata QID for taxon: '",
-          tx,
-          "'.",
-          call. = FALSE
-        )
-      }
-      if (length(q) > 1L) {
-        message(
-          "Multiple Wikidata QIDs found for '",
-          tx,
-          "' (",
-          paste(q, collapse = ", "),
-          "); selecting ",
-          q[1L],
-          ". Pass a QID directly to disambiguate."
-        )
-        q <- q[1L]
-      }
-      q
-    }),
-    taxa
-  )
+  structures_classified <- load_lotus_classified()
+  qids <- resolve_taxa_qids(taxa)
 
   message("Building queries")
   queries <- queries_progress(
@@ -136,7 +245,6 @@ generate_ids <- function(
 
   message("Querying Wikidata")
   results <- wiki_progress(xs = queries)
-
   message("Removing empty results")
   results <- Filter(function(res) nrow(res) > 0L, results)
 
@@ -145,90 +253,18 @@ generate_ids <- function(
     xs = results,
     structures_classified = structures_classified
   )
-
   if (no_stereo) {
     tables <- lapply(tables, make_no_stereo)
   }
-
   if (filter_ms_conditions) {
     tables <- lapply(tables, make_chromatographiable)
   }
 
-  message("Generating chemical hierarchies...")
-  message("... for single taxa")
-  hierarchies_simple <- hierarchies_progress(tables, comparison = comparison)
-  message("... for grouped taxa")
-  hierarchies_grouped <- hierarchies_grouped_progress(xs = tables)
-  message("... combining")
-  if (length(hierarchies_grouped) > 0L) {
-    names(hierarchies_grouped) <- ifelse(
-      !grepl("\\W+", names(hierarchies_grouped)),
-      paste(names(hierarchies_grouped), "grouped", sep = "_"),
-      names(hierarchies_grouped)
-    )
-  }
-  hierarchies_grouped <- Filter(Negate(is.null), hierarchies_grouped)
-
-  hierarchies <- c(hierarchies_simple, hierarchies_grouped)
-
-  if (!is.null(comparison)) {
-    message("Generating special comparison")
-    spec_dt <- data.table::rbindlist(
-      tables[comparison],
-      use.names = TRUE,
-      fill = TRUE
-    )
-    hierarchies[["special"]] <- prepare_literature_hierarchy(
-      spec_dt,
-      full_species_name = all(grepl("\\W+", comparison))
-    )
-  }
-
-  prepared_plots <- lapply(hierarchies, prepare_plot)
-  plots <- lapply(prepared_plots, plot_histograms_litt, label = "")
-
-  non_grouped_names <- names(hierarchies)[
-    !grepl("_grouped", names(hierarchies))
-  ]
-
-  plot_tables <- if (show_title) tables else NULL
-
-  message("Generating treemaps")
-  treemaps <- treemaps_progress(
-    xs = non_grouped_names,
+  hierarchies <- build_ids_hierarchies(tables, comparison = comparison)
+  build_ids_outputs(
     hierarchies = hierarchies,
-    tables = plot_tables,
-    show_title = show_title
-  )
-
-  message("Generating sunbursts")
-  sunbursts <- treemaps_progress(
-    xs = non_grouped_names,
-    type = "sunburst",
-    hierarchies = hierarchies,
-    tables = plot_tables,
-    show_title = show_title
-  )
-
-  message("Filtering treemaps")
-  treemaps <- treemaps[!grepl("^[^[:space:]]+ae$", names(treemaps))]
-
-  message("Filtering sunbursts")
-  sunbursts <- sunbursts[!grepl("^[^[:space:]]+ae$", names(sunbursts))]
-
-  tables_out <- if (format_tables) {
-    stats::setNames(
-      lapply(names(tables), function(nm) format_gt(tables[[nm]], title = nm)),
-      names(tables)
-    )
-  } else {
-    tables
-  }
-
-  list(
-    plots = plots,
-    treemaps = treemaps,
-    sunbursts = sunbursts,
-    tables = tables_out
+    tables = tables,
+    show_title = show_title,
+    format_tables = format_tables
   )
 }

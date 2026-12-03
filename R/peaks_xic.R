@@ -102,21 +102,15 @@ extract_ms_progress <- function(xs, ms_data, rts, mzs) {
       if (length(m) == 0L) {
         next
       }
-      int_mat[, s] <- 0
       v <- sp_int[[j]]
+      if (anyNA(v)) {
+        v[is.na(v)] <- 0
+      }
       r_mz <- findInterval(mz2, m)
       l_mz <- findInterval(mz1, m, left.open = TRUE)
-      n_hit <- r_mz - l_mz
-      one <- which(n_hit == 1L)
-      if (length(one) > 0L) {
-        int_mat[one, s] <- v[r_mz[one]]
-      }
-      many <- which(n_hit > 1L)
-      if (length(many) > 0L) {
-        for (k in many) {
-          int_mat[k, s] <- sum(v[(l_mz[k] + 1L):r_mz[k]])
-        }
-      }
+      r_mz <- pmax.int(r_mz, l_mz)
+      cs <- c(0, cumsum(v))
+      int_mat[, s] <- cs[r_mz + 1L] - cs[l_mz + 1L]
     }
 
     raw_xics <- lapply(seq_len(n_feat), function(f_idx) {
