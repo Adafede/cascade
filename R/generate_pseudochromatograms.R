@@ -23,8 +23,10 @@
 #' @param mode Ionization mode: `"pos"` or `"neg"`. Default is `"pos"`.
 #' @param organism Investigated organism scientific name for taxonomic
 #'   prioritization. Default is `"Swertia chirayita"`.
-#' @param correct_acn Logical; apply acetonitrile gradient response correction
-#'   to CAD peak areas. Default is `FALSE`.
+#' @param correct_acn Logical; apply empirical acetonitrile gradient response
+#'   correction to CAD peak areas via the internal `predict_response()` model
+#'   (default empirical coefficients are unverified and singular near 70.9%
+#'   ACN). Default is `FALSE`.
 #' @param acn_time Numeric; gradient time in minutes to reach 100% acetonitrile
 #'   when `correct_acn = TRUE`. Default is `30.5`.
 #' @param dvol Numeric; dwell time offset in minutes when `correct_acn = TRUE`.

@@ -501,3 +501,58 @@ expect_warning(
 expect_true(is.finite(pole_val[1L]))
 expect_true(is.na(pole_val[2L]))
 expect_true(is.na(pole_val[3L]))
+
+# predict_response() domain bounds, extrapolation flag, and non-finite guards
+expect_warning(
+  oob_val <- predict_response(
+    acn = c(-5, 50, 110),
+    peak_area = c(100, 100, 100)
+  ),
+  pattern = "outside calibrated domain"
+)
+expect_true(is.na(oob_val[1L]))
+expect_true(is.finite(oob_val[2L]))
+expect_true(is.na(oob_val[3L]))
+
+expect_warning(
+  custom_bnd <- predict_response(
+    acn = c(50, 85),
+    peak_area = c(100, 100),
+    acn_bounds = c(75, 100)
+  ),
+  pattern = "outside calibrated domain"
+)
+expect_true(is.na(custom_bnd[1L]))
+expect_true(is.finite(custom_bnd[2L]))
+
+expect_silent(
+  extrap_val <- predict_response(
+    acn = 110,
+    peak_area = 100,
+    allow_extrapolation = TRUE
+  )
+)
+expect_true(is.finite(extrap_val))
+
+expect_warning(
+  nf_val <- predict_response(acn = c(50, 50), peak_area = c(Inf, NaN)),
+  pattern = "ACN response model"
+)
+expect_true(all(is.na(nf_val)))
+expect_identical(
+  predict_response(acn = 50, peak_area = numeric(0L)),
+  numeric(0L)
+)
+expect_error(predict_response(acn = "50", peak_area = 100), pattern = "numeric")
+expect_error(
+  predict_response(acn = 50, peak_area = 100, acn_bounds = c(100, 0)),
+  pattern = "acn_bounds"
+)
+expect_error(
+  predict_response(acn = 50, peak_area = 100, allow_extrapolation = NA),
+  pattern = "allow_extrapolation"
+)
+expect_error(
+  predict_response(acn = c(20, 50), peak_area = c(1, 2, 3)),
+  pattern = "compatible lengths"
+)

@@ -16,15 +16,24 @@ p_acn_i <- function(acn_eluent, q1, q2, q3) {
 #'
 #' Applies the inverse quadratic calibration model to correct Charged Aerosol
 #' Detector (CAD) peak areas for the mobile-phase acetonitrile percentage at
-#' elution. With the default calibration polynomial, the denominator
-#' `2 * p_acn_1 + p_acn_2` crosses zero near `acn = 70.9%` (calibrated mobile
-#' phase domain); inputs near that pole produce a warning and `NA_real_`.
+#' elution. The default quadratic coefficients (`p1q1..p3q3`) are empirical
+#' constants of unverified provenance retained from legacy CASCADE scripts;
+#' supply instrument-calibrated coefficients whenever available. With the
+#' default coefficients, the denominator `2 * p_acn_1 + p_acn_2` crosses zero
+#' near `acn = 70.9%` (reversing monotonicity and causing singularity/overflow);
+#' affected entries or out-of-domain inputs emit a warning and `NA_real_`
+#' rather than `NaN` or `Inf`.
 #'
 #' @param acn Numeric vector of acetonitrile percentages (default `100`).
 #' @param peak_area Numeric vector of raw peak areas.
 #' @param p1q1,p1q2,p1q3 Quadratic coefficients for parameter 1.
 #' @param p2q1,p2q2,p2q3 Quadratic coefficients for parameter 2.
 #' @param p3q1,p3q2,p3q3 Quadratic coefficients for parameter 3.
+#' @param acn_bounds Numeric(2) calibrated acetonitrile percentage domain
+#'   `c(min, max)` (default `c(0, 100)`).
+#' @param allow_extrapolation Logical(1); if `FALSE` (default), entries with
+#'   positive `peak_area` and `acn` outside `acn_bounds` warn and return
+#'   `NA_real_`.
 #'
 #' @return Numeric vector of corrected responses (concentrations).
 #' @keywords internal
@@ -40,37 +49,111 @@ predict_response <- function(
   p2q3 = 0.05499,
   p3q1 = -0.00017,
   p3q2 = 0.0209,
-  p3q3 = 1.4041
+  p3q3 = 1.4041,
+  acn_bounds = c(0, 100),
+  allow_extrapolation = FALSE
 ) {
+  if (!is.numeric(acn) || !is.numeric(peak_area)) {
+    stop("`acn` and `peak_area` must be numeric.", call. = FALSE)
+  }
+  if (
+    !is.numeric(acn_bounds) ||
+      length(acn_bounds) != 2L ||
+      !all(is.finite(acn_bounds)) ||
+      acn_bounds[1L] > acn_bounds[2L]
+  ) {
+    stop(
+      "`acn_bounds` must be a finite numeric vector c(min, max) ",
+      "with min <= max.",
+      call. = FALSE
+    )
+  }
+  if (
+    !is.logical(allow_extrapolation) ||
+      length(allow_extrapolation) != 1L ||
+      is.na(allow_extrapolation)
+  ) {
+    stop(
+      "`allow_extrapolation` must be a single non-missing logical value.",
+      call. = FALSE
+    )
+  }
+
+  n_pa <- length(peak_area)
+  if (n_pa == 0L) {
+    return(numeric(0L))
+  }
+  n_acn <- length(acn)
+  if (n_acn == 0L) {
+    stop(
+      "`acn` must not be empty when `peak_area` is non-empty.",
+      call. = FALSE
+    )
+  }
+  n_out <- max(n_acn, n_pa)
+  if (n_acn != 1L && n_pa != 1L && n_acn != n_pa) {
+    stop("`acn` and `peak_area` must have compatible lengths.", call. = FALSE)
+  }
+  if (n_acn == 1L && n_out > 1L) {
+    acn <- rep_len(acn, n_out)
+  }
+  if (n_pa == 1L && n_out > 1L) {
+    peak_area <- rep_len(peak_area, n_out)
+  }
+
   p_acn_1 <- p_acn_i(acn_eluent = acn, q1 = p1q1, q2 = p1q2, q3 = p1q3)
   p_acn_2 <- p_acn_i(acn_eluent = acn, q1 = p2q1, q2 = p2q2, q3 = p2q3)
   p_acn_3 <- p_acn_i(acn_eluent = acn, q1 = p3q1, q2 = p3q2, q3 = p3q3)
   denom <- 2 * p_acn_1 + p_acn_2
 
-  pos_area <- !is.na(peak_area) & peak_area > 0
-  singular <- pos_area &
-    (!is.finite(denom) | abs(denom) < .Machine$double.eps^0.5)
-  out <- rep(0, length(peak_area))
-  eval_ok <- pos_area & !singular
+  nonfinite_pa <- is.infinite(peak_area) | is.nan(peak_area)
+  pos_area <- is.finite(peak_area) & peak_area > 0
+  out_of_domain <- pos_area &
+    (!is.finite(acn) | acn < acn_bounds[1L] | acn > acn_bounds[2L])
+  if (!allow_extrapolation && any(out_of_domain)) {
+    warning(
+      sprintf(
+        paste0(
+          "ACN percentage outside calibrated domain [%.4g, %.4g]; ",
+          "returning NA for affected entries."
+        ),
+        acn_bounds[1L],
+        acn_bounds[2L]
+      ),
+      call. = FALSE
+    )
+  }
+
+  out <- rep(0, n_out)
+  eval_domain <- pos_area & (if (allow_extrapolation) TRUE else !out_of_domain)
+  singular <- eval_domain & (!is.finite(denom) | abs(denom) < 1e-3)
+  eval_ok <- eval_domain & !singular
   if (any(eval_ok)) {
-    pa_e <- if (length(peak_area) == 1L) peak_area else peak_area[eval_ok]
-    dn_e <- if (length(denom) == 1L) denom else denom[eval_ok]
-    p3_e <- if (length(p_acn_3) == 1L) p_acn_3 else p_acn_3[eval_ok]
-    vals <- pa_e^(1 / dn_e) * exp(-p3_e / dn_e)
-    bad_vals <- !is.finite(vals)
+    log_resp <- (log(peak_area[eval_ok]) - p_acn_3[eval_ok]) / denom[eval_ok]
+    bad_log <- !is.finite(log_resp) | abs(log_resp) > 700
+    vals <- rep(NA_real_, length(log_resp))
+    if (!all(bad_log)) {
+      vals[!bad_log] <- exp(log_resp[!bad_log])
+    }
+    bad_vals <- bad_log | !is.finite(vals)
     if (any(bad_vals)) {
       singular[which(eval_ok)[bad_vals]] <- TRUE
       vals[bad_vals] <- NA_real_
     }
     out[eval_ok] <- vals
   }
-  if (any(singular)) {
+
+  if (!allow_extrapolation && any(out_of_domain)) {
+    out[out_of_domain] <- NA_real_
+  }
+  invalid <- nonfinite_pa | singular
+  if (any(invalid)) {
     warning(
-      "ACN response model is singular or overflows (pole near 70.9% ACN); ",
-      "returning NA for affected entries.",
+      "ACN response model is singular or out of numerical range ",
+      "(pole near 70.9% ACN); returning NA for affected entries.",
       call. = FALSE
     )
-    out[singular] <- NA_real_
+    out[invalid] <- NA_real_
   }
   out
 }

@@ -199,6 +199,154 @@ local({
     length(unique(pt_multi$histogram$data$sample)),
     2L
   )
+
+  # D5 regression tests:
+  # 1) Pipe-delimited feature where rank-1 fails score_initial and rank-2 passes
+  #    must promote rank-2 instead of dropping the feature.
+  # 2) min_matched_peaks_absolute and min_matched_peaks_percentage use AND.
+  # 3) TIMA MS1 passes MS2 peak-count filters and is dropped only when excluded
+  #    from libraries.
+  d5_pipe_df <- data.table::data.table(
+    feature_id = c(1L, 2L, 3L, 4L),
+    feature_mz = c(300.1, 400.2, 500.3, 600.4),
+    feature_rt = c(5.0, 6.0, 7.0, 8.0),
+    candidate_structure_smiles_no_stereo = c("C=C|C=O", "CCC", "CCCC", "CCO"),
+    candidate_structure_inchikey_connectivity_layer = c(
+      "IK1|IK2",
+      "IK3",
+      "IK4",
+      "IK5"
+    ),
+    candidate_structure_molecular_formula = c(
+      "C2H4|CH2O",
+      "C3H8",
+      "C4H10",
+      "C2H6O"
+    ),
+    candidate_count_similarity_peaks_matched = c(
+      "2|6",
+      "6",
+      "2",
+      NA_character_
+    ),
+    candidate_score_similarity = c("0.1|0.9", "0.9", "0.9", "0"),
+    score_initial = c("0.1|0.9", "0.9", "0.9", "0"),
+    score_biological = c("0.9|0.9", "0.9", "0.9", "0.8"),
+    score_chemical = c("0.9|0.9", "0.9", "0.9", "0.8"),
+    score_final = c("0.95|0.85", "0.8", "0.8", "0.5"),
+    rank_final = c("1|2", "1", "1", "1"),
+    candidate_structure_organism_occurrence_closest = c(
+      "Swertia|Swertia",
+      "Swertia",
+      "Swertia",
+      "Swertia"
+    ),
+    feature_pred_tax_npc_01pat_val = rep("Terpenoids", 4L),
+    feature_pred_tax_npc_02sup_val = rep("Mono", 4L),
+    feature_pred_tax_npc_03cla_val = rep("Iridoids", 4L),
+    feature_pred_tax_npc_01pat_score = rep(0.9, 4L),
+    feature_pred_tax_npc_02sup_score = rep(0.9, 4L),
+    feature_pred_tax_npc_03cla_score = rep(0.9, 4L),
+    candidate_structure_tax_npc_01pat = c(
+      "Alkaloids|Terpenoids",
+      "Terpenoids",
+      "Terpenoids",
+      "Shikimates"
+    ),
+    candidate_structure_tax_npc_02sup = c(
+      "Indole|Mono",
+      "Mono",
+      "Mono",
+      "Flavonoids"
+    ),
+    candidate_structure_tax_npc_03cla = c(
+      "Simple|Iridoids",
+      "Iridoids",
+      "Iridoids",
+      "Flavones"
+    ),
+    feature_spectrum_peaks = c(10L, 100L, 4L, NA_integer_),
+    candidate_library = c("gnps|gnps", "gnps", "gnps", "TIMA MS1")
+  )
+  # Feature 1: cand 1 (s_init=0.1, matched=2) fails; cand 2 (0.9, 6/10) passes
+  # Feature 2: 6/100=0.06 (passes abs>=6, fails pct>=0.5)
+  # Feature 3: 2/4=0.5 (fails abs>=6, passes pct>=0.5)
+  # Feature 4: TIMA MS1 with NA peaks & s_init=0 -> passes MS2 peak filters
+  d5_res <- prepare_tima_annotations(
+    annotations = list(test = d5_pipe_df),
+    min_score_initial = 0.0,
+    min_matched_peaks_absolute = 6L,
+    min_matched_peaks_percentage = 0.5,
+    min_peaks = 3L,
+    show_example = FALSE
+  )$test
+  expect_identical(sort(as.integer(d5_res$feature_id)), c(1L, 4L))
+  expect_identical(d5_res[feature_id == "1"]$smiles_2D, "C=O")
+  expect_identical(d5_res[feature_id == "1"]$best_candidate_1, "Terpenoids")
+
+  # With min_matched_peaks_absolute = 0L, min_matched_peaks_percentage applies
+  d5_pct_only <- prepare_tima_annotations(
+    annotations = list(test = d5_pipe_df),
+    min_matched_peaks_absolute = 0L,
+    min_matched_peaks_percentage = 0.5,
+    min_peaks = 3L,
+    show_example = FALSE
+  )$test
+  expect_identical(sort(as.integer(d5_pct_only$feature_id)), c(1L, 3L, 4L))
+
+  # Excluding "TIMA MS1" drops feature 4
+  d5_no_ms1 <- prepare_tima_annotations(
+    annotations = list(test = d5_pipe_df),
+    min_matched_peaks_absolute = 6L,
+    min_matched_peaks_percentage = 0.5,
+    libraries = "gnps",
+    show_example = FALSE
+  )$test
+  expect_identical(as.integer(d5_no_ms1$feature_id), 1L)
+
+  # Row-expanded multi-candidate feature: rank-1 fails, rank-2 passes
+  d5_rows <- data.table::data.table(
+    feature_id = c(10L, 10L),
+    feature_mz = c(300.1, 300.1),
+    feature_rt = c(5.0, 5.0),
+    candidate_structure_smiles_no_stereo = c("C=C", "C=O"),
+    candidate_structure_inchikey_connectivity_layer = c("IK1", "IK2"),
+    candidate_structure_molecular_formula = c("C2H4", "CH2O"),
+    candidate_count_similarity_peaks_matched = c(2L, 6L),
+    candidate_score_similarity = c(0.1, 0.9),
+    score_initial = c(0.1, 0.9),
+    score_biological = c(0.9, 0.9),
+    score_chemical = c(0.9, 0.9),
+    score_final = c(0.95, 0.85),
+    rank_final = c(1L, 2L),
+    candidate_structure_organism_occurrence_closest = c("Swertia", "Swertia"),
+    feature_pred_tax_npc_01pat_val = c("Terpenoids", "Terpenoids"),
+    feature_pred_tax_npc_02sup_val = c("Mono", "Mono"),
+    feature_pred_tax_npc_03cla_val = c("Iridoids", "Iridoids"),
+    feature_pred_tax_npc_01pat_score = c(0.9, 0.9),
+    feature_pred_tax_npc_02sup_score = c(0.9, 0.9),
+    feature_pred_tax_npc_03cla_score = c(0.9, 0.9),
+    candidate_structure_tax_npc_01pat = c("Alkaloids", "Terpenoids"),
+    candidate_structure_tax_npc_02sup = c("Indole", "Mono"),
+    candidate_structure_tax_npc_03cla = c("Simple", "Iridoids"),
+    feature_spectrum_peaks = c(10L, 10L),
+    candidate_library = c("gnps", "gnps")
+  )
+  d5_row_res <- prepare_tima_annotations(
+    annotations = list(test = d5_rows),
+    min_score_initial = 0.5,
+    show_example = FALSE
+  )$test
+  expect_identical(nrow(d5_row_res), 1L)
+  expect_identical(d5_row_res$smiles_2D, "C=O")
+
+  # All rows filtered out returns 0-row data.table cleanly
+  d5_empty <- prepare_tima_annotations(
+    annotations = list(test = d5_rows),
+    min_score_final = 999,
+    show_example = FALSE
+  )$test
+  expect_identical(nrow(d5_empty), 0L)
 })
 
 local({
