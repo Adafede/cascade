@@ -354,6 +354,8 @@ window.Quarto = {
 <section id="bug-fixes" class="level2">
 <h2 class="anchored" data-anchor-id="bug-fixes">Bug fixes</h2>
 <ul>
+<li><code>find_peaks_1d()</code> fixes the 1-sample early extremum and valley bound offset (<code>+1L</code>) and guards short vectors (<code>&lt; 3</code> samples).</li>
+<li><code>preprocess_peaks()</code> applies <code>shift</code> to the feature-to-peak overlap join (<code>[rt_min + shift, rt_max + shift]</code>) to match the MS1 XIC window and <code>check_chromatograms_alignment()</code>. <code>cascade_features_informed</code> (<code>4,078</code> rows) and <code>cascade_features_not_informed</code> (<code>667</code> rows) were regenerated with <code>data-raw/regenerate_example_tables.R</code>.</li>
 <li><code>noise_threshold</code> in <code>check_peaks_integration()</code> now discards apexes at or below the threshold; it was previously ignored. Example outputs are unchanged.</li>
 <li><code>fit = "raw"</code> reports FWHM from interpolated half-height crossings, <code>sd = FWHM / (2 sqrt(2 ln 2))</code>, and the window maximum as height. It previously reported the peak base width as <code>sd</code>, so <code>sd_max</code> removed most raw peaks.</li>
 <li>A peak window containing one point integrates to <code>0</code>.</li>
@@ -363,9 +365,13 @@ window.Quarto = {
 <li>LOTUS structures listed twice (classified and unclassified) join once.</li>
 <li><code>taxon_name_to_qid()</code> escapes backslashes in SPARQL string literals.</li>
 <li><code>query_wikidata()</code> preserves sub-second timeouts in milliseconds and rejects empty or JSON error payloads cleanly with rate-limit diagnostics.</li>
-<li><code>make_other()</code> ranks the top 4 distinct chemical superclasses by summed area without row duplication.</li>
-<li><code>prepare_hierarchy()</code> preserves tied superclasses, rolls overflow pathways above 10 into <code>"Other"</code>, and rescales 4-level hierarchies so root values sum to <code>1</code>.</li>
-<li><code>predict_response()</code> warns and returns <code>NA_real_</code> near the ~70.9% acetonitrile calibration pole instead of <code>NaN</code> or <code>Inf</code>.</li>
+<li><code>prepare_hierarchy()</code> now uses a deterministic 4-stage tree builder that attributes each CAD peak area once per peak and splits it equally across correlated features, folds overflow pathways (&gt; 10) and superclasses (&gt; 4) into <code>"Other"</code> with alphabetical tie-breaking, and preserves exact <code>branchvalues = "total"</code> parent-child sums (<code>1</code> when <code>rescale = TRUE</code>).</li>
+<li><code>predict_response()</code> adds <code>acn_bounds = c(0, 100)</code> and <code>allow_extrapolation = FALSE</code> domain guards, evaluates in log space to avoid silent <code>NaN</code> or <code>Inf</code>, and warns near the ~70.9% acetonitrile calibration pole.</li>
+<li><code>prepare_tima_annotations()</code> applies spectral and score filters before rank-1 candidate selection, combines <code>min_matched_peaks_absolute</code> and <code>min_matched_peaks_percentage</code> with <code>AND</code> when both exceed <code>0</code>, and passes <code>"TIMA MS1"</code> library rows through MS2 peak-count filters explicitly.</li>
+<li>Wikidata SPARQL queries exclude deprecated-rank <code>P703</code> statements, treat DOIs and publication dates as <code>OPTIONAL</code> for unbounded date ranges (<code>start = "0"</code>, <code>end = "9999"</code>), and order homonym taxon QIDs deterministically in <code>taxon_name_to_qid()</code> and <code>generate_ids()</code>.</li>
+<li><code>generate_tables()</code> accepts <code>annotations_negative = NULL</code>, keys annotation joins on <code>(feature_id, mode)</code> to prevent positive/negative ID collisions, exposes <code>rt_tolerance = 0.05</code> for non-maximum suppression, and aggregates distinct peak areas without averaging across unrelated peaks.</li>
+<li><code>load_chromatograms()</code> converts <code>.mzML</code> chromatogram retention times from seconds (<code>UO:0000010</code>) to minutes automatically, <code>load_ms_data()</code> supports <code>polarity = c("pos", "neg")</code> scan filtering, and <code>get_zenodo_file()</code> caches downloads in <code>tools::R_user_dir("cascade", "cache")</code> keyed by <code>&lt;record_id&gt;_&lt;pattern&gt;</code>.</li>
+<li><code>extract_ms_progress()</code> vectorizes MS1 XIC integration via prefix sums, and <code>cascade_palettes</code> now contains only the three active palettes (<code>microshades</code>, <code>microshades_grey</code>, <code>microshades_colors</code>).</li>
 <li><code>generate_ids()</code> filters single-word family names ending in <code>"ae"</code> while retaining species binomials whose epithet ends in <code>"ae"</code>.</li>
 <li>Signal sharpening (<code>improve_signal()</code>, <code>signal_sharpening()</code>) validates numeric inputs (<code>sigma</code>, <code>k2</code>, <code>k4</code>, <code>frequency</code>, <code>resample</code>, <code>smoothing_width</code>) and replaces internal warning/error suppression with explicit validation.</li>
 </ul>

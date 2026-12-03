@@ -471,7 +471,7 @@ Multiplier of <code>frequency</code> for the resampling grid. Default is <code>1
 <code id="shift">shift</code>
 </td>
 <td>
-Detector-to-MS retention time offset, in minutes: detector time <code>t</code> corresponds to MS time <code>t + shift</code>. Applied to the MS1 XIC extraction window; feature-to-peak assignment compares MS feature times with detector times without the shift. Default is <code>0.05</code>.
+Detector-to-MS retention time offset, in minutes: detector time <code>t</code> corresponds to MS time <code>t + shift</code>. Applied to both the feature-to-peak overlap join (<code style="white-space: pre;">[rt_min + shift, rt_max + shift]</code>) and the MS1 XIC extraction window. Default is <code>0.05</code>.
 </td>
 </tr>
 <tr>

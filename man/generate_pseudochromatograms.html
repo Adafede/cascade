@@ -579,7 +579,7 @@ Logical; apply filtering, resampling, and sharpening. When <code>FALSE</code>, t
 <code id="correct_acn">correct_acn</code>
 </td>
 <td>
-Logical; apply acetonitrile gradient response correction to CAD peak areas. Default is <code>FALSE</code>.
+Logical; apply empirical acetonitrile gradient response correction to CAD peak areas via the internal <code>predict_response()</code> model (default empirical coefficients are unverified and singular near 70.9% ACN). Default is <code>FALSE</code>.
 </td>
 </tr>
 <tr>

@@ -344,7 +344,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h2 class="unnumbered anchored" data-anchor-id="prepare-tima-structural-and-predicted-annotation-tables">Prepare TIMA structural and predicted annotation tables</h2>
 <section id="description" class="level3">
 <h3 class="anchored" data-anchor-id="description">Description</h3>
-<p>Filters and standardizes Taxonomically Informed Metabolite Annotation (TIMA) output tables across initial spectral similarity, matched peak counts, biological, chemical, and final confidence scores, retaining the top candidate per feature for downstream visualization with <code>plot_tima()</code>.</p>
+<p>Filters and standardizes Taxonomically Informed Metabolite Annotation (TIMA) output tables across initial spectral similarity, matched peak counts, biological, chemical, and final confidence scores, retaining the top surviving candidate per feature for downstream visualization with <code>plot_tima()</code>.</p>
 </section>
 <section id="usage" class="level3">
 <h3 class="anchored" data-anchor-id="usage">Usage</h3>
@@ -419,7 +419,7 @@ Minimum final combined score. Default is <code>0.0</code>.
 <code id="min_matched_peaks_absolute">min_matched_peaks_absolute</code>
 </td>
 <td>
-Minimum absolute number of matched MS2 peaks. Default is <code>0L</code>.
+Minimum absolute number of matched MS2 peaks (ignored when <code style="white-space: pre;">&lt;= 0</code> or when <code>candidate_library == “TIMA MS1”</code>). Default is <code>0L</code>.
 </td>
 </tr>
 <tr>
@@ -427,7 +427,7 @@ Minimum absolute number of matched MS2 peaks. Default is <code>0L</code>.
 <code id="min_matched_peaks_percentage">min_matched_peaks_percentage</code>
 </td>
 <td>
-Minimum fraction of spectrum peaks matched. Default is <code>0.0</code>.
+Minimum fraction of spectrum peaks matched (combined with <code>min_matched_peaks_absolute</code> via <code>AND</code> when both are <code style="white-space: pre;">&gt; 0</code>; ignored when <code style="white-space: pre;">&lt;= 0</code> or when <code>candidate_library == “TIMA MS1”</code>). Default is <code>0.0</code>.
 </td>
 </tr>
 <tr>
@@ -435,7 +435,7 @@ Minimum fraction of spectrum peaks matched. Default is <code>0.0</code>.
 <code id="min_peaks">min_peaks</code>
 </td>
 <td>
-Minimum total number of peaks in the query MS2 spectrum. Default is <code>3L</code>.
+Minimum total number of peaks in the query MS2 spectrum (bypassed when <code>candidate_library == “TIMA MS1”</code>). Default is <code>3L</code>.
 </td>
 </tr>
 <tr>
@@ -476,24 +476,24 @@ Logical; use bundled example data. Default is <code>FALSE</code>.
    4:        265  375.1287  4.7561
    5:        490 433.11282  6.4805
   ---                             
-1965:       3085 667.49511 25.0627
-1966:       3122 486.37136 25.3865
-1967:       3146 477.33637 25.5906
-1968:       3181 481.36786 25.9038
-1969:       3274 418.37008 26.7234
-                                                                              smiles_2D
-                                                                                 &lt;char&gt;
-   1:                           O=c1c2cc(O)c(O)cc2oc2cc(O)c(C3OC(CO)C(O)C(O)C3O)c(O)c12
-   2:                                      C=CC1C(OC2OC(CO)C(O)C(O)C2O)OC=C2C(=O)OCCC21
-   3:                     CC1CCC2(C(=O)O)CCC3(C)C(=CCC4C5(C)CCC(O)C(C)(C)C5CCC43C)C2C1C
-   4:                                     C=CC1C(OC2OC(CO)C(O)C(O)C2O)OC=C2C(=O)OCCC21O
-   5:                         O=c1cc(-c2ccc(O)cc2)oc2cc(O)c(C3OC(CO)C(O)C(O)C3O)c(O)c12
-  ---                                                                                  
-1965: CC(C)CCCC(C)C1CCC2(C)C3CCC4C(C)(C)C(OC5OCC(O)C(O)C5Oc5ccc(C=O)cc5)CCC4(C)C3CCC12C
-1966:                              CCCNC(=O)C(N)CCCCNC(=O)C(N)CCCCNC(=O)C(N)CCCCNC(C)=O
-1967:                 CC(C)=CCCC(=O)C1(CC=C(C)C)CC(CC=C(C)C)C(C)(C)C(C(=O)c2ccccc2)C1=O
-1968:                C=C(C)C=CCC(C)C1CCC2(C)C3=C(CCC12C)C1(C)CCC(OC(C)=O)C(C)(C)C1CC3=O
-1969:                              CC1CCC(C(C)C2(C)C(O)CC3C4CCC5CC(O)CCC5(C)C4CCC32)NC1
+2394:       3089 807.36114 25.1238
+2395:       3122 486.37136 25.3865
+2396:       3146 477.33637 25.5906
+2397:       3181 481.36786 25.9038
+2398:       3274 418.37008 26.7234
+                                                                                                         smiles_2D
+                                                                                                            &lt;char&gt;
+   1:                                                      O=c1c2cc(O)c(O)cc2oc2cc(O)c(C3OC(CO)C(O)C(O)C3O)c(O)c12
+   2:                                                                 C=CC1C(OC2OC(CO)C(O)C(O)C2O)OC=C2C(=O)OCCC21
+   3:                                                CC1CCC2(C(=O)O)CCC3(C)C(=CCC4C5(C)CCC(O)C(C)(C)C5CCC43C)C2C1C
+   4:                                                                C=CC1C(OC2OC(CO)C(O)C(O)C2O)OC=C2C(=O)OCCC21O
+   5:                                                    O=c1cc(-c2ccc(O)cc2)oc2cc(O)c(C3OC(CO)C(O)C(O)C3O)c(O)c12
+  ---                                                                                                             
+2394: CC1C2C3CCC4C5(C)CC(O)C6OC(=O)c7cc(O)c(O)c(O)c7-c7c(cc(O)c(O)c7O)C(=O)OCC6(CO)C5CCC4(C)C3(C)CCC23CCC1(C)OC3=O
+2395:                                                         CCCNC(=O)C(N)CCCCNC(=O)C(N)CCCCNC(=O)C(N)CCCCNC(C)=O
+2396:                                            CC(C)=CCCC(=O)C1(CC=C(C)C)CC(CC=C(C)C)C(C)(C)C(C(=O)c2ccccc2)C1=O
+2397:                                           C=C(C)C=CCC(C)C1CCC2(C)C3=C(CCC12C)C1(C)CCC(OC(C)=O)C(C)(C)C1CC3=O
+2398:                                                         CC1CCC(C(C)C2(C)C(O)CC3C4CCC5CC(O)CCC5(C)C4CCC32)NC1
          inchikey_2D molecular_formula candidate_count_similarity_peaks_matched
               &lt;char&gt;            &lt;char&gt;                                   &lt;char&gt;
    1: AEDDIBAIWPIIBD         C19H18O11                                      104
@@ -502,11 +502,11 @@ Logical; use bundled example data. Default is <code>FALSE</code>.
    4: HEYZWPRKKUGDCR         C16H22O10                                      234
    5: MYXNWGACZJSMBT         C21H20O10                                       93
   ---                                                                          
-1965: AHMWXJYJMPKFKV          C42H66O6                                        0
-1966: FNUUESARHVDCOJ        C23H47N7O4                                       14
-1967: RAOHZQLWGZPENS          C32H44O3                                        7
-1968: MZXRVTPZRGVFGL          C32H48O3                                        0
-1969: NBFSHKSPHUQQJZ         C27H47NO2                                        0
+2394: CRZQEDNAOLISBZ         C44H54O14                                        0
+2395: FNUUESARHVDCOJ        C23H47N7O4                                       14
+2396: RAOHZQLWGZPENS          C32H44O3                                        7
+2397: MZXRVTPZRGVFGL          C32H48O3                                        0
+2398: NBFSHKSPHUQQJZ         C27H47NO2                                        0
       candidate_score_similarity     score_initial score_biological
                           &lt;char&gt;            &lt;char&gt;           &lt;char&gt;
    1:          0.329031974077225 0.654555889921687              0.9
@@ -515,11 +515,11 @@ Logical; use bundled example data. Default is <code>FALSE</code>.
    4:          0.324764043092728 0.594861307154655              0.9
    5:          0.362236738204956 0.637760033170627              0.8
   ---                                                              
-1965:                          0                 0                0
-1966:                          0                 0                0
-1967:                          0                 0                0
-1968:                          0                 0                0
-1969:                          0                 0                0
+2394:                          0                 0                0
+2395:                          0                 0                0
+2396:                          0                 0                0
+2397:                          0                 0                0
+2398:                          0                 0                0
       score_chemical       score_final best_candidate_organism
               &lt;char&gt;            &lt;char&gt;                  &lt;char&gt;
    1:              1 0.834801913257179       Swertia chirayita
@@ -528,11 +528,11 @@ Logical; use bundled example data. Default is <code>FALSE</code>.
    4:              1 0.814903719001502       Swertia chirayita
    5:              1 0.779153244290109                 Swertia
   ---                                                         
-1965:              0                 0                    &lt;NA&gt;
-1966:              0                 0                    &lt;NA&gt;
-1967:              0                 0                    &lt;NA&gt;
-1968:              0                 0                    &lt;NA&gt;
-1969:              0                 0                    &lt;NA&gt;
+2394:              0                 0                    &lt;NA&gt;
+2395:              0                 0                    &lt;NA&gt;
+2396:              0                 0                    &lt;NA&gt;
+2397:              0                 0                    &lt;NA&gt;
+2398:              0                 0                    &lt;NA&gt;
                           consensus_1    consensus_2
                                &lt;char&gt;         &lt;char&gt;
    1: Shikimates and Phenylpropanoids      Xanthones
@@ -541,11 +541,11 @@ Logical; use bundled example data. Default is <code>FALSE</code>.
    4:                      Terpenoids Monoterpenoids
    5: Shikimates and Phenylpropanoids     Flavonoids
   ---                                               
-1965:                   notConsistent  notConsistent
-1966:                   notConsistent  notConsistent
-1967:                   notConsistent  notConsistent
-1968:                   notConsistent  notConsistent
-1969:                   notConsistent  notConsistent
+2394:                      Terpenoids       Steroids
+2395:                   notConsistent  notConsistent
+2396:                   notConsistent  notConsistent
+2397:                   notConsistent  notConsistent
+2398:                   notConsistent  notConsistent
                                consensus_3      consistency_1
                                     &lt;char&gt;             &lt;char&gt;
    1:                      Plant xanthones              0.936
@@ -554,11 +554,11 @@ Logical; use bundled example data. Default is <code>FALSE</code>.
    4:           Secoiridoid monoterpenoids              0.994
    5:                             Flavones                  1
   ---                                                        
-1965:                        notConsistent  0.135200446840523
-1966:                        notConsistent 0.0871506116005267
-1967:                        notConsistent                  0
-1968:                        notConsistent 0.0300120048019208
-1969:                        notConsistent  0.204654092995488
+2394:                         Cardenolides              0.869
+2395:                        notConsistent 0.0871506116005267
+2396:                        notConsistent                  0
+2397:                        notConsistent 0.0300120048019208
+2398:                        notConsistent  0.204654092995488
            consistency_2      consistency_3                best_candidate_1
                   &lt;char&gt;             &lt;char&gt;                          &lt;char&gt;
    1:              0.961              0.982 Shikimates and Phenylpropanoids
@@ -567,11 +567,11 @@ Logical; use bundled example data. Default is <code>FALSE</code>.
    4:              0.996              0.959                      Terpenoids
    5:              0.988              0.991 Shikimates and Phenylpropanoids
   ---                                                                      
-1965: 0.0878974776543608 0.0878974776543608                   notClassified
-1966:  0.175106076078684  0.175106076078684                   notClassified
-1967:                  0                  0                   notClassified
-1968: 0.0300120048019208 0.0300120048019208                   notClassified
-1969:  0.204654092995488  0.204654092995488                   notClassified
+2394:              0.889              0.974                   notClassified
+2395:  0.175106076078684  0.175106076078684                   notClassified
+2396:                  0                  0                   notClassified
+2397: 0.0300120048019208 0.0300120048019208                   notClassified
+2398:  0.204654092995488  0.204654092995488                   notClassified
                  best_candidate_2                          best_candidate_3
                            &lt;char&gt;                                    &lt;char&gt;
    1:                   Xanthones                           Plant xanthones
@@ -580,11 +580,11 @@ Logical; use bundled example data. Default is <code>FALSE</code>.
    4:              Monoterpenoids                Secoiridoid monoterpenoids
    5:                  Flavonoids                                  Flavones
   ---                                                                      
-1965: notClassified notClassified notClassified notClassified notClassified
-1966: notClassified notClassified notClassified notClassified notClassified
-1967: notClassified notClassified notClassified notClassified notClassified
-1968: notClassified notClassified notClassified notClassified notClassified
-1969: notClassified notClassified notClassified notClassified notClassified
+2394: notClassified notClassified notClassified notClassified notClassified
+2395: notClassified notClassified notClassified notClassified notClassified
+2396: notClassified notClassified notClassified notClassified notClassified
+2397: notClassified notClassified notClassified notClassified notClassified
+2398: notClassified notClassified notClassified notClassified notClassified
         mode intensity comparison_score     id peak_id          sample
       &lt;char&gt;     &lt;num&gt;            &lt;num&gt; &lt;char&gt;  &lt;char&gt;          &lt;char&gt;
    1:    pos         1                1    446     446 0_0_annotations
@@ -593,11 +593,11 @@ Logical; use bundled example data. Default is <code>FALSE</code>.
    4:    pos         1                1    265     265 0_0_annotations
    5:    pos         1                1    490     490 0_0_annotations
   ---                                                                 
-1965:    pos         1                1   3085    3085 0_0_annotations
-1966:    pos         1                1   3122    3122 0_0_annotations
-1967:    pos         1                1   3146    3146 0_0_annotations
-1968:    pos         1                1   3181    3181 0_0_annotations
-1969:    pos         1                1   3274    3274 0_0_annotations
+2394:    pos         1                1   3089    3089 0_0_annotations
+2395:    pos         1                1   3122    3122 0_0_annotations
+2396:    pos         1                1   3146    3146 0_0_annotations
+2397:    pos         1                1   3181    3181 0_0_annotations
+2398:    pos         1                1   3274    3274 0_0_annotations
               species        organism
                &lt;char&gt;          &lt;char&gt;
    1: 0_0_annotations 0_0_annotations
@@ -606,11 +606,11 @@ Logical; use bundled example data. Default is <code>FALSE</code>.
    4: 0_0_annotations 0_0_annotations
    5: 0_0_annotations 0_0_annotations
   ---                                
-1965: 0_0_annotations 0_0_annotations
-1966: 0_0_annotations 0_0_annotations
-1967: 0_0_annotations 0_0_annotations
-1968: 0_0_annotations 0_0_annotations
-1969: 0_0_annotations 0_0_annotations</code></pre>
+2394: 0_0_annotations 0_0_annotations
+2395: 0_0_annotations 0_0_annotations
+2396: 0_0_annotations 0_0_annotations
+2397: 0_0_annotations 0_0_annotations
+2398: 0_0_annotations 0_0_annotations</code></pre>
 </div>
 </div>
 
