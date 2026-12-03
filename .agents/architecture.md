@@ -14,7 +14,11 @@
      corrupt temp files on read failure.
    - `get_zenodo_file()` caches Zenodo snapshots under
      `tools::R_user_dir("cascade", "cache")`, keying LOTUS default under
-     `"zenodo_lotus_path"` and custom `(doi, pattern)` downloads dynamically.
+     `"zenodo_lotus_path"` and custom downloads by `<record_id>_<pattern>`.
+   - `load_chromatograms()` calls `detect_mzml_chrom_time_units()` and converts
+     second-unit chromatogram axes (`UO:0000010`) to minutes.
+   - `load_ms_data(polarity = NULL)` supports `"pos"` / `"neg"` scan filtering
+     on `hdr$polarity` for polarity-switching `.mzML` files.
    - `load_annotations(show_example = TRUE)` returns a `data.table::copy()` with
      `mode` set to the requested polarity (`"pos"` or `"neg"`).
 3. **Signal processing & peak fitting**:
@@ -40,16 +44,17 @@
      `make_no_stereo()`, `make_chromatographiable()`, `organism_matches()`,
      `apply_acn_correction()`, `prioritize_by_taxonomy()`,
      `prepare_comparison()`.
-   - `hierarchy.R`: `fct_reorder2_base()`, `strip_trailing_na()`,
-     `empty_final_table()`, `empty_literature_hierarchy()`,
-     `normalize_hierarchy_input()`, `build_hierarchy_genealogy()`,
+   - `hierarchy.R`: `fct_reorder2_base()`, `empty_final_table()`,
+     `empty_literature_hierarchy()`, `normalize_hierarchy_input()`,
      `prepare_hierarchy()`.
-   - `hierarchy_rollup.R`: `aggregate_hierarchy_leaves()`,
-     `rank_hierarchy_groups()`, `rollup_hierarchy_values()`,
+   - `hierarchy_rollup.R`: `weight_hierarchy_records()`,
+     `collapse_hierarchy_overflow()`, `rollup_hierarchy_tree()`,
      `prepare_literature_hierarchy()`, `hierarchies_progress()`,
      `hierarchies_grouped_progress()`.
    - `hierarchy_plots.R`: `lookup_microshade()`, `theme_pseudochromatogram()`,
-     `add_hierarchy_trace()`, `prepare_plot()`, `prepare_plot_2()`,
+     `add_hierarchy_trace()`, `prepare_plot()`, `normalize_plot2_classes()`,
+     `assign_taxonomic_tiers()`, `prepare_plot_2()`,
+     `normalize_pseudo_plot_data()`, `build_pseudochromatogram_plot()`,
      `plot_histograms_*()`, `plot_results_1()`, `plot_results_2()`,
      `treemaps_progress()`.
    - `query_wikidata.R` & `wikidata_tables.R`: `query_wikidata()`,
@@ -59,10 +64,13 @@
    - `check_chromatograms_alignment.R`
    - `check_peaks_integration.R`
    - `process_compare_peaks.R`
-   - `generate_pseudochromatograms.R`
-   - `generate_tables.R`
+   - `generate_pseudochromatograms.R` (`build_pseudo_hierarchies()`)
+   - `generate_tables.R` (`prepare_table_inputs()`, `consolidate_peaks_nms()`,
+     `enrich_tables_with_lotus()`, `build_and_export_tables()`)
    - `query_wikidata.R` / `taxon_name_to_qid.R` / `generate_ids.R`
-   - `prepare_tima_annotations.R` / `plot_tima.R`
+     (`load_lotus_classified()`, `resolve_taxa_qids()`,
+     `build_ids_hierarchies()`, `build_ids_outputs()`)
+   - `prepare_tima_annotations.R` (`filter_tima_candidates()`) / `plot_tima.R`
 
 ## Critical Contracts --- Do Not Break
 
@@ -78,10 +86,12 @@
   applies `shift` once across peaks. Calling `preprocess_chromatograms()`
   directly with `shift != 0` shifts all 6 returned tables (`df_xy` + `*_long`)
   uniformly.
-- **Mode forwarding**: `generate_pseudochromatograms()` forwards `mode` (`"pos"`
-  / `"neg"`) into `load_annotations()`; `generate_tables()` accepts
-  `file_positive`, `file_negative`, or both (erroring if both are `NULL` when
-  `show_example = FALSE`) and exports TSV (despite parameter `export_csv`).
+- **Mode forwarding & multi-mode joins**: `generate_pseudochromatograms()`
+  forwards `mode` (`"pos"` / `"neg"`) into `load_annotations()`;
+  `generate_tables()` accepts `file_positive`, `file_negative`, or both, plus
+  `annotations` and optional `annotations_negative`, joining on
+  `(feature_id, mode)` and deduplicating via `rt_tolerance` NMS before exporting
+  TSV (despite parameter `export_csv`).
 - **`prepare_tima_annotations()` & `plot_tima()`**: unnamed annotation lists get
   integer names before appending `"_pred"`, accept `data.frame` entries, and
   `plot_tima()` merges multiple annotation tables with `rbindlist()`.
