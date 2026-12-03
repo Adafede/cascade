@@ -6,10 +6,23 @@
 #' @param preserve_window Logical(1) whether to scale `rtime` over the full
 #'   extracted window before thresholding.
 #'
-#' @return List of normalized `data.table`s (`intensity`, `rtime`).
+#' @return List of normalized `data.frame`s (`intensity`, `rtime`).
 #' @keywords internal
 #' @noRd
 transform_ms <- function(x, min_intensity = 0.1, preserve_window = FALSE) {
+  empty_df <- structure(
+    list(intensity = numeric(0L), rtime = numeric(0L)),
+    class = "data.frame",
+    row.names = integer(0L)
+  )
+  new_xic_df <- function(int, rt) {
+    structure(
+      list(intensity = int, rtime = rt),
+      class = "data.frame",
+      row.names = seq_along(int)
+    )
+  }
+
   lapply(x, function(el) {
     int <- el$intensity
     rt <- el$rtime
@@ -17,18 +30,12 @@ transform_ms <- function(x, min_intensity = 0.1, preserve_window = FALSE) {
     int <- int[keep]
     rt <- rt[keep]
     if (length(int) == 0L) {
-      return(data.table::data.table(
-        intensity = numeric(0L),
-        rtime = numeric(0L)
-      ))
+      return(empty_df)
     }
     min_int <- min(int)
     max_int <- max(int)
     if (max_int == min_int) {
-      return(data.table::data.table(
-        intensity = numeric(0L),
-        rtime = numeric(0L)
-      ))
+      return(empty_df)
     }
     if (preserve_window) {
       min_rt <- min(rt)
@@ -50,9 +57,9 @@ transform_ms <- function(x, min_intensity = 0.1, preserve_window = FALSE) {
     }
     if (is.unsorted(rt)) {
       ord <- order(rt)
-      return(data.table::data.table(intensity = int[ord], rtime = rt[ord]))
+      return(new_xic_df(int[ord], rt[ord]))
     }
-    data.table::data.table(intensity = int, rtime = rt)
+    new_xic_df(int, rt)
   })
 }
 
@@ -63,7 +70,7 @@ transform_ms <- function(x, min_intensity = 0.1, preserve_window = FALSE) {
 #' @param rts List of retention time window matrices (`rtmin`, `rtmax`).
 #' @param mzs List of lists of m/z window matrices (`mzmin`, `mzmax`).
 #'
-#' @return List of normalized feature XIC `data.table` lists per peak.
+#' @return List of normalized feature XIC `data.frame` lists per peak.
 #' @keywords internal
 #' @noRd
 extract_ms_progress <- function(xs, ms_data, rts, mzs) {
@@ -122,7 +129,7 @@ extract_ms_progress <- function(xs, ms_data, rts, mzs) {
 
 #' Prepare extracted MS peaks for correlation comparison
 #'
-#' @param x List of normalized feature XIC `data.table`s.
+#' @param x List of normalized feature XIC `data.frame`s.
 #'
 #' @return List of `list(intensity, rtime)` pairs.
 #' @keywords internal
