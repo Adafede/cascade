@@ -310,7 +310,8 @@ many_pathways_dt <- data.table::data.table(
 )
 ph_many <- prepare_hierarchy(many_pathways_dt, type = "analysis")
 expect_true("Other" %in% ph_many$parents)
-expect_true("Other other other" %in% ph_many$labels)
+expect_true("Other" %in% ph_many[parents == ""]$ids)
+expect_true(nrow(ph_many) > 0L)
 
 # prepare_plot with "Other" parent exercises group == 666 and grey palette
 pp_other <- prepare_plot(ph_many)
@@ -418,3 +419,113 @@ ph_12pw <- prepare_hierarchy(
 )
 expect_true("Other" %in% ph_12pw[parents == ""]$ids)
 expect_equal(sum(ph_12pw[parents == ""]$values), 1.0, tolerance = 1e-12)
+
+# Programmatic plotly branchvalues = "total" invariant verifier & D3 tests
+expect_valid_hierarchy_tree <- function(h, rescaled = FALSE) {
+  expect_true(nrow(h) > 0L)
+  keys <- unique(h[, list(sample, species)])
+  for (r in seq_len(nrow(keys))) {
+    sub <- h[sample == keys$sample[r] & species == keys$species[r]]
+    expect_identical(anyDuplicated(sub$ids), 0L)
+    roots <- sub[parents == ""]
+    expect_true(nrow(roots) >= 1L)
+    if (rescaled) {
+      expect_equal(sum(roots$values), 1.0, tolerance = 1e-12)
+    }
+    non_roots <- sub[parents != ""]
+    expect_true(all(non_roots$parents %in% sub$ids))
+    for (p_id in unique(non_roots$parents)) {
+      p_val <- sub[ids == p_id]$values
+      expect_identical(length(p_val), 1L)
+      c_sum <- sum(non_roots[parents == p_id]$values)
+      expect_equal(p_val, c_sum, tolerance = 1e-12)
+    }
+  }
+}
+
+expect_valid_hierarchy_tree(h_unscaled, rescaled = FALSE)
+expect_valid_hierarchy_tree(h_rescaled, rescaled = TRUE)
+expect_valid_hierarchy_tree(ph_many, rescaled = FALSE)
+expect_valid_hierarchy_tree(ph_4lvl, rescaled = TRUE)
+expect_valid_hierarchy_tree(ph_12pw, rescaled = TRUE)
+expect_valid_hierarchy_tree(hp_multi$Swertia, rescaled = FALSE)
+
+# CAD peak-area splitting (D3): 1 peak (area = 100) with 4 correlated
+# features (3 in Pathway A, 1 in Pathway B, including two identical intensities)
+# attributes 75 to Pathway A and 25 to Pathway B, total root = 100.
+cad_split_dt <- data.table::data.table(
+  id = rep("s1", 4L),
+  sample = rep("s1", 4L),
+  species = rep("Swertia", 4L),
+  peak_id = rep(1L, 4L),
+  feature_id = 1:4,
+  smiles_2D = paste0("C", 1:4),
+  inchikey_2D = paste0("IK", 1:4),
+  score_biological = rep(0.9, 4L),
+  score_chemical = rep(0.9, 4L),
+  score_final = rep(0.9, 4L),
+  best_candidate_organism = rep("Swertia", 4L),
+  best_candidate_1 = c("PathA", "PathA", "PathA", "PathB"),
+  best_candidate_2 = c("SupA1", "SupA1", "SupA2", "SupB1"),
+  best_candidate_3 = c("ClaA1", "ClaA2", "ClaA3", "ClaB1"),
+  comparison_score = rep(0.9, 4L),
+  intensity = rep(1000, 4L),
+  integral = rep(100, 4L)
+)
+h_cad_split <- prepare_hierarchy(
+  cad_split_dt,
+  type = "analysis",
+  detector = "cad",
+  rescale = FALSE
+)
+expect_valid_hierarchy_tree(h_cad_split, rescaled = FALSE)
+expect_equal(h_cad_split[ids == "PathA"]$values, 75, tolerance = 1e-12)
+expect_equal(h_cad_split[ids == "PathB"]$values, 25, tolerance = 1e-12)
+
+# Uncorrelated features (peak_id = NA) in detector = "cad" are NOT split by
+# NA group; each retains its own area
+cad_na_pk <- data.table::copy(cad_split_dt[1:2])
+cad_na_pk[, `:=`(peak_id = NA_integer_, integral = c(10, 30))]
+h_cad_na <- prepare_hierarchy(
+  cad_na_pk,
+  type = "analysis",
+  detector = "cad",
+  rescale = FALSE
+)
+expect_valid_hierarchy_tree(h_cad_na, rescaled = FALSE)
+expect_equal(h_cad_na[ids == "PathA"]$values, 40, tolerance = 1e-12)
+
+# >14 pathways trigger "Other Other" 4-level overflow, alphabetical
+# tie-breaking, and hyphenated names stay collision-free
+pw16_dt <- data.table::data.table(
+  id = rep("s1", 16L),
+  sample = rep("s1", 16L),
+  species = rep("Swertia", 16L),
+  peak_id = 1:16,
+  feature_id = 1:16,
+  smiles_2D = paste0("C", 1:16),
+  inchikey_2D = paste0("IK", 1:16),
+  score_biological = rep(0.9, 16L),
+  score_chemical = rep(0.9, 16L),
+  score_final = rep(0.9, 16L),
+  best_candidate_organism = rep("Swertia", 16L),
+  best_candidate_1 = sprintf("Path_%02d", 16:1),
+  best_candidate_2 = paste0("C10-sup-", 1:16),
+  best_candidate_3 = paste0("2-pyrone-", 1:16),
+  comparison_score = rep(0.9, 16L),
+  intensity = rep(10, 16L),
+  integral = rep(10, 16L)
+)
+h_pw16 <- prepare_hierarchy(
+  pw16_dt,
+  type = "analysis",
+  detector = "cad",
+  rescale = TRUE
+)
+expect_valid_hierarchy_tree(h_pw16, rescaled = TRUE)
+# Deterministic alphabetical tie-breaking keeps Path_01..Path_10 as top 10
+expect_identical(
+  sort(setdiff(h_pw16[parents == ""]$ids, "Other")),
+  sprintf("Path_%02d", 1:10)
+)
+expect_true("Other-Other Other" %in% h_pw16$ids)
