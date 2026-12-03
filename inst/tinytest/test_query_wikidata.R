@@ -262,6 +262,45 @@ local({
   )
   expect_identical(taxon_name_to_qid("Swertia"), "Q158572")
 
+  # Deterministic homonym ordering: valid taxon + parent first, then numeric QID
+  assign(
+    "curl_download",
+    function(url, destfile, quiet = TRUE, mode = "wb", handle = NULL) {
+      writeLines(
+        c(
+          "taxon",
+          "http://www.wikidata.org/entity/Q999999",
+          "http://www.wikidata.org/entity/Q158572"
+        ),
+        destfile
+      )
+      invisible(destfile)
+    },
+    envir = curl_ns
+  )
+  expect_identical(taxon_name_to_qid("Swertia"), c("Q158572", "Q999999"))
+
+  assign(
+    "curl_download",
+    function(url, destfile, quiet = TRUE, mode = "wb", handle = NULL) {
+      writeLines(
+        c(
+          "taxon,is_taxon,has_parent",
+          "http://www.wikidata.org/entity/Q100,false,false",
+          "http://www.wikidata.org/entity/Q500,true,false",
+          "http://www.wikidata.org/entity/Q900,true,true"
+        ),
+        destfile
+      )
+      invisible(destfile)
+    },
+    envir = curl_ns
+  )
+  expect_identical(
+    taxon_name_to_qid("HomonymTaxon"),
+    c("Q900", "Q500", "Q100")
+  )
+
   assign(
     "curl_download",
     function(url, destfile, quiet = TRUE, mode = "wb", handle = NULL) {
@@ -306,7 +345,28 @@ local({
 })
 
 local({
-  # 5a. Default template
+  # 5a. Default unbounded template (start = "0", end = "9999"): excludes
+  # deprecated P703 statements and makes DOI/publication date OPTIONAL
+  qp_unbounded <- queries_progress(list(Swertia = "Q158572"))
+  expect_true(grepl(
+    "FILTER NOT EXISTS { ?statement wikibase:rank wikibase:DeprecatedRank }",
+    qp_unbounded$Swertia,
+    fixed = TRUE
+  ))
+  expect_true(grepl(
+    "OPTIONAL { ?references wdt:P356 ?references_ids. }",
+    qp_unbounded$Swertia,
+    fixed = TRUE
+  ))
+  expect_true(grepl(
+    "OPTIONAL { ?references wdt:P577 ?art_date. }",
+    qp_unbounded$Swertia,
+    fixed = TRUE
+  ))
+  expect_false(grepl("YEAR(?art_date)", qp_unbounded$Swertia, fixed = TRUE))
+
+  # 5b. Bounded date template: still excludes deprecated P703 and keeps
+  # optional DOI, while applying the year filter
   qp_def <- queries_progress(
     list(Swertia = "Q158572", Gentiana = "Q158500"),
     start = "1950",
@@ -316,6 +376,16 @@ local({
   expect_identical(names(qp_def), c("Swertia", "Gentiana"))
   expect_true(grepl("wd:Q158572;", qp_def$Swertia, fixed = TRUE))
   expect_true(grepl("wd:Q158500;", qp_def$Gentiana, fixed = TRUE))
+  expect_true(grepl(
+    "FILTER NOT EXISTS { ?statement wikibase:rank wikibase:DeprecatedRank }",
+    qp_def$Swertia,
+    fixed = TRUE
+  ))
+  expect_true(grepl(
+    "OPTIONAL { ?references wdt:P356 ?references_ids. }",
+    qp_def$Swertia,
+    fixed = TRUE
+  ))
   expect_true(grepl(">= 1950 )", qp_def$Swertia, fixed = TRUE))
   expect_true(grepl("<= 2025 )", qp_def$Swertia, fixed = TRUE))
   expect_true(grepl("LIMIT 500$", qp_def$Swertia))

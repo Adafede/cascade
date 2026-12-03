@@ -30,10 +30,16 @@ taxon_name_to_qid <- function(taxon_name) {
 
   query <- sprintf(
     paste0(
+      "PREFIX wd: <http://www.wikidata.org/entity/>\n",
       "PREFIX wdt: <http://www.wikidata.org/prop/direct/>\n",
-      "SELECT ?taxon WHERE {\n",
+      "SELECT DISTINCT ?taxon ",
+      "(BOUND(?is_taxon_v) AS ?is_taxon) ",
+      "(BOUND(?parent_v) AS ?has_parent) WHERE {\n",
       "  ?taxon wdt:P225 \"%s\" .\n",
-      "}"
+      "  OPTIONAL { ?taxon wdt:P31 wd:Q16521 . BIND(1 AS ?is_taxon_v) }\n",
+      "  OPTIONAL { ?taxon wdt:P171 ?parent_v . }\n",
+      "}\n",
+      "ORDER BY DESC(?is_taxon) DESC(?has_parent) ASC(?taxon)"
     ),
     gsub('"', '\\"', gsub("\\", "\\\\", taxon_name, fixed = TRUE), fixed = TRUE)
   )
@@ -42,5 +48,18 @@ taxon_name_to_qid <- function(taxon_name) {
   if (!("taxon" %in% names(res)) || nrow(res) == 0L) {
     return(character(0L))
   }
-  sub("^https?://www\\.wikidata\\.org/entity/", "", res$taxon)
+  qids <- sub("^https?://www\\.wikidata\\.org/entity/", "", res$taxon)
+  is_t <- if ("is_taxon" %in% names(res)) {
+    tolower(as.character(res$is_taxon)) %in% c("true", "1")
+  } else {
+    rep(FALSE, length(qids))
+  }
+  has_p <- if ("has_parent" %in% names(res)) {
+    tolower(as.character(res$has_parent)) %in% c("true", "1")
+  } else {
+    rep(FALSE, length(qids))
+  }
+  qid_num <- as_numeric_clean(sub("^Q", "", qids))
+  ord <- order(!is_t, !has_p, qid_num, qids, na.last = TRUE)
+  unique(qids[ord])
 }

@@ -88,9 +88,22 @@ queries_progress <- function(
     }))
   }
 
+  unbounded_dates <- identical(as.character(start), "0") &&
+    identical(as.character(end), "9999")
+
   query_template <- if (!is.null(query_url)) {
     fetch_query_template(query_url)
   } else {
+    date_clause <- if (unbounded_dates) {
+      "    OPTIONAL { ?references wdt:P577 ?art_date. }\n"
+    } else {
+      "    ?references wdt:P577 ?art_date.\n"
+    }
+    date_filter <- if (unbounded_dates) {
+      ""
+    } else {
+      "  FILTER(((YEAR(?art_date)) >= 0 ) && ((YEAR(?art_date)) <= 9999 ))\n"
+    }
     paste0(
       "SELECT DISTINCT ?structure ?structureLabel ?structure_id ",
       "?structureSmiles ?taxaLabels ?taxa ?referencesLabels ",
@@ -102,13 +115,15 @@ queries_progress <- function(
       "  p:P703 ?statement.\n",
       "  ?statement ps:P703 ?taxa;\n",
       "  prov:wasDerivedFrom ?ref.\n",
+      "  FILTER NOT EXISTS { ",
+      "?statement wikibase:rank wikibase:DeprecatedRank }\n",
       "  ?ref pr:P248 ?references.\n",
       "  SERVICE <https://query-scholarly.wikidata.org/sparql> {\n",
-      "    ?references wdt:P1476 ?referencesLabels;\n",
-      "    wdt:P356 ?references_ids;\n",
-      "    wdt:P577 ?art_date.\n",
+      "    ?references wdt:P1476 ?referencesLabels.\n",
+      "    OPTIONAL { ?references wdt:P356 ?references_ids. }\n",
+      date_clause,
       "  }\n",
-      "  FILTER(((YEAR(?art_date)) >= 0 ) && ((YEAR(?art_date)) <= 9999 ))\n",
+      date_filter,
       "  SERVICE wikibase:label { ",
       "bd:serviceParam wikibase:language \"[AUTO_LANGUAGE], mul, en\". }\n",
       "}\nLIMIT 1000000"

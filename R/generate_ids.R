@@ -97,6 +97,9 @@ generate_ids <- function(
   message("Converting taxa to QIDs")
   qids <- stats::setNames(
     lapply(taxa, function(tx) {
+      if (grepl("^Q[0-9]+$", tx)) {
+        return(tx)
+      }
       q <- taxon_name_to_qid(tx)
       if (length(q) == 0L || all(is.na(q)) || !nzchar(q[1L])) {
         stop(
@@ -110,8 +113,11 @@ generate_ids <- function(
         message(
           "Multiple Wikidata QIDs found for '",
           tx,
-          "'; using first: ",
-          q[1L]
+          "' (",
+          paste(q, collapse = ", "),
+          "); selecting ",
+          q[1L],
+          ". Pass a QID directly to disambiguate."
         )
         q <- q[1L]
       }
