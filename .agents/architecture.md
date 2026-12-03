@@ -70,7 +70,10 @@
    - `query_wikidata.R` / `taxon_name_to_qid.R` / `generate_ids.R`
      (`load_lotus_classified()`, `resolve_taxa_qids()`,
      `build_ids_hierarchies()`, `build_ids_outputs()`)
-   - `prepare_tima_annotations.R` (`filter_tima_candidates()`) / `plot_tima.R`
+   - `prepare_tima_annotations.R` (`eval_tima_candidate_filter()`,
+     `split_pipe_column()`, `expand_pipe_column()`, `select_pipe_candidates()`,
+     `filter_tima_piped_candidates()`, `filter_tima_candidates()`) /
+     `plot_tima.R`
 
 ## Critical Contracts --- Do Not Break
 
