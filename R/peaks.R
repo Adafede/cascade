@@ -286,10 +286,20 @@ preprocess_peaks <- function(
     min_area = min_area
   )
 
-  data.table::setkey(df_peaks, rt_min, rt_max)
+  df_peaks[, `:=`(
+    rt_min_ms = rt_min + shift,
+    rt_max_ms = rt_max + shift
+  )]
+  data.table::setkey(df_peaks, rt_min_ms, rt_max_ms)
 
   message("joining within given rt tolerance")
-  df_features_peaks <- data.table::foverlaps(df_features, df_peaks)
+  df_features_peaks <- data.table::foverlaps(
+    df_features,
+    df_peaks,
+    by.x = c("rt_1", "rt_2"),
+    by.y = c("rt_min_ms", "rt_max_ms")
+  )
+  df_features_peaks[, c("rt_min_ms", "rt_max_ms") := NULL]
 
   df_features_with_peaks <- unique(
     df_features_peaks[!is.na(peak_id), !c("rt_1", "rt_2"), with = FALSE]

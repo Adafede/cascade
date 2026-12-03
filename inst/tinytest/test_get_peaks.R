@@ -163,6 +163,7 @@ res_egh_exact <- get_peaks(
   fit = "egh",
   smooth_type = "none"
 )$s1[["254"]]
+expect_equal(res_egh_exact$rt[1L], 45, tolerance = 1e-12)
 expect_equal(res_egh_exact$sd[1L], true_sd, tolerance = 1e-3)
 expect_equal(res_egh_exact$tau[1L], true_tau, tolerance = 1e-3)
 expect_equal(
@@ -192,6 +193,7 @@ res_zero_h <- get_peaks(
   noise_threshold = -1
 )$s1[["254"]]
 expect_identical(nrow(res_zero_h), 1L)
+expect_equal(res_zero_h$rt[1L], 4, tolerance = 1e-12)
 expect_equal(res_zero_h$r.squared[1L], 0, tolerance = 1e-12)
 
 # 11. High-baseline peak where no point in [start, end] drops below half_h
@@ -209,6 +211,9 @@ res_high_base <- get_peaks(
   smooth_type = "none"
 )$s1[["254"]]
 expect_identical(nrow(res_high_base), 1L)
+expect_equal(res_high_base$rt[1L], 4, tolerance = 1e-12)
+expect_equal(res_high_base$start[1L], 2, tolerance = 1e-12)
+expect_equal(res_high_base$end[1L], 6, tolerance = 1e-12)
 expect_true(res_high_base$area[1L] > 0)
 
 # 12. lambdas = "max" selects wavelength column with highest maximum intensity
@@ -219,7 +224,7 @@ res_max_lam <- get_peaks(
   smooth_type = "none"
 )$s1[["max"]]
 expect_identical(nrow(res_max_lam), 2L)
-expect_equal(res_max_lam$rt, c(15, 35), tolerance = 0.1)
+expect_equal(res_max_lam$rt, c(15, 35), tolerance = 1e-12)
 
 # 13. noise_threshold drops apexes at or below the threshold
 t_noise <- seq(1, 200, by = 1)
@@ -265,6 +270,7 @@ res_raw <- get_peaks(
   smooth_type = "none"
 )$s1[["254"]]
 expect_identical(nrow(res_raw), 1L)
+expect_equal(res_raw$rt[1L], 150, tolerance = 1e-12)
 expect_equal(res_raw$FWHM, 2 * sqrt(2 * log(2)) * raw_sd, tolerance = 1e-3)
 expect_equal(res_raw$sd, raw_sd, tolerance = 1e-3)
 expect_equal(res_raw$height, 10)
@@ -291,3 +297,13 @@ expect_silent(
   )
 )
 expect_identical(nrow(res_named$s1$CAD), 2L)
+
+# 17. Short vectors (< 3 samples) in find_peaks_1d() return empty cleanly
+find_peaks_1d <- utils::getFromNamespace("find_peaks_1d", "cascade")
+fp_short_df <- find_peaks_1d(c(1, 2), smooth_type = "none", bounds = TRUE)
+expect_identical(nrow(fp_short_df), 0L)
+expect_identical(names(fp_short_df), c("pos", "lower", "upper"))
+expect_identical(
+  find_peaks_1d(c(1, 2), smooth_type = "none", bounds = FALSE),
+  integer(0L)
+)

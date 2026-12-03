@@ -116,8 +116,9 @@ Further step-by-step examples are available in the
 - **Detector assumptions**: `process_compare_peaks()` correlates MS1 XICs
   against one trace, `detector = "cad"`, `"pda"`, or `"bpi"`; another universal
   detector (e.g. ELSD) is read by mapping its chromatogram ID in `headers`. The
-  detector-to-MS offset `shift` (min) moves the XIC window;
-  `check_chromatograms_alignment()` can estimate it (`cad_shift = "auto"`).
+  detector-to-MS offset `shift` (min) aligns the feature overlap and XIC windows
+  (`[rt_min + shift, rt_max + shift]`); `check_chromatograms_alignment()` can
+  estimate it (`cad_shift = "auto"`).
 - **Bundled data coverage**: *Swertia chirayita* extract. Chromatograms are
   bundled for both polarities; MS1 data, features, and annotations for positive
   mode only. External files must follow the mzmine CSV and TIMA TSV column

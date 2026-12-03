@@ -103,9 +103,9 @@ plot_peak_detection <- function(df1, df2, fun) {
 #'   (`intensity_range:max`) is below this value are discarded. Default is
 #'   `1e4`.
 #' @param shift Detector-to-MS retention time offset, in minutes: detector time
-#'   `t` corresponds to MS time `t + shift`. Applied to the MS1 XIC extraction
-#'   window; feature-to-peak assignment compares MS feature times with detector
-#'   times without the shift. Default is `0.05`.
+#'   `t` corresponds to MS time `t + shift`. Applied to both the
+#'   feature-to-peak overlap join (`[rt_min + shift, rt_max + shift]`) and the
+#'   MS1 XIC extraction window. Default is `0.05`.
 #' @param show_example Logical; use the bundled example data. Default is
 #'   `FALSE`.
 #' @param fourier_components Low-pass cutoff `c`, as a fraction of the length

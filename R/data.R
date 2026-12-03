@@ -18,11 +18,11 @@
 #' MS features whose retention-time range overlaps a detected CAD peak, with
 #' the peak bounds, area, and the XIC-to-peak Pearson correlation
 #' (`comparison_score`). Output of `process_compare_peaks(show_example = TRUE)`.
-#' Contains 4,132 peak-feature pairs.
+#' Contains 4,078 peak-feature pairs.
 #'
 #' @section cascade_features_not_informed:
 #' MS features outside every detected CAD peak (`comparison_score` is `NA`).
-#' Output of `process_compare_peaks(show_example = TRUE)`. Contains 650
+#' Output of `process_compare_peaks(show_example = TRUE)`. Contains 667
 #' features.
 #'
 #' @section cascade_chromatograms_positive:
@@ -42,9 +42,9 @@
 #'   (EDAM: `data_0962` Small molecule report)
 #' - **cascade_features**: [data.frame], 3,471 rows x 101 columns
 #'   (EDAM: `data_2536` Mass spectrometry data)
-#' - **cascade_features_informed**: [data.frame], 4,132 rows x 11 columns
+#' - **cascade_features_informed**: [data.frame], 4,078 rows x 11 columns
 #'   (EDAM: `data_2536` Mass spectrometry data)
-#' - **cascade_features_not_informed**: [data.frame], 650 rows x 11 columns
+#' - **cascade_features_not_informed**: [data.frame], 667 rows x 11 columns
 #'   (EDAM: `data_2536` Mass spectrometry data)
 #' - **cascade_chromatograms_positive**: [data.frame], 122,541 rows x 3 columns
 #'   (EDAM: `data_2536` Mass spectrometry data)

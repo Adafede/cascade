@@ -42,10 +42,10 @@ res_max <- get_peaks_fn(
   smooth_type = "none"
 )
 expect_inherits(res_max, "peak_list")
-expect_identical(res_max$sample1$max$rt, 6)
+expect_identical(res_max$sample1$max$rt, 7)
 expect_identical(res_max$sample1$max$height, 15)
-expect_identical(res_max$sample1$max$start, 4)
-expect_identical(res_max$sample1$max$end, 8)
+expect_identical(res_max$sample1$max$start, 5)
+expect_identical(res_max$sample1$max$end, 9)
 
 # Regression test 3: get_peaks() on a flat chromatogram with 0 detected peaks
 # must return a 0-row data.frame instead of coercing noPeaksMat to a character

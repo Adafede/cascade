@@ -6,6 +6,13 @@
 
 ## Bug fixes
 
+- `find_peaks_1d()` fixes the 1-sample early extremum and valley bound offset
+  (`+1L`) and guards short vectors (`< 3` samples).
+- `preprocess_peaks()` applies `shift` to the feature-to-peak overlap join
+  (`[rt_min + shift, rt_max + shift]`) to match the MS1 XIC window and
+  `check_chromatograms_alignment()`. `cascade_features_informed` (`4,078` rows)
+  and `cascade_features_not_informed` (`667` rows) were regenerated with
+  `data-raw/regenerate_example_tables.R`.
 - `noise_threshold` in `check_peaks_integration()` now discards apexes at or
   below the threshold; it was previously ignored. Example outputs are unchanged.
 - `fit = "raw"` reports FWHM from interpolated half-height crossings,
