@@ -41,8 +41,8 @@ Full tarball build & check (~10-15 min):
 
 ## Invariants & Boundaries
 
-- **Bundled data contract**: `cascade_features_informed` (`4132` rows) and
-  `cascade_features_not_informed` (`650` rows) must remain reproduced by
+- **Bundled data contract**: `cascade_features_informed` (`4078` rows) and
+  `cascade_features_not_informed` (`667` rows) must remain reproduced by
   `process_compare_peaks(show_example = TRUE)`.
 - **Generated files**: never hand-edit `NAMESPACE`, `man/*.Rd` (use
   `roxygen2::roxygenise()`), or `README.md` (edit `README.qmd` and run
