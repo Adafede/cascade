@@ -1,3 +1,222 @@
+#' Evaluate TIMA spectral, peak-count, and score filters per candidate
+#'
+#' @keywords internal
+#' @noRd
+eval_tima_candidate_filter <- function(
+  s_init,
+  s_bio,
+  s_chem,
+  s_fin,
+  peaks_matched,
+  spec_peaks,
+  lib,
+  predicted_classes,
+  min_score_initial,
+  min_score_biological,
+  min_score_chemical,
+  min_score_final,
+  min_matched_peaks_absolute,
+  min_matched_peaks_percentage,
+  min_peaks,
+  libraries
+) {
+  n_c <- length(s_fin)
+  is_ms1 <- !is.na(lib) & lib == "TIMA MS1"
+  pass_abs <- if (min_matched_peaks_absolute > 0) {
+    !is.na(peaks_matched) & peaks_matched >= min_matched_peaks_absolute
+  } else {
+    rep(TRUE, n_c)
+  }
+  pass_pct <- if (min_matched_peaks_percentage > 0) {
+    !is.na(peaks_matched) &
+      !is.na(spec_peaks) &
+      spec_peaks > 0 &
+      peaks_matched >= spec_peaks * min_matched_peaks_percentage
+  } else {
+    rep(TRUE, n_c)
+  }
+  pass_min_peaks <- if (min_peaks > 0) {
+    !is.na(spec_peaks) & spec_peaks >= min_peaks
+  } else {
+    rep(TRUE, n_c)
+  }
+  pass_ms2_peaks <- is_ms1 | (pass_abs & pass_pct & pass_min_peaks)
+  pass_init <- if (min_score_initial <= 0) {
+    (!is.na(s_init) & s_init >= min_score_initial) | is_ms1
+  } else {
+    !is.na(s_init) & s_init >= min_score_initial
+  }
+  keep_spec <- if (!predicted_classes) {
+    pass_init & pass_ms2_peaks & (!is.na(lib) & lib %in% libraries)
+  } else {
+    rep(TRUE, n_c)
+  }
+  keep_scores <- !is.na(s_bio) &
+    s_bio >= min_score_biological &
+    !is.na(s_chem) &
+    s_chem >= min_score_chemical &
+    !is.na(s_fin) &
+    s_fin >= min_score_final
+  keep_spec & keep_scores
+}
+
+#' Split a pipe-delimited candidate column while preserving empty entries
+#'
+#' @keywords internal
+#' @noRd
+split_pipe_column <- function(col_vec) {
+  sp <- strsplit(as.character(col_vec), "|", fixed = TRUE)
+  empty_el <- lengths(sp) == 0L
+  if (any(empty_el)) {
+    sp[empty_el] <- list("")
+  }
+  sp
+}
+
+#' Expand split pipe-delimited candidate entries to uniform per-row counts
+#'
+#' @keywords internal
+#' @noRd
+expand_pipe_column <- function(sp, row_n) {
+  lens <- lengths(sp)
+  if (all(lens == row_n)) {
+    return(unlist(sp, use.names = FALSE))
+  }
+  unlist(
+    Map(
+      function(el, n) {
+        le <- length(el)
+        if (le == n) {
+          el
+        } else if (le == 1L) {
+          rep_len(el, n)
+        } else if (le < n) {
+          c(el, rep(NA_character_, n - le))
+        } else {
+          el[seq_len(n)]
+        }
+      },
+      sp,
+      row_n
+    ),
+    use.names = FALSE
+  )
+}
+
+#' Project pipe-delimited columns to the selected candidate position per row
+#'
+#' @keywords internal
+#' @noRd
+select_pipe_candidates <- function(dt, keep_rows, keep_pos) {
+  out <- dt[keep_rows]
+  for (col in names(out)) {
+    val <- as.character(out[[col]])
+    if (any(grepl("|", val, fixed = TRUE), na.rm = TRUE)) {
+      sp <- split_pipe_column(val)
+      picked <- vapply(
+        seq_along(sp),
+        function(i) {
+          el <- sp[[i]]
+          pos <- keep_pos[i]
+          if (length(el) == 1L) {
+            el[1L]
+          } else if (pos <= length(el)) {
+            el[pos]
+          } else {
+            NA_character_
+          }
+        },
+        character(1L)
+      )
+      data.table::set(out, j = col, value = picked)
+    }
+  }
+  out
+}
+
+#' Expand, filter, and select top pipe-delimited candidates per row
+#'
+#' @keywords internal
+#' @noRd
+filter_tima_piped_candidates <- function(
+  dt,
+  filter_cols,
+  predicted_classes,
+  min_score_initial,
+  min_score_biological,
+  min_score_chemical,
+  min_score_final,
+  min_matched_peaks_absolute,
+  min_matched_peaks_percentage,
+  min_peaks,
+  libraries
+) {
+  splits <- lapply(stats::setNames(filter_cols, filter_cols), function(col) {
+    split_pipe_column(dt[[col]])
+  })
+  row_n <- do.call(pmax.int, c(list(1L), lapply(splits, lengths)))
+  row_id <- rep.int(seq_len(nrow(dt)), row_n)
+  cand_pos <- sequence(row_n)
+
+  s_fin_vec <- as_numeric_clean(expand_pipe_column(splits$score_final, row_n))
+  rk_vec <- if ("rank_final" %in% names(splits)) {
+    as_numeric_clean(expand_pipe_column(splits$rank_final, row_n))
+  } else {
+    rep(1, length(row_id))
+  }
+
+  keep_cand <- eval_tima_candidate_filter(
+    s_init = as_numeric_clean(
+      expand_pipe_column(splits$score_initial, row_n)
+    ),
+    s_bio = as_numeric_clean(
+      expand_pipe_column(splits$score_biological, row_n)
+    ),
+    s_chem = as_numeric_clean(
+      expand_pipe_column(splits$score_chemical, row_n)
+    ),
+    s_fin = s_fin_vec,
+    peaks_matched = as_numeric_clean(
+      expand_pipe_column(
+        splits$candidate_count_similarity_peaks_matched,
+        row_n
+      )
+    ),
+    spec_peaks = as_numeric_clean(dt$feature_spectrum_peaks)[row_id],
+    lib = expand_pipe_column(splits$candidate_library, row_n),
+    predicted_classes = predicted_classes,
+    min_score_initial = min_score_initial,
+    min_score_biological = min_score_biological,
+    min_score_chemical = min_score_chemical,
+    min_score_final = min_score_final,
+    min_matched_peaks_absolute = min_matched_peaks_absolute,
+    min_matched_peaks_percentage = min_matched_peaks_percentage,
+    min_peaks = min_peaks,
+    libraries = libraries
+  )
+
+  pass_idx <- which(keep_cand)
+  if (length(pass_idx) == 0L) {
+    return(dt[0L])
+  }
+
+  ord <- order(
+    row_id[pass_idx],
+    rk_vec[pass_idx],
+    -s_fin_vec[pass_idx],
+    cand_pos[pass_idx],
+    na.last = TRUE
+  )
+  best_idx <- pass_idx[ord]
+  best_idx <- best_idx[!duplicated(row_id[best_idx])]
+
+  select_pipe_candidates(
+    dt = dt,
+    keep_rows = row_id[best_idx],
+    keep_pos = cand_pos[best_idx]
+  )
+}
+
 #' Expand pipe-delimited candidates, apply spectral/score filters, and select
 #' top candidate per row
 #'
@@ -19,55 +238,6 @@ filter_tima_candidates <- function(
     return(dt)
   }
 
-  eval_filter <- function(
-    s_init,
-    s_bio,
-    s_chem,
-    s_fin,
-    peaks_matched,
-    spec_peaks,
-    lib
-  ) {
-    n_c <- length(s_fin)
-    is_ms1 <- !is.na(lib) & lib == "TIMA MS1"
-    pass_abs <- if (min_matched_peaks_absolute > 0) {
-      !is.na(peaks_matched) & peaks_matched >= min_matched_peaks_absolute
-    } else {
-      rep(TRUE, n_c)
-    }
-    pass_pct <- if (min_matched_peaks_percentage > 0) {
-      !is.na(peaks_matched) &
-        !is.na(spec_peaks) &
-        spec_peaks > 0 &
-        peaks_matched >= spec_peaks * min_matched_peaks_percentage
-    } else {
-      rep(TRUE, n_c)
-    }
-    pass_min_peaks <- if (min_peaks > 0) {
-      !is.na(spec_peaks) & spec_peaks >= min_peaks
-    } else {
-      rep(TRUE, n_c)
-    }
-    pass_ms2_peaks <- is_ms1 | (pass_abs & pass_pct & pass_min_peaks)
-    pass_init <- if (min_score_initial <= 0) {
-      (!is.na(s_init) & s_init >= min_score_initial) | is_ms1
-    } else {
-      !is.na(s_init) & s_init >= min_score_initial
-    }
-    keep_spec <- if (!predicted_classes) {
-      pass_init & pass_ms2_peaks & (!is.na(lib) & lib %in% libraries)
-    } else {
-      rep(TRUE, n_c)
-    }
-    keep_scores <- !is.na(s_bio) &
-      s_bio >= min_score_biological &
-      !is.na(s_chem) &
-      s_chem >= min_score_chemical &
-      !is.na(s_fin) &
-      s_fin >= min_score_final
-    keep_spec & keep_scores
-  }
-
   filter_cols <- intersect(
     c(
       "score_initial",
@@ -87,7 +257,7 @@ filter_tima_candidates <- function(
   ))
 
   if (!has_pipes) {
-    keep_idx <- eval_filter(
+    keep_idx <- eval_tima_candidate_filter(
       s_init = as_numeric_clean(dt$score_initial),
       s_bio = as_numeric_clean(dt$score_biological),
       s_chem = as_numeric_clean(dt$score_chemical),
@@ -96,112 +266,33 @@ filter_tima_candidates <- function(
         dt$candidate_count_similarity_peaks_matched
       ),
       spec_peaks = as_numeric_clean(dt$feature_spectrum_peaks),
-      lib = as.character(dt$candidate_library)
+      lib = as.character(dt$candidate_library),
+      predicted_classes = predicted_classes,
+      min_score_initial = min_score_initial,
+      min_score_biological = min_score_biological,
+      min_score_chemical = min_score_chemical,
+      min_score_final = min_score_final,
+      min_matched_peaks_absolute = min_matched_peaks_absolute,
+      min_matched_peaks_percentage = min_matched_peaks_percentage,
+      min_peaks = min_peaks,
+      libraries = libraries
     )
     return(dt[keep_idx])
   }
 
-  split_col <- function(col_vec) {
-    sp <- strsplit(as.character(col_vec), "|", fixed = TRUE)
-    empty_el <- lengths(sp) == 0L
-    if (any(empty_el)) {
-      sp[empty_el] <- list("")
-    }
-    sp
-  }
-  splits <- lapply(stats::setNames(filter_cols, filter_cols), function(col) {
-    split_col(dt[[col]])
-  })
-  row_n <- do.call(pmax.int, c(list(1L), lapply(splits, lengths)))
-  row_id <- rep.int(seq_len(nrow(dt)), row_n)
-  cand_pos <- sequence(row_n)
-
-  expand_col <- function(sp) {
-    lens <- lengths(sp)
-    if (all(lens == row_n)) {
-      return(unlist(sp, use.names = FALSE))
-    }
-    unlist(
-      Map(
-        function(el, n) {
-          le <- length(el)
-          if (le == n) {
-            el
-          } else if (le == 1L) {
-            rep_len(el, n)
-          } else if (le < n) {
-            c(el, rep(NA_character_, n - le))
-          } else {
-            el[seq_len(n)]
-          }
-        },
-        sp,
-        row_n
-      ),
-      use.names = FALSE
-    )
-  }
-
-  s_fin_vec <- as_numeric_clean(expand_col(splits$score_final))
-  rk_vec <- if ("rank_final" %in% names(splits)) {
-    as_numeric_clean(expand_col(splits$rank_final))
-  } else {
-    rep(1, length(row_id))
-  }
-
-  keep_cand <- eval_filter(
-    s_init = as_numeric_clean(expand_col(splits$score_initial)),
-    s_bio = as_numeric_clean(expand_col(splits$score_biological)),
-    s_chem = as_numeric_clean(expand_col(splits$score_chemical)),
-    s_fin = s_fin_vec,
-    peaks_matched = as_numeric_clean(
-      expand_col(splits$candidate_count_similarity_peaks_matched)
-    ),
-    spec_peaks = as_numeric_clean(dt$feature_spectrum_peaks)[row_id],
-    lib = expand_col(splits$candidate_library)
+  filter_tima_piped_candidates(
+    dt = dt,
+    filter_cols = filter_cols,
+    predicted_classes = predicted_classes,
+    min_score_initial = min_score_initial,
+    min_score_biological = min_score_biological,
+    min_score_chemical = min_score_chemical,
+    min_score_final = min_score_final,
+    min_matched_peaks_absolute = min_matched_peaks_absolute,
+    min_matched_peaks_percentage = min_matched_peaks_percentage,
+    min_peaks = min_peaks,
+    libraries = libraries
   )
-
-  pass_idx <- which(keep_cand)
-  if (length(pass_idx) == 0L) {
-    return(dt[0L])
-  }
-
-  ord <- order(
-    row_id[pass_idx],
-    rk_vec[pass_idx],
-    -s_fin_vec[pass_idx],
-    cand_pos[pass_idx],
-    na.last = TRUE
-  )
-  best_idx <- pass_idx[ord]
-  best_idx <- best_idx[!duplicated(row_id[best_idx])]
-
-  keep_rows <- row_id[best_idx]
-  keep_pos <- cand_pos[best_idx]
-  out <- dt[keep_rows]
-  for (col in names(out)) {
-    val <- as.character(out[[col]])
-    if (any(grepl("|", val, fixed = TRUE), na.rm = TRUE)) {
-      sp <- split_col(val)
-      picked <- vapply(
-        seq_along(sp),
-        function(i) {
-          el <- sp[[i]]
-          pos <- keep_pos[i]
-          if (length(el) == 1L) {
-            el[1L]
-          } else if (pos <= length(el)) {
-            el[pos]
-          } else {
-            NA_character_
-          }
-        },
-        character(1L)
-      )
-      data.table::set(out, j = col, value = picked)
-    }
-  }
-  out
 }
 
 #' Prepare TIMA structural and predicted annotation tables

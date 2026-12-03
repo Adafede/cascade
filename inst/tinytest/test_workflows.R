@@ -347,6 +347,46 @@ local({
     show_example = FALSE
   )$test
   expect_identical(nrow(d5_empty), 0L)
+
+  # 0-row input data.frame returns 0-row data.table cleanly
+  d5_zero <- prepare_tima_annotations(
+    annotations = list(test = d5_rows[0L]),
+    show_example = FALSE
+  )$test
+  expect_identical(nrow(d5_zero), 0L)
+
+  # Partially named annotations list assigns positional index to blank names
+  partial_res <- prepare_tima_annotations(
+    annotations = list(named = d5_rows, d5_rows),
+    show_example = FALSE
+  )
+  expect_identical(names(partial_res), c("named", "2"))
+
+  # Piped table without rank_final, ragged/empty/scalar piped columns, and zero
+  # minimum peak count threshold
+  d5_no_rk <- data.table::copy(d5_pipe_df)
+  d5_no_rk[, rank_final := NULL]
+  d5_no_rk[1L, candidate_structure_molecular_formula := "C2H4"]
+  d5_no_rk[2L, score_chemical := ""]
+  d5_no_rk[3L, candidate_structure_smiles_no_stereo := "C=C|C=O|CCO"]
+  d5_no_rk_res <- prepare_tima_annotations(
+    annotations = list(test = d5_no_rk),
+    min_peaks = 0L,
+    show_example = FALSE
+  )$test
+  expect_identical(sort(as.integer(d5_no_rk_res$feature_id)), c(1L, 3L, 4L))
+  expect_identical(
+    d5_no_rk_res[feature_id == "1"]$molecular_formula,
+    "C2H4"
+  )
+
+  # Piped table where all candidates fail score threshold returns 0 rows
+  d5_pipe_empty <- prepare_tima_annotations(
+    annotations = list(test = d5_pipe_df),
+    min_score_final = 999,
+    show_example = FALSE
+  )$test
+  expect_identical(nrow(d5_pipe_empty), 0L)
 })
 
 local({

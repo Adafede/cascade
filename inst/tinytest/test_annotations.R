@@ -556,3 +556,138 @@ expect_error(
   predict_response(acn = c(20, 50), peak_area = c(1, 2, 3)),
   pattern = "compatible lengths"
 )
+
+# TIMA candidate filtering helpers
+eval_tima_candidate_filter <- utils::getFromNamespace(
+  "eval_tima_candidate_filter",
+  "cascade"
+)
+split_pipe_column <- utils::getFromNamespace("split_pipe_column", "cascade")
+expand_pipe_column <- utils::getFromNamespace("expand_pipe_column", "cascade")
+select_pipe_candidates <- utils::getFromNamespace(
+  "select_pipe_candidates",
+  "cascade"
+)
+filter_tima_candidates <- utils::getFromNamespace(
+  "filter_tima_candidates",
+  "cascade"
+)
+
+expect_identical(
+  split_pipe_column(c("a|b", "c", "", NA_character_)),
+  list(c("a", "b"), "c", "", NA_character_)
+)
+
+# Uniform fast path vs mixed-length expansion (equal, broadcast, pad, truncate)
+expect_identical(
+  expand_pipe_column(list(c("a", "b"), c("c", "d")), c(2L, 2L)),
+  c("a", "b", "c", "d")
+)
+expect_identical(
+  expand_pipe_column(
+    list(c("a", "b"), "scalar", "only1", c("x", "y", "z")),
+    c(2L, 3L, 2L, 2L)
+  ),
+  c("a", "b", "scalar", "scalar", "scalar", "only1", "only1", "x", "y")
+)
+expect_identical(
+  expand_pipe_column(list(c("a", "b"), c("c", "d")), c(3L, 2L)),
+  c("a", "b", NA_character_, "c", "d")
+)
+
+# eval_tima_candidate_filter: min_peaks <= 0, min_score_initial > 0 vs <= 0,
+# predicted_classes = TRUE vs FALSE
+expect_identical(
+  eval_tima_candidate_filter(
+    s_init = c(NA_real_, 0.2, 0.8),
+    s_bio = c(0.5, 0.5, 0.5),
+    s_chem = c(0.5, 0.5, 0.5),
+    s_fin = c(0.5, 0.5, 0.5),
+    peaks_matched = c(NA_real_, 1, 2),
+    spec_peaks = c(NA_real_, 1, 2),
+    lib = c("TIMA MS1", "gnps", "gnps"),
+    predicted_classes = FALSE,
+    min_score_initial = 0,
+    min_score_biological = 0,
+    min_score_chemical = 0,
+    min_score_final = 0,
+    min_matched_peaks_absolute = 0L,
+    min_matched_peaks_percentage = 0,
+    min_peaks = 0L,
+    libraries = c("gnps", "TIMA MS1")
+  ),
+  c(TRUE, TRUE, TRUE)
+)
+expect_identical(
+  eval_tima_candidate_filter(
+    s_init = c(NA_real_, 0.2, 0.8),
+    s_bio = c(0.5, 0.5, 0.5),
+    s_chem = c(0.5, 0.5, 0.5),
+    s_fin = c(0.5, 0.5, 0.5),
+    peaks_matched = c(NA_real_, 1, 2),
+    spec_peaks = c(NA_real_, 1, 2),
+    lib = c("TIMA MS1", "gnps", "gnps"),
+    predicted_classes = FALSE,
+    min_score_initial = 0.5,
+    min_score_biological = 0,
+    min_score_chemical = 0,
+    min_score_final = 0,
+    min_matched_peaks_absolute = 0L,
+    min_matched_peaks_percentage = 0,
+    min_peaks = 0L,
+    libraries = c("gnps", "TIMA MS1")
+  ),
+  c(FALSE, FALSE, TRUE)
+)
+expect_identical(
+  eval_tima_candidate_filter(
+    s_init = c(0.0, 0.0),
+    s_bio = c(0.9, 0.2),
+    s_chem = c(0.9, 0.9),
+    s_fin = c(0.9, 0.9),
+    peaks_matched = c(0, 0),
+    spec_peaks = c(0, 0),
+    lib = c("unknown", "gnps"),
+    predicted_classes = TRUE,
+    min_score_initial = 0.5,
+    min_score_biological = 0.5,
+    min_score_chemical = 0.5,
+    min_score_final = 0.5,
+    min_matched_peaks_absolute = 5L,
+    min_matched_peaks_percentage = 0.5,
+    min_peaks = 3L,
+    libraries = "gnps"
+  ),
+  c(TRUE, FALSE)
+)
+
+# select_pipe_candidates: scalar entry, valid pos, and out-of-range pos -> NA
+sel_dt <- data.table::data.table(
+  id = c(1L, 2L),
+  smiles = c("C=C|C=O|CCO", "CCC"),
+  formula = c("C2H4|CH2O", "C3H8")
+)
+sel_out <- select_pipe_candidates(
+  sel_dt,
+  keep_rows = c(1L, 2L),
+  keep_pos = c(3L, 1L)
+)
+expect_identical(sel_out$smiles, c("CCO", "CCC"))
+expect_identical(sel_out$formula, c(NA_character_, "C3H8"))
+
+# filter_tima_candidates: 0-row early return
+expect_identical(
+  nrow(filter_tima_candidates(
+    sel_dt[0L],
+    predicted_classes = FALSE,
+    min_score_initial = 0,
+    min_score_biological = 0,
+    min_score_chemical = 0,
+    min_score_final = 0,
+    min_matched_peaks_absolute = 0L,
+    min_matched_peaks_percentage = 0,
+    min_peaks = 0L,
+    libraries = "gnps"
+  )),
+  0L
+)
