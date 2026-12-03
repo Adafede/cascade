@@ -45,7 +45,8 @@ untargeted **A**nnotation with **S**emi-quantitative **C**harged **A**erosol
   data with an additional detector
   ([PDA](https://en.wikipedia.org/wiki/UV_detectors),
   [ELSD](https://en.wikipedia.org/wiki/Evaporative_light_scattering_detector),
-  [CAD](https://en.wikipedia.org/wiki/Charged_aerosol_detector))
+  [CAD](https://en.wikipedia.org/wiki/Charged_aerosol_detector); mapped via
+  chromatogram IDs in `headers`)
 - A file ([.csv](https://en.wikipedia.org/wiki/Comma-separated_values))
   containing features, as obtained by [mzmine](https://mzio.io)
 - A file ([.tsv](https://en.wikipedia.org/wiki/Tab-separated_values)) containing

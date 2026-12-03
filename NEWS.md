@@ -31,13 +31,35 @@
 - `taxon_name_to_qid()` escapes backslashes in SPARQL string literals.
 - `query_wikidata()` preserves sub-second timeouts in milliseconds and rejects
   empty or JSON error payloads cleanly with rate-limit diagnostics.
-- `make_other()` ranks the top 4 distinct chemical superclasses by summed area
-  without row duplication.
-- `prepare_hierarchy()` preserves tied superclasses, rolls overflow pathways
-  above 10 into `"Other"`, and rescales 4-level hierarchies so root values sum
-  to `1`.
-- `predict_response()` warns and returns `NA_real_` near the ~70.9% acetonitrile
-  calibration pole instead of `NaN` or `Inf`.
+- `prepare_hierarchy()` now uses a deterministic 4-stage tree builder that
+  attributes each CAD peak area once per peak and splits it equally across
+  correlated features, folds overflow pathways (> 10) and superclasses (> 4)
+  into `"Other"` with alphabetical tie-breaking, and preserves exact
+  `branchvalues = "total"` parent-child sums (`1` when `rescale = TRUE`).
+- `predict_response()` adds `acn_bounds = c(0, 100)` and
+  `allow_extrapolation = FALSE` domain guards, evaluates in log space to avoid
+  silent `NaN` or `Inf`, and warns near the ~70.9% acetonitrile calibration
+  pole.
+- `prepare_tima_annotations()` applies spectral and score filters before rank-1
+  candidate selection, combines `min_matched_peaks_absolute` and
+  `min_matched_peaks_percentage` with `AND` when both exceed `0`, and passes
+  `"TIMA MS1"` library rows through MS2 peak-count filters explicitly.
+- Wikidata SPARQL queries exclude deprecated-rank `P703` statements, treat DOIs
+  and publication dates as `OPTIONAL` for unbounded date ranges (`start = "0"`,
+  `end = "9999"`), and order homonym taxon QIDs deterministically in
+  `taxon_name_to_qid()` and `generate_ids()`.
+- `generate_tables()` accepts `annotations_negative = NULL`, keys annotation
+  joins on `(feature_id, mode)` to prevent positive/negative ID collisions,
+  exposes `rt_tolerance = 0.05` for non-maximum suppression, and aggregates
+  distinct peak areas without averaging across unrelated peaks.
+- `load_chromatograms()` converts `.mzML` chromatogram retention times from
+  seconds (`UO:0000010`) to minutes automatically, `load_ms_data()` supports
+  `polarity = c("pos", "neg")` scan filtering, and `get_zenodo_file()` caches
+  downloads in `tools::R_user_dir("cascade", "cache")` keyed by
+  `<record_id>_<pattern>`.
+- `extract_ms_progress()` vectorizes MS1 XIC integration via prefix sums, and
+  `cascade_palettes` now contains only the three active palettes (`microshades`,
+  `microshades_grey`, `microshades_colors`).
 - `generate_ids()` filters single-word family names ending in `"ae"` while
   retaining species binomials whose epithet ends in `"ae"`.
 - Signal sharpening (`improve_signal()`, `signal_sharpening()`) validates

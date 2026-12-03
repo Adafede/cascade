@@ -112,14 +112,14 @@
       "sameAs": "https://CRAN.R-project.org/package=withr"
     }
   ],
-  "softwareRequirements": {
-    "1": {
+  "softwareRequirements": [
+    {
       "@type": "SoftwareApplication",
       "identifier": "R",
       "name": "R",
       "version": ">= 4.5.0"
     },
-    "2": {
+    {
       "@type": "SoftwareApplication",
       "identifier": "baseline",
       "name": "baseline",
@@ -132,7 +132,7 @@
       },
       "sameAs": "https://CRAN.R-project.org/package=baseline"
     },
-    "3": {
+    {
       "@type": "SoftwareApplication",
       "identifier": "curl",
       "name": "curl",
@@ -145,7 +145,7 @@
       },
       "sameAs": "https://CRAN.R-project.org/package=curl"
     },
-    "4": {
+    {
       "@type": "SoftwareApplication",
       "identifier": "data.table",
       "name": "data.table",
@@ -158,7 +158,7 @@
       },
       "sameAs": "https://CRAN.R-project.org/package=data.table"
     },
-    "5": {
+    {
       "@type": "SoftwareApplication",
       "identifier": "ggplot2",
       "name": "ggplot2",
@@ -171,7 +171,7 @@
       },
       "sameAs": "https://CRAN.R-project.org/package=ggplot2"
     },
-    "6": {
+    {
       "@type": "SoftwareApplication",
       "identifier": "gt",
       "name": "gt",
@@ -184,7 +184,7 @@
       },
       "sameAs": "https://CRAN.R-project.org/package=gt"
     },
-    "7": {
+    {
       "@type": "SoftwareApplication",
       "identifier": "mzR",
       "name": "mzR",
@@ -197,7 +197,7 @@
       },
       "sameAs": "https://bioconductor.org/packages/release/bioc/html/mzR.html"
     },
-    "8": {
+    {
       "@type": "SoftwareApplication",
       "identifier": "plotly",
       "name": "plotly",
@@ -210,18 +210,17 @@
       },
       "sameAs": "https://CRAN.R-project.org/package=plotly"
     },
-    "9": {
+    {
       "@type": "SoftwareApplication",
       "identifier": "stats",
       "name": "stats"
     },
-    "10": {
+    {
       "@type": "SoftwareApplication",
       "identifier": "utils",
       "name": "utils"
-    },
-    "SystemRequirements": null
-  },
+    }
+  ],
   "keywords": ["metaboliteAnnotation", "chargedAerosolDetector", "semiQuantitative", "naturalProducts", "computationalMetabolomics", "specializedMetabolome", "EDAM:topic_3172", "EDAM:topic_0154", "EDAM:topic_3370", "EDAM:topic_2258", "EDAM:topic_0780", "EDAM:operation_3803", "EDAM:operation_3214", "EDAM:operation_3215", "EDAM:operation_3628", "EDAM:operation_3799", "EDAM:operation_3203", "EDAM:operation_2942", "EDAM:format_3244", "EDAM:format_3475", "EDAM:format_2331", "EDAM:format_3790", "chemical-composition", "lc-msms", "metabolite-annotation", "metabolomics", "natural-extracts", "natural-products", "charged-aerosol-detector", "r"],
   "fileSize": "55832.407KB",
   "citation": [

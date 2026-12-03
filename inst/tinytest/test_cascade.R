@@ -94,7 +94,7 @@ local({
   lj_fn <- utils::getFromNamespace("dt_left_join", "cascade")
   ij_fn <- utils::getFromNamespace("dt_inner_join", "cascade")
   fj_fn <- utils::getFromNamespace("dt_full_join", "cascade")
-  expect_equal(length(pal_list), 15L)
+  expect_equal(length(pal_list), 3L)
   resp_val <- pred_fn(acn = c(20, 50, 80), peak_area = c(0, 100, 1000))
   expect_equal(length(resp_val), 3L)
   expect_equal(resp_val[1L], 0)
