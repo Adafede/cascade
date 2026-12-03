@@ -2,7 +2,7 @@
 # CITATION.cff file created with {cffr} R package
 # See also: https://docs.ropensci.org/cffr/
 # ------------------------------------------------
- 
+
 cff-version: 1.2.0
 message: 'To cite package "cascade" in publications use:'
 type: software
@@ -33,7 +33,6 @@ preferred-citation:
     orcid: https://orcid.org/0000-0003-0443-9902
   year: '2026'
   notes: R package, version 0.0.0.9003
-repository: https://bioconductor.org/
 repository-code: https://github.com/adafede/cascade
 url: https://adafede.github.io/cascade/
 contact:
@@ -442,4 +441,3 @@ references:
   year: '2026'
   doi: 10.32614/CRAN.package.withr
   version: '>= 2.5.0'
-
