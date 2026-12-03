@@ -1,93 +1,183 @@
-#' Generate interactive HTML and TSV summary tables of annotated peaks
+#' Load and join positive/negative informed features with TIMA annotations
 #'
-#' Integrates peak-informed features across positive and/or negative modes with
-#' TIMA structural annotations and LOTUS taxonomic/literature metadata, applies
-#' confidence-ordered 1D non-maximum suppression across retention-time windows,
-#' and produces both an interactive HTML table (with 2D chemical structure
-#' depictions via CDK Depict) and a tab-separated summary table.
-#'
-#' @export
-#'
-#' @param annotations Path to TIMA annotations `.tsv` file (optional when
-#'   `show_example = TRUE`).
-#' @param file_negative Path to negative-mode informed features `.tsv` file
-#'   (optional).
-#' @param file_positive Path to positive-mode informed features `.tsv` file
-#'   (optional when `show_example = TRUE`).
-#' @param min_confidence Minimum final annotation confidence score. Default is
-#'   `0.4`.
-#' @param show_example Logical; use bundled example data. Default is `FALSE`.
-#' @param export_csv Logical; export `.tsv` summary table. Default is `TRUE`.
-#' @param export_html Logical; export `.html` interactive `gt` table. Default
-#'   is `TRUE`.
-#' @param export_dir Directory where output files are written. Default is
-#'   `"data/processed"`.
-#' @param export_name Base filename (without extension) for exported tables.
-#'   Default is `"cascade_table"`.
-#'
-#' @return A named list with two elements:
-#'   - `pretty_table`: A `gt_tbl` interactive table object.
-#'   - `csv_table`: A `data.table` containing the formatted summary rows.
-#'
-#' @concept EDAM:operation_3803 Natural product identification
-#' @concept EDAM:data_0962 Small molecule report
-#' @concept EDAM:data_1712 Chemical structure image
-#' @concept EDAM:format_2331 HTML
-#' @concept EDAM:format_3475 TSV
-#' @concept EDAM:topic_3172 Metabolomics
-#' @concept EDAM:topic_0154 Small molecules
-#'
-#' @examples
-#' \donttest{
-#' old_wd <- setwd(tempdir())
-#' generate_tables(show_example = TRUE, export_csv = FALSE, export_html = FALSE)
-#' setwd(old_wd)
-#' }
-generate_tables <- function(
-  annotations = NULL,
-  file_negative = NULL,
-  file_positive = NULL,
-  min_confidence = 0.4,
-  show_example = FALSE,
-  export_csv = TRUE,
-  export_html = TRUE,
-  export_dir = "data/processed",
-  export_name = "cascade_table"
+#' @keywords internal
+#' @noRd
+prepare_table_inputs <- function(
+  annotations,
+  annotations_negative,
+  file_positive,
+  file_negative,
+  min_confidence,
+  show_example
 ) {
-  if (!show_example && is.null(file_positive) && is.null(file_negative)) {
-    stop(
-      "At least one of 'file_positive' or 'file_negative' must be provided.",
-      call. = FALSE
-    )
-  }
-
   message("loading informed features")
-  tables_peaks_pos <- NULL
-  tables_peaks_neg <- NULL
+  peak_parts <- list()
+  has_pos <- !is.null(file_positive) || show_example
+  has_neg <- !is.null(file_negative)
 
-  if (!is.null(file_positive) || show_example) {
+  if (has_pos) {
     message("... positive mode")
-    tables_peaks_pos <- if (show_example) {
-      load_features_informed(show_example = TRUE)
+    pos_dt <- if (show_example) {
+      data.table::copy(load_features_informed(show_example = TRUE))
     } else {
-      load_features_informed(file_positive)
+      data.table::copy(load_features_informed(file_positive))
     }
+    pos_dt[, mode := "pos"]
+    peak_parts <- c(peak_parts, list(pos_dt))
   }
-  if (!is.null(file_negative)) {
+  if (has_neg) {
     message("... negative mode")
-    neg_dt <- load_features_informed(file_negative, show_example = show_example)
-    tables_peaks_neg <- unique(neg_dt)
+    neg_dt <- unique(load_features_informed(
+      file_negative,
+      show_example = show_example
+    ))
+    neg_dt[, mode := "neg"]
+    peak_parts <- c(peak_parts, list(neg_dt))
   }
+
+  table_peaks <- if (length(peak_parts) > 1L) {
+    data.table::rbindlist(peak_parts, use.names = TRUE, fill = TRUE)
+  } else {
+    peak_parts[[1L]]
+  }
+  table_peaks[, `:=`(
+    feature_id = as_numeric_clean(feature_id),
+    peak_rt_apex = as_numeric_clean(peak_rt_apex),
+    peak_area = as_numeric_clean(peak_area)
+  )]
 
   message("loading annotations")
-  ann_mode <- if (is.null(file_positive) && !show_example) "neg" else "pos"
-  annotation_table <- keep_best_candidates(
-    load_annotations(annotations, show_example = show_example, mode = ann_mode)
-  )
-  annotation_table[, feature_id := as.numeric(feature_id)]
+  ann_parts <- list()
+  if (has_pos) {
+    ann_parts <- c(
+      ann_parts,
+      list(load_annotations(
+        annotations,
+        show_example = show_example,
+        mode = "pos"
+      ))
+    )
+  }
+  if (has_neg) {
+    neg_ann_file <- annotations_negative %||% annotations
+    ann_parts <- c(
+      ann_parts,
+      list(load_annotations(
+        neg_ann_file,
+        show_example = show_example && is.null(annotations_negative),
+        mode = "neg"
+      ))
+    )
+  }
+  ann_raw <- if (length(ann_parts) > 1L) {
+    data.table::rbindlist(ann_parts, use.names = TRUE, fill = TRUE)
+  } else {
+    ann_parts[[1L]]
+  }
+
+  annotation_table <- keep_best_candidates(ann_raw)
+  annotation_table[, feature_id := as_numeric_clean(feature_id)]
   annotation_table <- make_confident(annotation_table, score = min_confidence)
 
-  lotus_path <- "data/source/libraries/lotus.csv.gz"
+  dt_inner_join(table_peaks, annotation_table, by = c("feature_id", "mode"))
+}
+
+#' Apply confidence-ordered 1D non-maximum suppression across retention time
+#'
+#' @keywords internal
+#' @noRd
+consolidate_peaks_nms <- function(table_joined, rt_tolerance = 0.05) {
+  validate_scalar_numeric(rt_tolerance, "rt_tolerance", min = 0)
+  dt <- table_joined[
+    !is.na(peak_rt_apex),
+    list(
+      peak_rt_min = peak_rt_min,
+      peak_rt_apex = peak_rt_apex,
+      peak_rt_max = peak_rt_max,
+      peak_area = peak_area,
+      feature_id = feature_id,
+      feature_rt = feature_rt,
+      feature_mz = feature_mz,
+      comparison_score = if ("comparison_score" %in% names(table_joined)) {
+        comparison_score
+      } else {
+        NA_real_
+      },
+      smiles_no_stereo = smiles_2D,
+      best_candidate_1 = best_candidate_1,
+      best_candidate_2 = best_candidate_2,
+      best_candidate_3 = best_candidate_3,
+      score_final = score_final,
+      best_candidate_organism = best_candidate_organism,
+      inchikey_connectivity_layer = inchikey_2D
+    )
+  ]
+
+  if (nrow(dt) > 0L) {
+    sf_num <- as_numeric_clean(dt$score_final)
+    cs_num <- as_numeric_clean(dt$comparison_score)
+    ord_score <- order(
+      -sf_num,
+      -cs_num,
+      -dt$peak_area,
+      dt$peak_rt_apex,
+      dt$feature_id,
+      na.last = TRUE
+    )
+    dt <- dt[ord_score]
+    dt <- unique(dt, by = c("peak_rt_apex", "smiles_no_stereo"))
+
+    keep_rows <- logical(nrow(dt))
+    kept_rts <- numeric(nrow(dt))
+    n_kept <- 0L
+    for (i in seq_len(nrow(dt))) {
+      rt_i <- dt$peak_rt_apex[i]
+      if (
+        n_kept == 0L ||
+          all(abs(rt_i - kept_rts[seq_len(n_kept)]) > rt_tolerance)
+      ) {
+        keep_rows[i] <- TRUE
+        n_kept <- n_kept + 1L
+        kept_rts[n_kept] <- rt_i
+      }
+    }
+    dt <- dt[keep_rows]
+    data.table::setorder(dt, peak_rt_apex, na.last = TRUE)
+  }
+  dt[, peak_id := seq_len(.N)]
+
+  total_area <- sum(dt$peak_area, na.rm = TRUE)
+  pct_area <- if (is.finite(total_area) && total_area > 0) {
+    round(100 * dt$peak_area / total_area, digits = 2)
+  } else {
+    rep(0, nrow(dt))
+  }
+
+  dt[, list(
+    peak_id = peak_id,
+    peak_rt = round(peak_rt_apex, digits = 2),
+    peak_area = pct_area,
+    feature_id = feature_id,
+    feature_rt = round(as_numeric_clean(feature_rt), digits = 2),
+    feature_mz = round(as_numeric_clean(feature_mz), digits = 4),
+    smiles_no_stereo = smiles_no_stereo,
+    best_candidate_1 = best_candidate_1,
+    best_candidate_2 = best_candidate_2,
+    best_candidate_3 = best_candidate_3,
+    score_final = round(as_numeric_clean(score_final), digits = 2),
+    best_candidate_organism = best_candidate_organism,
+    inchikey_connectivity_layer = inchikey_connectivity_layer
+  )]
+}
+
+#' Enrich consolidated peak table with LOTUS taxonomy and DOI references
+#'
+#' @keywords internal
+#' @noRd
+enrich_tables_with_lotus <- function(
+  table_medium,
+  lotus_path = "data/source/libraries/lotus.csv.gz"
+) {
   message("Getting last LOTUS version")
   get_zenodo_file(
     doi = "10.5281/zenodo.5794106",
@@ -115,99 +205,6 @@ generate_tables <- function(
     select = lotus_cols,
     colClasses = "character"
   ))
-
-  peak_parts <- Filter(
-    Negate(is.null),
-    list(tables_peaks_pos, tables_peaks_neg)
-  )
-  table_peaks <- if (length(peak_parts) > 1L) {
-    data.table::rbindlist(peak_parts, use.names = TRUE, fill = TRUE)
-  } else {
-    data.table::copy(peak_parts[[1L]])
-  }
-
-  data.table::setkey(table_peaks, peak_rt_min, peak_rt_max)
-
-  table_joined <- dt_inner_join(table_peaks, annotation_table)
-  table_processed <- table_joined[, list(
-    peak_rt_min = peak_rt_min,
-    peak_rt_max = peak_rt_max,
-    feature_id = feature_id,
-    feature_rt = feature_rt,
-    feature_mz = feature_mz,
-    smiles_no_stereo = smiles_2D,
-    best_candidate_1 = best_candidate_1,
-    best_candidate_2 = best_candidate_2,
-    best_candidate_3 = best_candidate_3,
-    score_final = score_final,
-    best_candidate_organism = best_candidate_organism,
-    inchikey_connectivity_layer = inchikey_2D
-  )]
-
-  data.table::setkey(table_processed, peak_rt_min, peak_rt_max)
-
-  message("joining within given rt tolerance")
-  overlapped <- data.table::foverlaps(table_peaks, table_processed)
-  data.table::setorder(overlapped, -score_final, na.last = TRUE)
-  overlapped <- unique(overlapped, by = c("peak_rt_apex", "smiles_no_stereo"))
-  overlapped[,
-    `:=`(
-      newrt = mean(peak_rt_apex),
-      newarea = mean(peak_area)
-    ),
-    by = "peak_rt_min"
-  ]
-  overlapped <- unique(overlapped, by = c("newrt", "newarea"))
-  if (nrow(overlapped) > 0L) {
-    sf_num <- as_numeric_clean(overlapped$score_final)
-    ord_score <- order(
-      -sf_num,
-      -overlapped$newarea,
-      overlapped$newrt,
-      na.last = TRUE
-    )
-    overlapped <- overlapped[ord_score]
-    keep_rows <- logical(nrow(overlapped))
-    kept_rts <- numeric(nrow(overlapped))
-    n_kept <- 0L
-    for (i in seq_len(nrow(overlapped))) {
-      rt_i <- overlapped$newrt[i]
-      if (is.na(rt_i)) {
-        next
-      }
-      if (n_kept == 0L || all(abs(rt_i - kept_rts[seq_len(n_kept)]) > 0.05)) {
-        keep_rows[i] <- TRUE
-        n_kept <- n_kept + 1L
-        kept_rts[n_kept] <- rt_i
-      }
-    }
-    overlapped <- overlapped[keep_rows]
-    data.table::setorder(overlapped, newrt, na.last = TRUE)
-  }
-  overlapped[, peak_id := seq_len(.N)]
-
-  total_area <- sum(overlapped$newarea, na.rm = TRUE)
-  pct_area <- if (is.finite(total_area) && total_area > 0) {
-    round(100 * overlapped$newarea / total_area, digits = 2)
-  } else {
-    rep(0, nrow(overlapped))
-  }
-
-  table_medium <- overlapped[, list(
-    peak_id = peak_id,
-    peak_rt = round(newrt, digits = 2),
-    peak_area = pct_area,
-    feature_id = feature_id,
-    feature_rt = round(feature_rt, digits = 2),
-    feature_mz = round(feature_mz, digits = 4),
-    smiles_no_stereo = smiles_no_stereo,
-    best_candidate_1 = best_candidate_1,
-    best_candidate_2 = best_candidate_2,
-    best_candidate_3 = best_candidate_3,
-    score_final = round(as.numeric(score_final), digits = 2),
-    best_candidate_organism = best_candidate_organism,
-    inchikey_connectivity_layer = inchikey_connectivity_layer
-  )]
 
   lotus[, inchikey_connectivity_layer := sub("-.*", "", structure_inchikey)]
   target_iks <- unique(table_medium$inchikey_connectivity_layer)
@@ -256,7 +253,7 @@ generate_tables <- function(
     )
   ]
 
-  table_final <- unique(tf_join[, list(
+  unique(tf_join[, list(
     `Peak ID` = peak_id,
     `Peak RT [min]` = peak_rt,
     `Peak Area [%]` = peak_area,
@@ -272,7 +269,19 @@ generate_tables <- function(
     `Closest Organism with Structure Reported` = best_candidate_organism,
     `Reference(s)` = reference
   )])
+}
 
+#' Format gt interactive table and optionally export TSV and HTML files
+#'
+#' @keywords internal
+#' @noRd
+build_and_export_tables <- function(
+  table_final,
+  export_csv,
+  export_html,
+  export_dir,
+  export_name
+) {
   table_pretty <- table_final |>
     gt::gt(auto_align = TRUE) |>
     gt::text_transform(
@@ -308,5 +317,96 @@ generate_tables <- function(
     )
   }
 
-  list("pretty_table" = table_pretty, "csv_table" = table_final)
+  list(pretty_table = table_pretty, csv_table = table_final)
+}
+
+#' Generate interactive HTML and TSV summary tables of annotated peaks
+#'
+#' Integrates peak-informed features across positive and/or negative modes with
+#' TIMA structural annotations and LOTUS taxonomic/literature metadata, applies
+#' confidence-ordered 1D non-maximum suppression across retention-time windows,
+#' and produces both an interactive HTML table (with 2D chemical structure
+#' depictions via CDK Depict) and a tab-separated summary table.
+#'
+#' @export
+#'
+#' @param annotations Path to positive-mode (or single-mode) TIMA annotations
+#'   `.tsv` file (optional when `show_example = TRUE`).
+#' @param annotations_negative Optional path to negative-mode TIMA annotations
+#'   `.tsv` file. When `NULL`, `annotations` is used for negative-mode features.
+#' @param file_negative Path to negative-mode informed features `.tsv` file
+#'   (optional).
+#' @param file_positive Path to positive-mode informed features `.tsv` file
+#'   (optional when `show_example = TRUE`).
+#' @param min_confidence Minimum final annotation confidence score. Default is
+#'   `0.4`.
+#' @param rt_tolerance Retention time window (in minutes) for 1D non-maximum
+#'   suppression across consolidated peaks. Default is `0.05`.
+#' @param show_example Logical; use bundled example data. Default is `FALSE`.
+#' @param export_csv Logical; export `.tsv` summary table. Default is `TRUE`.
+#' @param export_html Logical; export `.html` interactive `gt` table. Default
+#'   is `TRUE`.
+#' @param export_dir Directory where output files are written. Default is
+#'   `"data/processed"`.
+#' @param export_name Base filename (without extension) for exported tables.
+#'   Default is `"cascade_table"`.
+#'
+#' @return A named list with two elements:
+#'   - `pretty_table`: A `gt_tbl` interactive table object.
+#'   - `csv_table`: A `data.table` containing the formatted summary rows.
+#'
+#' @concept EDAM:operation_3803 Natural product identification
+#' @concept EDAM:data_0962 Small molecule report
+#' @concept EDAM:data_1712 Chemical structure image
+#' @concept EDAM:format_2331 HTML
+#' @concept EDAM:format_3475 TSV
+#' @concept EDAM:topic_3172 Metabolomics
+#' @concept EDAM:topic_0154 Small molecules
+#'
+#' @examples
+#' \donttest{
+#' old_wd <- setwd(tempdir())
+#' generate_tables(show_example = TRUE, export_csv = FALSE, export_html = FALSE)
+#' setwd(old_wd)
+#' }
+generate_tables <- function(
+  annotations = NULL,
+  annotations_negative = NULL,
+  file_negative = NULL,
+  file_positive = NULL,
+  min_confidence = 0.4,
+  rt_tolerance = 0.05,
+  show_example = FALSE,
+  export_csv = TRUE,
+  export_html = TRUE,
+  export_dir = "data/processed",
+  export_name = "cascade_table"
+) {
+  if (!show_example && is.null(file_positive) && is.null(file_negative)) {
+    stop(
+      "At least one of 'file_positive' or 'file_negative' must be provided.",
+      call. = FALSE
+    )
+  }
+
+  table_joined <- prepare_table_inputs(
+    annotations = annotations,
+    annotations_negative = annotations_negative,
+    file_positive = file_positive,
+    file_negative = file_negative,
+    min_confidence = min_confidence,
+    show_example = show_example
+  )
+  table_medium <- consolidate_peaks_nms(
+    table_joined = table_joined,
+    rt_tolerance = rt_tolerance
+  )
+  table_final <- enrich_tables_with_lotus(table_medium)
+  build_and_export_tables(
+    table_final = table_final,
+    export_csv = export_csv,
+    export_html = export_html,
+    export_dir = export_dir,
+    export_name = export_name
+  )
 }
