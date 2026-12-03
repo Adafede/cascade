@@ -86,12 +86,20 @@ local({
   # 3a. Existing non-empty file at destination returns immediately
   existing_dest <- file.path(work_dir, "existing_lotus.csv.gz")
   writeLines("dummy_content", existing_dest)
-  expect_identical(get_zenodo_file(path = existing_dest), existing_dest)
+  expect_message(
+    res_exist <- get_zenodo_file(path = existing_dest),
+    pattern = "Using existing local file"
+  )
+  expect_identical(res_exist, existing_dest)
 
   # 3b. Session cache hit (.cascade_env[["zenodo_lotus_path"]])
   cascade_env[["zenodo_lotus_path"]] <- existing_dest
   session_dest <- file.path(work_dir, "sub_session", "from_session.csv.gz")
-  expect_identical(get_zenodo_file(path = session_dest), session_dest)
+  expect_message(
+    res_sess <- get_zenodo_file(path = session_dest),
+    pattern = "Using session-cached Zenodo file"
+  )
+  expect_identical(res_sess, session_dest)
   expect_true(file.exists(session_dest))
   expect_identical(readLines(session_dest), "dummy_content")
   # Pre-existing 0-byte file forces file.symlink() to fail -> file.copy()
@@ -104,26 +112,44 @@ local({
   expect_identical(get_zenodo_file(path = session_dest_0), session_dest_0)
   expect_identical(readLines(session_dest_0), "dummy_content")
 
-  # 3c. User cache directory hit (isolated via R_USER_CACHE_DIR)
+  # 3c. Persistent user cache directory hit keyed by <record_id>_<pattern>
   cascade_env[["zenodo_lotus_path"]] <- NULL
   user_cache_dir <- tools::R_user_dir("cascade", which = "cache")
   dir.create(user_cache_dir, recursive = TRUE, showWarnings = FALSE)
-  unique_name <- paste0("test_user_cache_", Sys.getpid(), ".csv.gz")
-  user_cache_file <- file.path(user_cache_dir, unique_name)
+  uc_rec <- "8888888"
+  uc_pat <- paste0("test_uc_", Sys.getpid(), ".csv.gz")
+  user_cache_file <- file.path(user_cache_dir, paste0(uc_rec, "_", uc_pat))
   writeLines("user_cached_content", user_cache_file)
   on.exit(unlink(user_cache_file), add = TRUE)
 
-  uc_dest <- file.path(work_dir, "sub_uc", unique_name)
-  expect_identical(get_zenodo_file(path = uc_dest), uc_dest)
+  uc_key <- paste0("zenodo_10.5281/zenodo.", uc_rec, "_", uc_pat)
+  uc_dest <- file.path(work_dir, "sub_uc", "lotus.csv.gz")
+  expect_message(
+    res_uc <- get_zenodo_file(
+      doi = paste0("10.5281/zenodo.", uc_rec),
+      pattern = uc_pat,
+      path = uc_dest
+    ),
+    pattern = "Using cached Zenodo file"
+  )
+  expect_identical(res_uc, uc_dest)
   expect_true(file.exists(uc_dest))
   expect_identical(readLines(uc_dest), "user_cached_content")
   # Pre-existing 0-byte file forces file.symlink() to fail -> file.copy()
-  cascade_env[["zenodo_lotus_path"]] <- NULL
-  uc_dest_0 <- file.path(work_dir, "sub_uc2", unique_name)
+  cascade_env[[uc_key]] <- NULL
+  uc_dest_0 <- file.path(work_dir, "sub_uc2", "lotus.csv.gz")
   dir.create(dirname(uc_dest_0), recursive = TRUE, showWarnings = FALSE)
   file.create(uc_dest_0)
-  expect_identical(get_zenodo_file(path = uc_dest_0), uc_dest_0)
+  expect_identical(
+    get_zenodo_file(
+      doi = paste0("10.5281/zenodo.", uc_rec),
+      pattern = uc_pat,
+      path = uc_dest_0
+    ),
+    uc_dest_0
+  )
   expect_identical(readLines(uc_dest_0), "user_cached_content")
+  cascade_env[[uc_key]] <- NULL
 
   # 3d. Zenodo API download & error paths (isolated via mocked curl bindings)
   local({
@@ -207,7 +233,11 @@ local({
       envir = curl_ns
     )
     dl_dest <- file.path(work_dir, "dl", "zenodo_dl.csv.gz")
-    expect_identical(get_zenodo_file(path = dl_dest), dl_dest)
+    expect_message(
+      res_dl <- get_zenodo_file(path = dl_dest),
+      pattern = "Downloading Zenodo file"
+    )
+    expect_identical(res_dl, dl_dest)
     expect_identical(
       readLines(dl_dest),
       paste0(
@@ -215,24 +245,42 @@ local({
         "files/230101_frozen_metadata.csv.gz/content"
       )
     )
+    lotus_uc <- file.path(user_cache_dir, "5794106_frozen_metadata.csv.gz")
+    expect_true(file.exists(lotus_uc))
 
-    # Non-LOTUS (doi, pattern) must not reuse "zenodo_lotus_path" session cache
-    other_dest <- file.path(work_dir, "dl", "other_record.csv.gz")
-    expect_identical(
-      get_zenodo_file(
+    # Clearing session cache hits the persistent <record_id>_<pattern> cache
+    # without touching the network
+    cascade_env[["zenodo_lotus_path"]] <- NULL
+    dl_dest2 <- file.path(work_dir, "dl2", "lotus.csv.gz")
+    expect_message(
+      res_dl2 <- get_zenodo_file(path = dl_dest2),
+      pattern = "Using cached Zenodo file"
+    )
+    expect_identical(res_dl2, dl_dest2)
+    expect_identical(readLines(dl_dest2), readLines(dl_dest))
+
+    # Non-LOTUS (doi, pattern) persists under its own <record_id>_<pattern>
+    # key even when basename(path) matches
+    other_dest <- file.path(work_dir, "dl", "lotus.csv.gz")
+    expect_message(
+      res_other <- get_zenodo_file(
         doi = "10.5281/zenodo.9999999",
         pattern = "frozen_metadata.csv.gz",
         path = other_dest
       ),
-      other_dest
+      pattern = "Downloading Zenodo file"
     )
+    expect_identical(res_other, other_dest)
+    other_uc <- file.path(user_cache_dir, "9999999_frozen_metadata.csv.gz")
+    expect_true(file.exists(other_uc))
     other_key <- "zenodo_10.5281/zenodo.9999999_frozen_metadata.csv.gz"
     expect_identical(
       cascade_env[[other_key]],
-      normalizePath(other_dest, mustWork = FALSE)
+      normalizePath(other_uc, mustWork = FALSE)
     )
     expect_true(file.exists(other_dest))
     cascade_env[[other_key]] <- NULL
+    unlink(c(lotus_uc, other_uc))
   })
   cascade_env[["zenodo_lotus_path"]] <- orig_session_lotus
 
@@ -426,6 +474,135 @@ local({
   expect_identical(names(chrom_from_file), "cad")
   expect_equal(chrom_from_file$cad$rtime, c(1, 2), tolerance = 1e-12)
   expect_equal(chrom_from_file$cad$intensity, c(10, 20), tolerance = 1e-12)
+
+  # Negative polarity filter on positive-only mzML returns empty lists
+  ms_neg_empty <- load_ms_data(
+    mzml_file,
+    show_example = FALSE,
+    polarity = "neg"
+  )
+  expect_identical(
+    ms_neg_empty,
+    list(rt = numeric(0L), mz = list(), intensity = list())
+  )
+
+  # 7d. mzML chromatogram time-array unit conversion (F28) & polarity (F29)
+  # 64-bit floats: c(60, 120) -> AAAAAAAATkAAAAAAAABeQA==
+  # 64-bit floats: c(1, 2) -> AAAAAAAA8D8AAAAAAAAAQA==
+  # 64-bit floats: 100 -> AAAAAAAAWUA=, 10 -> AAAAAAAAJEA=
+  mzml_multi <- paste0(
+    "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n",
+    "<mzML xmlns=\"http://psi.hupo.org/ms/mzml\" version=\"1.1.0\">\n",
+    "  <run id=\"r1\">\n",
+    "    <spectrumList count=\"2\">\n",
+    "      <spectrum index=\"0\" id=\"scan=1\" defaultArrayLength=\"1\">\n",
+    "        <cvParam cvRef=\"MS\" accession=\"MS:1000511\"",
+    " name=\"ms level\" value=\"1\"/>\n",
+    "        <cvParam cvRef=\"MS\" accession=\"MS:1000130\"",
+    " name=\"positive scan\"/>\n",
+    "        <scanList count=\"1\"><scan>",
+    "<cvParam cvRef=\"MS\" accession=\"MS:1000016\"",
+    " name=\"scan start time\" value=\"10.0\"",
+    " unitCvRef=\"UO\" unitAccession=\"UO:0000010\"",
+    " unitName=\"second\"/></scan></scanList>\n",
+    "        <binaryDataArrayList count=\"2\">\n",
+    "          <binaryDataArray encodedLength=\"12\">",
+    "<cvParam cvRef=\"MS\" accession=\"MS:1000523\" name=\"64-bit float\"/>",
+    "<cvParam cvRef=\"MS\" accession=\"MS:1000576\" name=\"no compression\"/>",
+    "<cvParam cvRef=\"MS\" accession=\"MS:1000514\" name=\"m/z array\"/>",
+    "<binary>AAAAAAAAWUA=</binary></binaryDataArray>\n",
+    "          <binaryDataArray encodedLength=\"12\">",
+    "<cvParam cvRef=\"MS\" accession=\"MS:1000523\" name=\"64-bit float\"/>",
+    "<cvParam cvRef=\"MS\" accession=\"MS:1000576\" name=\"no compression\"/>",
+    "<cvParam cvRef=\"MS\" accession=\"MS:1000515\" name=\"intensity array\"/>",
+    "<binary>AAAAAAAAJEA=</binary></binaryDataArray>\n",
+    "        </binaryDataArrayList>\n",
+    "      </spectrum>\n",
+    "      <spectrum index=\"1\" id=\"scan=2\" defaultArrayLength=\"1\">\n",
+    "        <cvParam cvRef=\"MS\" accession=\"MS:1000511\"",
+    " name=\"ms level\" value=\"1\"/>\n",
+    "        <cvParam cvRef=\"MS\" accession=\"MS:1000129\"",
+    " name=\"negative scan\"/>\n",
+    "        <scanList count=\"1\"><scan>",
+    "<cvParam cvRef=\"MS\" accession=\"MS:1000016\"",
+    " name=\"scan start time\" value=\"20.0\"",
+    " unitCvRef=\"UO\" unitAccession=\"UO:0000010\"",
+    " unitName=\"second\"/></scan></scanList>\n",
+    "        <binaryDataArrayList count=\"2\">\n",
+    "          <binaryDataArray encodedLength=\"12\">",
+    "<cvParam cvRef=\"MS\" accession=\"MS:1000523\" name=\"64-bit float\"/>",
+    "<cvParam cvRef=\"MS\" accession=\"MS:1000576\" name=\"no compression\"/>",
+    "<cvParam cvRef=\"MS\" accession=\"MS:1000514\" name=\"m/z array\"/>",
+    "<binary>AAAAAAAAWUA=</binary></binaryDataArray>\n",
+    "          <binaryDataArray encodedLength=\"12\">",
+    "<cvParam cvRef=\"MS\" accession=\"MS:1000523\" name=\"64-bit float\"/>",
+    "<cvParam cvRef=\"MS\" accession=\"MS:1000576\" name=\"no compression\"/>",
+    "<cvParam cvRef=\"MS\" accession=\"MS:1000515\" name=\"intensity array\"/>",
+    "<binary>AAAAAAAAJEA=</binary></binaryDataArray>\n",
+    "        </binaryDataArrayList>\n",
+    "      </spectrum>\n",
+    "    </spectrumList>\n",
+    "    <chromatogramList count=\"2\">\n",
+    "      <chromatogram index=\"0\" id=\"UV#1_CAD_1_0\"",
+    " defaultArrayLength=\"2\">\n",
+    "        <binaryDataArrayList count=\"2\">\n",
+    "          <binaryDataArray encodedLength=\"24\">",
+    "<cvParam cvRef=\"MS\" accession=\"MS:1000523\" name=\"64-bit float\"/>",
+    "<cvParam cvRef=\"MS\" accession=\"MS:1000576\" name=\"no compression\"/>",
+    "<cvParam cvRef=\"MS\" accession=\"MS:1000595\" name=\"time array\"",
+    " unitCvRef=\"UO\" unitAccession=\"UO:0000010\"",
+    " unitName=\"second\"/>",
+    "<binary>AAAAAAAATkAAAAAAAABeQA==</binary></binaryDataArray>\n",
+    "          <binaryDataArray encodedLength=\"24\">",
+    "<cvParam cvRef=\"MS\" accession=\"MS:1000523\" name=\"64-bit float\"/>",
+    "<cvParam cvRef=\"MS\" accession=\"MS:1000576\" name=\"no compression\"/>",
+    "<cvParam cvRef=\"MS\" accession=\"MS:1000515\" name=\"intensity array\"/>",
+    "<binary>AAAAAAAAJEAAAAAAAAA0QA==</binary></binaryDataArray>\n",
+    "        </binaryDataArrayList>\n",
+    "      </chromatogram>\n",
+    "      <chromatogram index=\"1\" id=\"BasePeak_0\"",
+    " defaultArrayLength=\"2\">\n",
+    "        <binaryDataArrayList count=\"2\">\n",
+    "          <binaryDataArray encodedLength=\"24\">",
+    "<cvParam cvRef=\"MS\" accession=\"MS:1000523\" name=\"64-bit float\"/>",
+    "<cvParam cvRef=\"MS\" accession=\"MS:1000576\" name=\"no compression\"/>",
+    "<cvParam cvRef=\"MS\" accession=\"MS:1000595\" name=\"time array\"",
+    " unitCvRef=\"UO\" unitAccession=\"UO:0000031\"",
+    " unitName=\"minute\"/>",
+    "<binary>AAAAAAAA8D8AAAAAAAAAQA==</binary></binaryDataArray>\n",
+    "          <binaryDataArray encodedLength=\"24\">",
+    "<cvParam cvRef=\"MS\" accession=\"MS:1000523\" name=\"64-bit float\"/>",
+    "<cvParam cvRef=\"MS\" accession=\"MS:1000576\" name=\"no compression\"/>",
+    "<cvParam cvRef=\"MS\" accession=\"MS:1000515\" name=\"intensity array\"/>",
+    "<binary>AAAAAAAAJEAAAAAAAAA0QA==</binary></binaryDataArray>\n",
+    "        </binaryDataArrayList>\n",
+    "      </chromatogram>\n",
+    "    </chromatogramList>\n",
+    "  </run>\n",
+    "</mzML>"
+  )
+  mzml_multi_file <- file.path(work_dir, "multi.mzML")
+  writeLines(mzml_multi, mzml_multi_file)
+
+  chrom_units <- load_chromatograms(mzml_multi_file, show_example = FALSE)
+  expect_equal(chrom_units$cad$rtime, c(1, 2), tolerance = 1e-12)
+  expect_equal(chrom_units$bpi$rtime, c(1, 2), tolerance = 1e-12)
+
+  expect_equal(
+    load_ms_data(mzml_multi_file, polarity = NULL)$rt,
+    c(10, 20),
+    tolerance = 1e-12
+  )
+  expect_equal(
+    load_ms_data(mzml_multi_file, polarity = "pos")$rt,
+    10,
+    tolerance = 1e-12
+  )
+  expect_equal(
+    load_ms_data(mzml_multi_file, polarity = "neg")$rt,
+    20,
+    tolerance = 1e-12
+  )
 
   # Negative polarity example chromatograms
   chrom_neg <- load_chromatograms(

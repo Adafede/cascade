@@ -78,10 +78,6 @@ get_zenodo_file <- function(
   path = "data/source/libraries/lotus.csv.gz",
   timeout_s = 300L
 ) {
-  if (file.exists(path) && file.size(path) > 0) {
-    return(invisible(path))
-  }
-
   cache_key <- if (
     identical(doi, "10.5281/zenodo.5794106") &&
       identical(pattern, "frozen_metadata.csv.gz")
@@ -89,6 +85,11 @@ get_zenodo_file <- function(
     "zenodo_lotus_path"
   } else {
     paste0("zenodo_", doi, "_", pattern)
+  }
+  session_cached <- .cascade_env[[cache_key]]
+  if (file.exists(path) && file.size(path) > 0) {
+    message("Using existing local file: ", path)
+    return(invisible(path))
   }
 
   materialize_cached_file <- function(src, dest) {
@@ -107,23 +108,29 @@ get_zenodo_file <- function(
     h
   }
 
-  session_cached <- .cascade_env[[cache_key]]
   if (
     !is.null(session_cached) &&
       file.exists(session_cached) &&
       file.size(session_cached) > 0
   ) {
+    message("Using session-cached Zenodo file: ", session_cached)
     return(materialize_cached_file(session_cached, path))
   }
 
+  record_id <- sub("^.*zenodo\\.", "", doi)
   cache_dir <- tools::R_user_dir("cascade", which = "cache")
-  cache_file <- file.path(cache_dir, basename(path))
+  cache_name <- paste0(
+    gsub("[^A-Za-z0-9._-]", "_", record_id),
+    "_",
+    gsub("[^A-Za-z0-9._-]", "_", pattern)
+  )
+  cache_file <- file.path(cache_dir, cache_name)
   if (file.exists(cache_file) && file.size(cache_file) > 0) {
+    message("Using cached Zenodo file: ", cache_file)
     .cascade_env[[cache_key]] <- normalizePath(cache_file)
     return(materialize_cached_file(cache_file, path))
   }
 
-  record_id <- sub("^.*zenodo\\.", "", doi)
   api_url <- paste0("https://zenodo.org/api/records/", record_id)
 
   resp <- curl::curl_fetch_memory(api_url, handle = new_timeout_handle())
@@ -157,14 +164,27 @@ get_zenodo_file <- function(
     )
   }
 
-  check_export_dir(dirname(path))
+  message("Downloading Zenodo file from ", m[1L])
+  check_export_dir(cache_dir)
+  tmp_dl <- tempfile(pattern = "zenodo_", tmpdir = cache_dir)
+  on.exit(
+    if (file.exists(tmp_dl)) {
+      unlink(tmp_dl)
+    },
+    add = TRUE
+  )
   curl::curl_download(
     url = m[1L],
-    destfile = path,
+    destfile = tmp_dl,
     quiet = TRUE,
     handle = new_timeout_handle()
   )
-  .cascade_env[[cache_key]] <- normalizePath(path, mustWork = FALSE)
+  if (!file.rename(tmp_dl, cache_file)) {
+    file.copy(tmp_dl, cache_file, overwrite = TRUE)
+    unlink(tmp_dl)
+  }
+  materialize_cached_file(cache_file, path)
+  .cascade_env[[cache_key]] <- normalizePath(cache_file, mustWork = FALSE)
   invisible(path)
 }
 
@@ -210,6 +230,87 @@ load_annotations <- function(
   }
   data.table::set(dt, j = "mode", value = mode)
   dt
+}
+
+#' Detect chromatogram time-array units from an mzML file
+#'
+#' @param file Character(1) path to an `.mzML` file.
+#'
+#' @return Named character vector mapping `chromatogramId` to `"second"` or
+#'   `"minute"`.
+#' @keywords internal
+#' @noRd
+detect_mzml_chrom_time_units <- function(file) {
+  if (is.null(file) || !nzchar(file) || !file.exists(file)) {
+    return(character(0L))
+  }
+  con <- gzfile(file, open = "rt")
+  on.exit(close(con), add = TRUE)
+
+  units <- character(0L)
+  in_chrom <- FALSE
+  current_id <- NULL
+  in_time_array <- FALSE
+  repeat {
+    chunk <- readLines(con, n = 4096L, warn = FALSE)
+    if (length(chunk) == 0L) {
+      break
+    }
+    tagged <- gsub(
+      "</chromatogram>",
+      "\n</chromatogram>\n",
+      gsub("<(chromatogram|cvParam)([[:space:]>])", "\n<\\1\\2", chunk),
+      fixed = FALSE
+    )
+    tokens <- unlist(strsplit(tagged, "\n", fixed = TRUE), use.names = FALSE)
+    for (tok in tokens) {
+      if (!nzchar(tok)) {
+        next
+      }
+      if (grepl("^<chromatogram([[:space:]>]|$)", tok)) {
+        in_chrom <- TRUE
+        current_id <- NULL
+        in_time_array <- FALSE
+      }
+      if (in_chrom && is.null(current_id)) {
+        m <- regmatches(
+          tok,
+          regexec('(^|[[:space:]])id="([^"]+)"', tok)
+        )[[1L]]
+        if (length(m) >= 3L) {
+          current_id <- m[3L]
+        }
+      }
+      if (in_chrom && grepl("^<cvParam([[:space:]>]|$)", tok)) {
+        in_time_array <- FALSE
+      }
+      if (in_chrom && grepl("MS:1000595|time array", tok)) {
+        in_time_array <- TRUE
+      }
+      if (!is.null(current_id) && in_time_array) {
+        if (
+          grepl("UO:0000010", tok, fixed = TRUE) ||
+            grepl('unitName="seconds?"', tok, ignore.case = TRUE)
+        ) {
+          units[[current_id]] <- "second"
+        } else if (
+          grepl("UO:0000031", tok, fixed = TRUE) ||
+            grepl('unitName="minutes?"', tok, ignore.case = TRUE)
+        ) {
+          units[[current_id]] <- "minute"
+        }
+      }
+      if (in_time_array && grepl("/>|</cvParam>", tok)) {
+        in_time_array <- FALSE
+      }
+      if (grepl("</chromatogram>", tok, fixed = TRUE)) {
+        in_chrom <- FALSE
+        current_id <- NULL
+        in_time_array <- FALSE
+      }
+    }
+  }
+  units
 }
 
 #' Load chromatograms
@@ -265,9 +366,19 @@ load_chromatograms <- function(
   matched <- match(headers, file_headers$chromatogramId)
   valid <- !is.na(matched)
   indices <- file_headers$chromatogramIndex[matched[valid]]
+  chrom_ids <- file_headers$chromatogramId[matched[valid]]
   chromatograms <- mzR::chromatograms(file_pointer, chrom = indices)
   if (is.data.frame(chromatograms)) {
     chromatograms <- list(chromatograms)
+  }
+  time_units <- detect_mzml_chrom_time_units(file)
+  for (i in seq_along(chromatograms)) {
+    cid <- chrom_ids[i]
+    if (
+      cid %in% names(time_units) && identical(unname(time_units[cid]), "second")
+    ) {
+      chromatograms[[i]]$rtime <- chromatograms[[i]]$rtime / 60
+    }
   }
   names(chromatograms) <- names(headers)[valid]
   chromatograms
@@ -344,12 +455,17 @@ load_features_not_informed <- function(file = NULL, show_example = FALSE) {
 #'
 #' @param file Character(1) path to an `.mzML` file.
 #' @param show_example Logical(1); load bundled `cascade_ms_data`.
+#' @param polarity Optional polarity filter (`"pos"`, `"neg"`, or `NULL` to
+#'   retain all MS1 scans).
 #'
 #' @return Named list with elements `rt` (numeric vector), `mz` (list of numeric
 #'   vectors), and `intensity` (list of numeric vectors).
 #' @keywords internal
 #' @noRd
-load_ms_data <- function(file = NULL, show_example = FALSE) {
+load_ms_data <- function(file = NULL, show_example = FALSE, polarity = NULL) {
+  if (!is.null(polarity)) {
+    polarity <- match.arg(polarity, c("pos", "neg"))
+  }
   if (show_example) {
     message(
       "Loading example MS data from package data, ",
@@ -372,7 +488,15 @@ load_ms_data <- function(file = NULL, show_example = FALSE) {
   fh <- mzR::openMSfile(file)
   on.exit(mzR::close(fh), add = TRUE)
   hdr <- mzR::header(fh)
-  ms1_idx <- which(hdr$msLevel == 1L)
+  keep_scan <- hdr$msLevel == 1L
+  if (!is.null(polarity)) {
+    target_pol <- if (polarity == "pos") 1L else 0L
+    keep_scan <- keep_scan & (hdr$polarity == target_pol)
+  }
+  ms1_idx <- which(keep_scan)
+  if (length(ms1_idx) == 0L) {
+    return(list(rt = numeric(0L), mz = list(), intensity = list()))
+  }
   rts <- hdr$retentionTime[ms1_idx]
   ord <- order(rts)
   ms1_idx <- ms1_idx[ord]
