@@ -356,3 +356,51 @@ pp_flat <- preprocess_peaks(
 )
 expect_identical(length(pp_flat$list_df_features_with_peaks_long), 0L)
 expect_identical(nrow(pp_flat$df_features_without_peaks), 1L)
+
+# Shifted feature-to-peak overlap join (D2): narrow peak in [4.6, 5.4] with
+# shift = 2.0 shifts the MS overlap window to [6.6, 7.4], matching [6.8, 7.2]
+# and excluding unshifted [4.8, 5.2]
+y_narrow <- ifelse(
+  abs(t_seq - 5) <= 0.45,
+  100 * exp(-((t_seq - 5)^2) / 0.05),
+  0
+)
+df_xy_narrow <- data.frame(rtime = t_seq, intensity = y_narrow)
+df_long_narrow <- data.table::data.table(
+  id = "1",
+  rtime = t_seq,
+  intensity = y_narrow,
+  rt_1 = t_seq,
+  rt_2 = t_seq
+)
+feat_shifted_match <- data.table::copy(feat_no_ov)
+feat_shifted_match[, `:=`(feature_id = 10, rt = 7.0, rt_1 = 6.8, rt_2 = 7.2)]
+feat_unshifted_only <- data.table::copy(feat_no_ov)
+feat_unshifted_only[, `:=`(feature_id = 11, rt = 5.0, rt_1 = 4.8, rt_2 = 5.2)]
+feat_shift_pair <- data.table::rbindlist(list(
+  feat_shifted_match,
+  feat_unshifted_only
+))
+data.table::setkey(feat_shift_pair, rt_1, rt_2)
+pp_shift <- preprocess_peaks(
+  detector = "cad",
+  df_features = feat_shift_pair,
+  df_long = df_long_narrow,
+  df_xy = df_xy_narrow,
+  shift = 2.0,
+  min_area = 0.01,
+  fit = "gaussian"
+)
+expect_identical(length(pp_shift$list_df_features_with_peaks_long), 1L)
+ov_row <- pp_shift$list_df_features_with_peaks_long[[1L]]
+expect_identical(ov_row$feature_id, 10)
+expect_identical(pp_shift$df_features_without_peaks$feature_id, 11)
+expect_true(ov_row$rt_apex[1L] >= 4.5 && ov_row$rt_apex[1L] <= 5.5)
+expect_equal(
+  pp_shift$list_rtr[[1L]],
+  cbind(
+    rtmin = (ov_row$rt_min[1L] + 2.0) * 60,
+    rtmax = (ov_row$rt_max[1L] + 2.0) * 60
+  ),
+  tolerance = 1e-12
+)

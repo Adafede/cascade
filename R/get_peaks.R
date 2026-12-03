@@ -67,25 +67,35 @@ find_peaks_1d <- function(
   )
 
   nd <- length(d)
-  p1 <- which(sign(d[1:(nd - 1L)]) > sign(d[2:nd]))
-  p2 <- which(abs(diff(d)) > slope_thresh)
-  # Index i in p1 marks the sign change between d[i] = y[i + 1] - y[i] and
-  # d[i + 1], so the extremum sample is y[i + 1].
-  p3 <- which(y[-1L] > noise_threshold)
+  if (nd < 2L) {
+    if (!bounds) {
+      return(integer(0L))
+    }
+    return(data.frame(
+      pos = integer(0L),
+      lower = integer(0L),
+      upper = integer(0L)
+    ))
+  }
+  p1 <- which(sign(d[1:(nd - 1L)]) > sign(d[2:nd])) + 1L
+  p2 <- which(abs(diff(d)) > slope_thresh) + 1L
+  # Index i in p1 (before +1L) marks the sign change between
+  # d[i] = y[i + 1] - y[i] and d[i + 1], so the extremum sample is y[i + 1].
+  p3 <- which(y > noise_threshold)
   p <- intersect(intersect(p1, p2), p3)
   if (!bounds) {
     return(p)
   }
-  p4 <- which(sign(d[1:(nd - 1L)]) < sign(d[2:nd]))
+  p4 <- which(sign(d[1:(nd - 1L)]) < sign(d[2:nd])) + 1L
   if (length(p) == 0L || length(p4) == 0L) {
     return(data.frame(
       pos = p,
-      lower = rep(1, length(p)),
+      lower = rep(1L, length(p)),
       upper = rep(length(y), length(p))
     ))
   }
   idx_l <- findInterval(p - 1L, p4)
-  bl <- ifelse(idx_l > 0L, p4[pmax(1L, idx_l)], 1)
+  bl <- ifelse(idx_l > 0L, p4[pmax(1L, idx_l)], 1L)
   idx_u <- findInterval(p, p4) + 1L
   bu <- ifelse(
     idx_u <= length(p4),

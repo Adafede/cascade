@@ -63,9 +63,9 @@ integral of all detected peaks are discarded. Default is \code{0.005}.}
 is \code{1}.}
 
 \item{shift}{Detector-to-MS retention time offset, in minutes: detector time
-\code{t} corresponds to MS time \code{t + shift}. Applied to the MS1 XIC extraction
-window; feature-to-peak assignment compares MS feature times with detector
-times without the shift. Default is \code{0.05}.}
+\code{t} corresponds to MS time \code{t + shift}. Applied to both the
+feature-to-peak overlap join (\verb{[rt_min + shift, rt_max + shift]}) and the
+MS1 XIC extraction window. Default is \code{0.05}.}
 
 \item{time_min}{Lower retention time bound, in minutes. Default is \code{0.5}.}
 

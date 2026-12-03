@@ -286,9 +286,9 @@ local({
     )
   )
   dt_inf_pkg <- load_features_informed(show_example = TRUE)
-  expect_identical(nrow(dt_inf_pkg), 4132L)
+  expect_identical(nrow(dt_inf_pkg), 4078L)
   dt_ninf_pkg <- load_features_not_informed(show_example = TRUE)
-  expect_identical(nrow(dt_ninf_pkg), 650L)
+  expect_identical(nrow(dt_ninf_pkg), 667L)
 
   # Explicit file path when show_example = FALSE and show_example = TRUE
   inf_custom <- file.path(work_dir, "inf_custom.tsv")
@@ -299,7 +299,7 @@ local({
   )
   expect_identical(
     nrow(load_features_informed(inf_custom, show_example = TRUE)),
-    4132L
+    4078L
   )
   expect_identical(
     load_features_not_informed(inf_custom, show_example = FALSE)$feature_id,
@@ -307,7 +307,7 @@ local({
   )
   expect_identical(
     nrow(load_features_not_informed(inf_custom, show_example = TRUE)),
-    650L
+    667L
   )
 
   # Fallback when file is non-existent and show_example = FALSE (calls

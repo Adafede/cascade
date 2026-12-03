@@ -170,8 +170,8 @@ local({
   ))
   expect_inherits(res_comp$features_informed, "data.table")
   expect_inherits(res_comp$features_not_informed, "data.table")
-  expect_equal(nrow(res_comp$features_informed), 4132L)
-  expect_equal(nrow(res_comp$features_not_informed), 650L)
+  expect_equal(nrow(res_comp$features_informed), 4078L)
+  expect_equal(nrow(res_comp$features_not_informed), 667L)
   expect_equal(
     as.data.frame(res_comp$features_informed),
     as.data.frame(cascade::cascade_features_informed),
