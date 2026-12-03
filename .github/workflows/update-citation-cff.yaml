@@ -33,7 +33,14 @@ jobs:
         shell: Rscript {0}
         run: |
           library(cffr)
-          cff_write(keys = list())
+          cff <- cff_create(keys = list())
+          cff$repository <- NULL
+          cff_write(cff)
+          lines <- sub("[[:blank:]]+$", "", readLines("CITATION.cff"))
+          while (length(lines) > 0L && !nzchar(lines[length(lines)])) {
+            lines <- lines[-length(lines)]
+          }
+          writeLines(lines, "CITATION.cff")
 
       - name: Commit results
         run: |

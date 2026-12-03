@@ -4,7 +4,7 @@
   "identifier": "cascade",
   "description": "Provides the infrastructure to perform Automated Composition Assessment of Natural Extracts by combining untargeted mass spectrometry feature tables and taxonomically informed metabolite annotations (TIMA) with semi-quantitative universal detectors such as Charged Aerosol Detection (CAD) and Photodiode Array (PDA) chromatograms. Includes Fourier filtering, derivative-based peak sharpening, peak integration, extracted ion chromatogram correlation, Wikidata/LOTUS chemotaxonomic literature queries, and interactive visualizations.",
   "name": "cascade: Contextualizing Untargeted Annotation with Semi-Quantitative Charged Aerosol Detection for Pertinent Characterization of Natural Extracts",
-  "relatedLink": "https://adafede.github.io/cascade",
+  "relatedLink": "https://adafede.github.io/cascade/",
   "codeRepository": "https://github.com/adafede/cascade",
   "issueTracker": "https://github.com/adafede/cascade/issues",
   "license": "https://spdx.org/licenses/AGPL-3.0-or-later",
