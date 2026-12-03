@@ -404,3 +404,42 @@ expect_equal(
   ),
   tolerance = 1e-12
 )
+
+# Prefix-sum extract_ms_progress() edge cases: 0-hit, 1-hit, 3-hit, exact
+# boundary m/z, NA intensity, and empty scan
+ms_edge <- list(
+  rt = c(10, 20, 30, 40),
+  mz = list(
+    numeric(0L),
+    c(100.0, 150.0, 199.9, 200.0, 200.1),
+    c(100.0, 200.0),
+    c(100.0, 200.0, 200.05)
+  ),
+  intensity = list(
+    numeric(0L),
+    c(10, NA_real_, 50, 100, 150),
+    c(20, 200),
+    c(40, 300, 300)
+  )
+)
+ext_edge <- extract_ms_progress(
+  xs = 1L,
+  ms_data = ms_edge,
+  rts = list(cbind(rtmin = 10, rtmax = 40)),
+  mzs = list(list(
+    cbind(mzmin = 50.0, mzmax = 60.0),
+    cbind(mzmin = 149.9, mzmax = 150.1),
+    cbind(mzmin = 199.9, mzmax = 200.1)
+  ))
+)
+# Feature 1 (0 hits everywhere -> zero variance -> empty)
+expect_identical(nrow(ext_edge[[1L]][[1L]]), 0L)
+# Feature 2 (NA intensity treated as 0 -> zero variance -> empty)
+expect_identical(nrow(ext_edge[[1L]][[2L]]), 0L)
+# Feature 3 (3-hit inclusive boundary sum = 300 in scan 2, 200 in scan 3,
+# 600 in scan 4) -> min=200, max=600 -> norm (0, 0.25, 1.0) -> >=0.1 keeps
+# scan 2 (rt=1/3? No: window [20, 40] -> 20=0, 30=0.5, 40=1; wait scan 2 int
+# is 300 -> (300-200)/400 = 0.25 at rt=0, scan 3 is 0 at rt=0.5, scan 4 is 1
+# at rt=1)
+expect_equal(ext_edge[[1L]][[3L]]$rtime, c(0, 1), tolerance = 1e-12)
+expect_equal(ext_edge[[1L]][[3L]]$intensity, c(0.25, 1.0), tolerance = 1e-12)

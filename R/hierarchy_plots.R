@@ -143,6 +143,62 @@ prepare_plot <- function(dataframe, organism = "species") {
   samples
 }
 
+#' Normalize missing/unclassified chemical class labels for pseudochromatograms
+#'
+#' @keywords internal
+#' @noRd
+normalize_plot2_classes <- function(dt) {
+  dt[
+    is.na(best_candidate_1) |
+      best_candidate_1 %in% c("notConfident", "notClassified"),
+    best_candidate_1 := "Other"
+  ]
+  dt[is.na(best_candidate_2), best_candidate_2 := "notAnnotated"]
+  dt[
+    best_candidate_2 == "notConfident notConfident",
+    best_candidate_2 := "notConfident"
+  ]
+  dt[is.na(best_candidate_3), best_candidate_3 := "notAnnotated notAnnotated"]
+  dt[
+    best_candidate_3 == "notConfident notConfident notConfident",
+    best_candidate_3 := "notConfident notConfident"
+  ]
+  dt[
+    best_candidate_3 == "notClassified",
+    best_candidate_3 := "notClassified notClassified"
+  ]
+  dt
+}
+
+#' Map biological scores to taxonomic occurrence tiers and microshade colors
+#'
+#' @keywords internal
+#' @noRd
+assign_taxonomic_tiers <- function(score_biological) {
+  sb <- as_numeric_clean(score_biological)
+  name_2 <- ifelse(
+    !is.na(sb) & sb >= 0.9,
+    "Species",
+    ifelse(
+      !is.na(sb) & sb >= 0.8,
+      "Genus",
+      ifelse(
+        !is.na(sb) & sb >= 0.6,
+        "Family",
+        ifelse(!is.na(sb) & sb >= 0.2, "Kingdom", "Other")
+      )
+    )
+  )
+  tier_colors <- c(
+    Species = microshades[[9L]][[1L]],
+    Genus = microshades[[9L]][[2L]],
+    Family = microshades[[9L]][[3L]],
+    Kingdom = microshades[[9L]][[4L]],
+    Other = microshades_grey[[1L]][[2L]]
+  )
+  list(name_2 = name_2, color_2 = unname(tier_colors[name_2]))
+}
+
 #' Prepare feature comparison table for pseudochromatogram bar plots
 #'
 #' @param dataframe Data frame or `data.table` of features.
@@ -170,26 +226,7 @@ prepare_plot_2 <- function(dataframe) {
   }
 
   dt[, peak_area := peak_area / .N, by = "peak_id"]
-  dt[
-    is.na(best_candidate_1) |
-      best_candidate_1 %in% c("notConfident", "notClassified"),
-    best_candidate_1 := "Other"
-  ]
-  dt[is.na(best_candidate_2), best_candidate_2 := "notAnnotated"]
-  dt[
-    best_candidate_2 == "notConfident notConfident",
-    best_candidate_2 := "notConfident"
-  ]
-  dt[is.na(best_candidate_3), best_candidate_3 := "notAnnotated notAnnotated"]
-  dt[
-    best_candidate_3 == "notConfident notConfident notConfident",
-    best_candidate_3 := "notConfident notConfident"
-  ]
-  dt[
-    best_candidate_3 == "notClassified",
-    best_candidate_3 := "notClassified notClassified"
-  ]
-
+  dt <- normalize_plot2_classes(dt)
   dt[, sum := sum(unique(peak_area)), by = "best_candidate_1"]
   data.table::setorder(dt, -sum, na.last = TRUE)
   dt[,
@@ -207,9 +244,8 @@ prepare_plot_2 <- function(dataframe) {
   ]
 
   is_other <- grepl("Other", dt$best_candidate_1, fixed = TRUE)
-  colors <- lookup_microshade(dt$group, dt$subgroup, is_other)
   dt[, `:=`(
-    color = colors,
+    color = lookup_microshade(dt$group, dt$subgroup, is_other),
     name = paste(best_candidate_1, best_candidate_2, sep = " - ")
   )]
 
@@ -240,32 +276,10 @@ prepare_plot_2 <- function(dataframe) {
     sum = sum
   )]
 
-  sb <- as_numeric_clean(dataframe_prep$score_biological)
-  name_2_val <- ifelse(
-    !is.na(sb) & sb >= 0.9,
-    "Species",
-    ifelse(
-      !is.na(sb) & sb >= 0.8,
-      "Genus",
-      ifelse(
-        !is.na(sb) & sb >= 0.6,
-        "Family",
-        ifelse(!is.na(sb) & sb >= 0.2, "Kingdom", "Other")
-      )
-    )
-  )
-  tier_colors <- c(
-    Species = microshades[[9L]][[1L]],
-    Genus = microshades[[9L]][[2L]],
-    Family = microshades[[9L]][[3L]],
-    Kingdom = microshades[[9L]][[4L]],
-    Other = microshades_grey[[1L]][[2L]]
-  )
-  color_2_val <- unname(tier_colors[name_2_val])
-
+  tiers <- assign_taxonomic_tiers(dataframe_prep$score_biological)
   dataframe_prep[, `:=`(
-    name_2 = name_2_val,
-    color_2 = color_2_val,
+    name_2 = tiers$name_2,
+    color_2 = tiers$color_2,
     color = fct_reorder2_base(color, sum, group, desc = TRUE),
     name = fct_reorder2_base(name, sum, group, desc = TRUE)
   )]
@@ -287,6 +301,96 @@ prepare_plot_2 <- function(dataframe) {
   dataframe_prep
 }
 
+#' Normalize pseudochromatogram trace and bar heights for plotting
+#'
+#' @keywords internal
+#' @noRd
+normalize_pseudo_plot_data <- function(
+  dataframe,
+  chromatogram,
+  level = "max",
+  mode = "pos",
+  fill_col = "name"
+) {
+  dt <- data.table::copy(data.table::as.data.table(dataframe))
+  chrom <- data.table::copy(data.table::as.data.table(chromatogram))
+  dt[, n := .N, by = "peak_area"]
+  dt[, m := .N, by = "feature_area"]
+
+  if (mode == "neg") {
+    dt[, `:=`(
+      peak_area = -1 * peak_area,
+      feature_area = -1 * feature_area
+    )]
+    chrom[, intensity := -1 * intensity]
+  }
+
+  chrom_denom <- if (nrow(chrom) > 0L) {
+    max(abs(chrom$intensity), na.rm = TRUE)
+  } else {
+    1
+  }
+  if (!is.finite(chrom_denom) || chrom_denom <= 0) {
+    chrom_denom <- 1
+  }
+  chrom[, y_val := intensity / chrom_denom]
+
+  if (nrow(dt) > 0L) {
+    raw_y <- if (level == "max") dt$peak_area else dt$feature_area
+    mult <- if (level == "max") dt$n else dt$m
+    bar_denom <- max(abs(raw_y * mult), na.rm = TRUE)
+    if (!is.finite(bar_denom) || bar_denom <= 0) {
+      bar_denom <- 1
+    }
+    dt[, `:=`(
+      x_val = if (level == "max") peak_rt else feature_rt,
+      y_val = raw_y / bar_denom,
+      fill_val = get(fill_col)
+    )]
+  } else {
+    dt[, `:=`(
+      x_val = numeric(0L),
+      y_val = numeric(0L),
+      fill_val = factor(character(0L))
+    )]
+  }
+
+  list(dt = dt, chrom = chrom)
+}
+
+#' Build shared pseudochromatogram ggplot from normalized trace and feature bars
+#'
+#' @keywords internal
+#' @noRd
+build_pseudochromatogram_plot <- function(
+  norm_data,
+  palette_values,
+  legend_title,
+  time_min,
+  time_max,
+  legend_guide = ggplot2::waiver()
+) {
+  ggplot2::ggplot() +
+    ggplot2::geom_line(
+      data = norm_data$chrom,
+      mapping = ggplot2::aes(x = rtime, y = y_val),
+      col = "black",
+      linewidth = 0.1
+    ) +
+    ggplot2::geom_bar(
+      data = norm_data$dt,
+      mapping = ggplot2::aes(x = x_val, y = y_val, fill = fill_val),
+      stat = "identity",
+      width = 1
+    ) +
+    ggplot2::scale_fill_manual(
+      values = as.character(palette_values),
+      guide = legend_guide
+    ) +
+    ggplot2::labs(fill = legend_title) +
+    theme_pseudochromatogram(time_min, time_max)
+}
+
 #' Plot pseudochromatogram colored by chemical pathway and superclass
 #'
 #' @param dataframe Prepared `data.table` from `prepare_plot_2()`.
@@ -305,37 +409,21 @@ plot_histograms_confident <- function(
   time_min,
   time_max
 ) {
-  dt <- data.table::copy(data.table::as.data.table(dataframe))
-  dt[, n := .N, by = "peak_area"]
-  dt[, m := .N, by = "feature_area"]
-
-  ggplot2::ggplot() +
-    ggplot2::geom_line(
-      data = chromatogram,
-      mapping = ggplot2::aes(x = rtime, y = intensity / max(intensity)),
-      col = "black",
-      linewidth = 0.1
-    ) +
-    ggplot2::geom_bar(
-      data = dt,
-      mapping = ggplot2::aes(
-        x = switch(level, "max" = peak_rt, "min" = feature_rt),
-        y = switch(
-          level,
-          "max" = peak_area / max(peak_area * n),
-          "min" = feature_area / max(feature_area * m)
-        ),
-        fill = name
-      ),
-      stat = "identity",
-      width = 1
-    ) +
-    ggplot2::scale_fill_manual(
-      values = as.character(levels(dt$color)),
-      guide = ggplot2::guide_legend(ncol = 1)
-    ) +
-    ggplot2::labs(fill = "Chemical Pathway - Superclass") +
-    theme_pseudochromatogram(time_min, time_max)
+  norm <- normalize_pseudo_plot_data(
+    dataframe = dataframe,
+    chromatogram = chromatogram,
+    level = level,
+    mode = "pos",
+    fill_col = "name"
+  )
+  build_pseudochromatogram_plot(
+    norm_data = norm,
+    palette_values = levels(norm$dt$color),
+    legend_title = "Chemical Pathway - Superclass",
+    time_min = time_min,
+    time_max = time_max,
+    legend_guide = ggplot2::guide_legend(ncol = 1)
+  )
 }
 
 #' Plot pseudochromatogram colored by closest taxonomic occurrence
@@ -358,45 +446,20 @@ plot_histograms_taxo <- function(
   time_min,
   time_max
 ) {
-  dt <- data.table::copy(data.table::as.data.table(dataframe))
-  chrom <- data.table::copy(data.table::as.data.table(chromatogram))
-  dt[, n := .N, by = "peak_area"]
-  dt[, m := .N, by = "feature_area"]
-
-  if (mode == "neg") {
-    dt[, `:=`(
-      peak_area = -1 * peak_area,
-      feature_area = -1 * feature_area
-    )]
-    chrom[, intensity := -1 * intensity]
-  }
-
-  ggplot2::ggplot() +
-    ggplot2::geom_line(
-      data = chrom,
-      mapping = ggplot2::aes(x = rtime, y = intensity / max(abs(intensity))),
-      col = "black",
-      linewidth = 0.1
-    ) +
-    ggplot2::geom_bar(
-      data = dt,
-      mapping = ggplot2::aes(
-        x = switch(level, "max" = peak_rt, "min" = feature_rt),
-        y = switch(
-          level,
-          "max" = peak_area / max(abs(peak_area * n)),
-          "min" = feature_area / max(abs(feature_area * m))
-        ),
-        fill = name_2
-      ),
-      stat = "identity",
-      width = 1
-    ) +
-    ggplot2::scale_fill_manual(
-      values = as.character(levels(dt$color_2))
-    ) +
-    ggplot2::labs(fill = "Already reported in") +
-    theme_pseudochromatogram(time_min, time_max)
+  norm <- normalize_pseudo_plot_data(
+    dataframe = dataframe,
+    chromatogram = chromatogram,
+    level = level,
+    mode = mode,
+    fill_col = "name_2"
+  )
+  build_pseudochromatogram_plot(
+    norm_data = norm,
+    palette_values = levels(norm$dt$color_2),
+    legend_title = "Already reported in",
+    time_min = time_min,
+    time_max = time_max
+  )
 }
 
 #' Plot horizontal stacked bar chart of chemical classes across samples/taxa

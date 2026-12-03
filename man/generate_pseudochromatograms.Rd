@@ -111,8 +111,8 @@ Default is \code{TRUE}.}
 
 \item{correct_acn}{Logical; apply empirical acetonitrile gradient response
 correction to CAD peak areas via the internal \code{predict_response()} model
-(default empirical coefficients are unverified and singular near 70.9\% ACN).
-Default is \code{FALSE}.}
+(default empirical coefficients are unverified and singular near 70.9\%
+ACN). Default is \code{FALSE}.}
 
 \item{acn_time}{Numeric; gradient time in minutes to reach 100\% acetonitrile
 when \code{correct_acn = TRUE}. Default is \code{30.5}.}

@@ -44,6 +44,7 @@ utils::globalVariables(
     "feature_pred_tax_npc_03cla_score",
     "feature_pred_tax_npc_03cla_val",
     "feature_rt",
+    "fill_val",
     "group",
     "height",
     "i.parents",
@@ -142,6 +143,8 @@ utils::globalVariables(
     "values_2.y",
     "values_3",
     "valuez",
-    "weight"
+    "weight",
+    "x_val",
+    "y_val"
   )
 )
