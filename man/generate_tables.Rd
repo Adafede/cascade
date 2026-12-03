@@ -6,9 +6,11 @@
 \usage{
 generate_tables(
   annotations = NULL,
+  annotations_negative = NULL,
   file_negative = NULL,
   file_positive = NULL,
   min_confidence = 0.4,
+  rt_tolerance = 0.05,
   show_example = FALSE,
   export_csv = TRUE,
   export_html = TRUE,
@@ -17,8 +19,11 @@ generate_tables(
 )
 }
 \arguments{
-\item{annotations}{Path to TIMA annotations \code{.tsv} file (optional when
-\code{show_example = TRUE}).}
+\item{annotations}{Path to positive-mode (or single-mode) TIMA annotations
+\code{.tsv} file (optional when \code{show_example = TRUE}).}
+
+\item{annotations_negative}{Optional path to negative-mode TIMA annotations
+\code{.tsv} file. When \code{NULL}, \code{annotations} is used for negative-mode features.}
 
 \item{file_negative}{Path to negative-mode informed features \code{.tsv} file
 (optional).}
@@ -28,6 +33,9 @@ generate_tables(
 
 \item{min_confidence}{Minimum final annotation confidence score. Default is
 \code{0.4}.}
+
+\item{rt_tolerance}{Retention time window (in minutes) for 1D non-maximum
+suppression across consolidated peaks. Default is \code{0.05}.}
 
 \item{show_example}{Logical; use bundled example data. Default is \code{FALSE}.}
 

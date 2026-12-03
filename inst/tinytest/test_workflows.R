@@ -529,6 +529,132 @@ local({
       ),
       pattern = "At least one of"
     )
+
+    # Multi-mode collision + distinct peak areas + rt_tolerance (F22, F23)
+    ann_neg_tsv <- file.path(wf_dir, "ann_neg.tsv")
+    pos_mm_tsv <- file.path(wf_dir, "pos_mm.tsv")
+    neg_mm_tsv <- file.path(wf_dir, "neg_mm.tsv")
+    data.table::fwrite(
+      data.table::data.table(
+        sample = c("s1", "s1"),
+        peak_id = c(1L, 2L),
+        peak_rt_min = c(1.0, 2.0),
+        peak_rt_apex = c(1.50, 2.50),
+        peak_rt_max = c(2.2, 3.0),
+        peak_area = c(100, 300),
+        feature_id = c(1L, 2L),
+        feature_rt = c(1.50, 2.50),
+        feature_mz = c(300.1, 400.2),
+        feature_area = c(1000, 2000),
+        comparison_score = c(0.95, 0.90)
+      ),
+      pos_mm_tsv,
+      sep = "\t"
+    )
+    data.table::fwrite(
+      data.table::data.table(
+        sample = c("s1", "s1"),
+        peak_id = c(1L, 2L),
+        peak_rt_min = c(4.0, 4.4),
+        peak_rt_apex = c(4.50, 4.58),
+        peak_rt_max = c(5.0, 5.1),
+        peak_area = c(200, 400),
+        feature_id = c(1L, 3L),
+        feature_rt = c(4.50, 4.58),
+        feature_mz = c(298.1, 350.1),
+        feature_area = c(900, 1200),
+        comparison_score = c(0.92, 0.88)
+      ),
+      neg_mm_tsv,
+      sep = "\t"
+    )
+    data.table::fwrite(
+      data.table::data.table(
+        feature_id = c(1L, 3L),
+        feature_mz = c(298.1, 350.1),
+        feature_rt = c(4.50, 4.58),
+        candidate_structure_smiles_no_stereo = c("CCC", "CCCC"),
+        candidate_structure_inchikey_connectivity_layer = c(
+          "IK_NEG1",
+          "IK_NEG3"
+        ),
+        candidate_structure_molecular_formula = c("C3H8", "C4H10"),
+        candidate_count_similarity_peaks_matched = c(5L, 5L),
+        candidate_score_similarity = c(0.9, 0.85),
+        score_initial = c(0.9, 0.85),
+        score_biological = c(0.8, 0.8),
+        score_chemical = c(0.8, 0.8),
+        score_final = c(0.90, 0.60),
+        candidate_structure_organism_occurrence_closest = c(
+          "Swertia",
+          "Swertia"
+        ),
+        feature_pred_tax_npc_01pat_val = c("Alkaloids", "Polyketides"),
+        feature_pred_tax_npc_02sup_val = c("Indole", "Macrolides"),
+        feature_pred_tax_npc_03cla_val = c("Simple", "Ansamycins"),
+        feature_pred_tax_npc_01pat_score = c(0.9, 0.9),
+        feature_pred_tax_npc_02sup_score = c(0.9, 0.9),
+        feature_pred_tax_npc_03cla_score = c(0.9, 0.9),
+        candidate_structure_tax_npc_01pat = c("Alkaloids", "Polyketides"),
+        candidate_structure_tax_npc_02sup = c("Indole", "Macrolides"),
+        candidate_structure_tax_npc_03cla = c("Simple", "Ansamycins")
+      ),
+      ann_neg_tsv,
+      sep = "\t"
+    )
+
+    # With rt_tolerance = 0.05, neg peaks 4.50 and 4.58 are both retained and
+    # feature_id=1 in pos (IK1) and feature_id=1 in neg (IK_NEG1) stay distinct
+    gt_mm <- generate_tables(
+      annotations = ann_tsv,
+      annotations_negative = ann_neg_tsv,
+      file_positive = pos_mm_tsv,
+      file_negative = neg_mm_tsv,
+      rt_tolerance = 0.05,
+      show_example = FALSE,
+      export_csv = FALSE,
+      export_html = FALSE
+    )$csv_table
+    expect_identical(nrow(gt_mm), 4L)
+    expect_identical(
+      gt_mm[["InChIKey no stereo"]],
+      c("IK1", "IK2", "IK_NEG1", "IK_NEG3")
+    )
+    expect_equal(gt_mm[["Peak Area [%]"]], c(10, 30, 20, 40), tolerance = 1e-12)
+
+    # With rt_tolerance = 0.1, neg peak at 4.58 (lower score) is suppressed
+    gt_mm_tol <- generate_tables(
+      annotations = ann_tsv,
+      annotations_negative = ann_neg_tsv,
+      file_positive = pos_mm_tsv,
+      file_negative = neg_mm_tsv,
+      rt_tolerance = 0.1,
+      show_example = FALSE,
+      export_csv = FALSE,
+      export_html = FALSE
+    )$csv_table
+    expect_identical(nrow(gt_mm_tol), 3L)
+    expect_identical(
+      gt_mm_tol[["InChIKey no stereo"]],
+      c("IK1", "IK2", "IK_NEG1")
+    )
+    expect_equal(
+      gt_mm_tol[["Peak Area [%]"]],
+      round(100 * c(100, 300, 200) / 600, 2),
+      tolerance = 1e-12
+    )
+
+    expect_error(
+      generate_tables(
+        annotations = ann_tsv,
+        file_positive = pos_mm_tsv,
+        rt_tolerance = -1,
+        show_example = FALSE,
+        export_csv = FALSE,
+        export_html = FALSE
+      ),
+      pattern = "rt_tolerance"
+    )
   })
 })
 
