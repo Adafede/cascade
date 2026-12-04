@@ -585,6 +585,14 @@ expect_error(
   extract_chromatogram(list(bpi = df_c1), type = "pda", headers = NULL),
   pattern = "Detector 'pda' chromatogram not found"
 )
+expect_error(
+  extract_chromatogram(
+    list(df_c1),
+    type = "pda",
+    headers = c(cad = "a", pda = "b")
+  ),
+  pattern = "Detector 'pda' chromatogram not found"
+)
 
 # preprocess_chromatograms() empty window and all-NA intensity raw path
 prep_empty_win <- preprocess_chromatograms(
