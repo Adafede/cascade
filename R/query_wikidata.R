@@ -12,7 +12,13 @@ validate_sparql_args <- function(
   headers,
   post
 ) {
-  assert_scalar_chr <- function(val, nm) {
+  chr_args <- list(
+    sparql_query = sparql_query,
+    endpoint = endpoint,
+    agent = agent
+  )
+  for (nm in names(chr_args)) {
+    val <- chr_args[[nm]]
     if (!is.character(val) || length(val) != 1L || is.na(val)) {
       stop(
         "`",
@@ -22,7 +28,9 @@ validate_sparql_args <- function(
       )
     }
   }
-  assert_scalar_lgl <- function(val, nm) {
+  lgl_args <- list(remove_url = remove_url, fallback = fallback, post = post)
+  for (nm in names(lgl_args)) {
+    val <- lgl_args[[nm]]
     if (!is.logical(val) || length(val) != 1L || is.na(val)) {
       stop(
         "`",
@@ -32,11 +40,6 @@ validate_sparql_args <- function(
       )
     }
   }
-
-  assert_scalar_chr(sparql_query, "sparql_query")
-  assert_scalar_lgl(remove_url, "remove_url")
-  assert_scalar_chr(endpoint, "endpoint")
-  assert_scalar_chr(agent, "agent")
   valid_headers <- is.null(headers) ||
     (is.character(headers) && length(headers) == 1L && !is.na(headers))
   if (!valid_headers) {
@@ -56,8 +59,6 @@ validate_sparql_args <- function(
       call. = FALSE
     )
   }
-  assert_scalar_lgl(fallback, "fallback")
-  assert_scalar_lgl(post, "post")
   invisible(TRUE)
 }
 
@@ -85,6 +86,63 @@ strip_wikidata_prefix <- function(dt) {
   dt
 }
 
+#' Configure curl handle and request URL for a SPARQL query
+#'
+#' @keywords internal
+#' @noRd
+configure_sparql_handle <- function(
+  ep,
+  sparql_query,
+  agent,
+  timeout,
+  accept,
+  use_post
+) {
+  h <- curl::new_handle()
+  curl::handle_setheaders(
+    h,
+    "Accept" = accept,
+    "Accept-Encoding" = "gzip, deflate",
+    "User-Agent" = agent
+  )
+  curl::handle_setopt(
+    h,
+    timeout_ms = as.integer(ceiling(timeout * 1000)),
+    followlocation = 1L
+  )
+  if (use_post) {
+    curl::handle_setopt(
+      h,
+      post = 1L,
+      postfields = paste0("query=", curl::curl_escape(sparql_query))
+    )
+    curl::handle_setheaders(
+      h,
+      "Content-Type" = "application/x-www-form-urlencoded"
+    )
+    return(list(handle = h, url = ep))
+  }
+  list(handle = h, url = build_sparql_url(ep, sparql_query))
+}
+
+#' Clean SPARQL TSV literal formatting and leading `?` header prefixes
+#'
+#' @keywords internal
+#' @noRd
+clean_sparql_tsv_literals <- function(dt) {
+  data.table::setnames(dt, sub("^\\?", "", names(dt)))
+  if (nrow(dt) > 0L) {
+    for (j in which(vapply(dt, is.character, logical(1L)))) {
+      v <- dt[[j]]
+      v <- sub("^<(.+)>$", "\\1", v)
+      v <- sub('^"(.*)"(@[a-zA-Z0-9-]+|\\^\\^<[^>]+>)?$', "\\1", v)
+      v <- gsub('\\"', '"', v, fixed = TRUE)
+      data.table::set(dt, j = j, value = v)
+    }
+  }
+  dt
+}
+
 #' Download and parse a CSV or TSV SPARQL response
 #'
 #' @keywords internal
@@ -102,35 +160,20 @@ parse_sparql_delimited <- function(
   tmp <- tempfile(fileext = if (sep == "\t") ".tsv" else ".csv")
   on.exit(unlink(tmp), add = TRUE)
 
-  h <- curl::new_handle()
-  curl::handle_setheaders(
-    h,
-    "Accept" = accept,
-    "Accept-Encoding" = "gzip, deflate",
-    "User-Agent" = agent
+  req <- configure_sparql_handle(
+    ep = ep,
+    sparql_query = sparql_query,
+    agent = agent,
+    timeout = timeout,
+    accept = accept,
+    use_post = use_post
   )
-  curl::handle_setopt(
-    h,
-    timeout_ms = as.integer(ceiling(timeout * 1000)),
-    followlocation = 1L
+  curl::curl_download(
+    req$url,
+    destfile = tmp,
+    handle = req$handle,
+    quiet = TRUE
   )
-
-  if (use_post) {
-    curl::handle_setopt(
-      h,
-      post = 1L,
-      postfields = paste0("query=", curl::curl_escape(sparql_query))
-    )
-    curl::handle_setheaders(
-      h,
-      "Content-Type" = "application/x-www-form-urlencoded"
-    )
-    url <- ep
-  } else {
-    url <- build_sparql_url(ep, sparql_query)
-  }
-
-  curl::curl_download(url, destfile = tmp, handle = h, quiet = TRUE)
 
   first_line <- if (file.exists(tmp) && file.size(tmp) > 0L) {
     readLines(tmp, n = 1L, warn = FALSE)
@@ -164,18 +207,8 @@ parse_sparql_delimited <- function(
   )
 
   if (sep == "\t") {
-    data.table::setnames(dt, sub("^\\?", "", names(dt)))
-    if (nrow(dt) > 0L) {
-      for (j in which(vapply(dt, is.character, logical(1L)))) {
-        v <- dt[[j]]
-        v <- sub("^<(.+)>$", "\\1", v)
-        v <- sub('^"(.*)"(@[a-zA-Z0-9-]+|\\^\\^<[^>]+>)?$', "\\1", v)
-        v <- gsub('\\"', '"', v, fixed = TRUE)
-        data.table::set(dt, j = j, value = v)
-      }
-    }
+    dt <- clean_sparql_tsv_literals(dt)
   }
-
   if (remove_url && nrow(dt) > 0L) {
     dt <- strip_wikidata_prefix(dt)
   }
@@ -238,6 +271,27 @@ execute_sparql_endpoint <- function(
   )
 }
 
+#' Normalize legacy positional arguments for `query_wikidata()`
+#'
+#' @keywords internal
+#' @noRd
+normalize_legacy_query_args <- function(timeout, headers, fallback) {
+  if (is.character(timeout) && length(timeout) == 1L && is.null(headers)) {
+    headers <- timeout
+    timeout <- 3600L
+  }
+  if (
+    !is.null(headers) &&
+      is.numeric(headers) &&
+      (is.logical(timeout) || is.numeric(timeout))
+  ) {
+    fallback <- as.logical(timeout)[1L]
+    timeout <- headers
+    headers <- NULL
+  }
+  list(timeout = timeout, headers = headers, fallback = fallback)
+}
+
 #' Query a SPARQL endpoint
 #'
 #' Performs a SPARQL query against Wikidata (or another SPARQL 1.1 endpoint)
@@ -288,20 +342,10 @@ query_wikidata <- function(
   headers = NULL,
   post = FALSE
 ) {
-  if (is.character(timeout) && length(timeout) == 1L && is.null(headers)) {
-    headers <- timeout
-    timeout <- 3600L
-  }
-
-  if (
-    !is.null(headers) &&
-      is.numeric(headers) &&
-      (is.logical(timeout) || is.numeric(timeout))
-  ) {
-    fallback <- as.logical(timeout)[1L]
-    timeout <- headers
-    headers <- NULL
-  }
+  legacy <- normalize_legacy_query_args(timeout, headers, fallback)
+  timeout <- legacy$timeout
+  headers <- legacy$headers
+  fallback <- legacy$fallback
 
   validate_sparql_args(
     sparql_query = sparql_query,

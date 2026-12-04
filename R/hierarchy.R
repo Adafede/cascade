@@ -126,8 +126,8 @@ normalize_hierarchy_input <- function(dataframe, type) {
     ]
     dt_in[, chemical_pathway := best_candidate_1]
 
-    is_not_conf <- grepl("notConfident", dt_in$best_candidate_2) |
-      grepl("notConfident", dt_in$best_candidate_1)
+    is_not_conf <- grepl("notConfident", dt_in$best_candidate_2, fixed = TRUE) |
+      grepl("notConfident", dt_in$best_candidate_1, fixed = TRUE)
     df_not_conf <- dt_in[is_not_conf]
     if (nrow(df_not_conf) > 0L) {
       df_not_conf[, `:=`(

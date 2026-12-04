@@ -328,7 +328,10 @@ hierarchies_grouped_progress <- function(xs) {
   lapply(xs, function(x) {
     dt <- data.table::copy(data.table::as.data.table(x))
     if (nrow(dt) != 0L) {
-      non_var_taxa <- unique(dt[!grepl("var. ", taxaLabels), list(taxa)])
+      non_var_taxa <- unique(dt[
+        !grepl("var. ", taxaLabels, fixed = TRUE),
+        list(taxa)
+      ])
       if (nrow(non_var_taxa) != 1L) {
         prepare_literature_hierarchy(dt)
       } else {

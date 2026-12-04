@@ -176,14 +176,13 @@ fit_peak_nlminb <- function(start, objective, lower, upper, max_iter, model) {
     return(list(par = start, objective = Inf, convergence = 1L))
   }
   start_clamped <- pmin(upper, pmax(lower, start))
-  safe_obj <- function(p) {
-    val <- objective(p)
-    if (!is.finite(val)) .Machine$double.xmax else val
-  }
   tryCatch(
     stats::nlminb(
       start = start_clamped,
-      objective = safe_obj,
+      objective = function(p) {
+        val <- objective(p)
+        if (is.finite(val)) val else .Machine$double.xmax
+      },
       lower = lower,
       upper = upper,
       control = list(
@@ -207,6 +206,100 @@ fit_peak_nlminb <- function(start, objective, lower, upper, max_iter, model) {
 
 #' @keywords internal
 #' @noRd
+fit_gaussian_peak <- function(
+  peak_loc,
+  x_obs,
+  y_obs,
+  hh,
+  row_pos,
+  max_iter,
+  c_fwhm
+) {
+  n_pk <- length(peak_loc)
+  sd_init <- (hh$a_half + hh$b_half) / c_fwhm
+  mu_fit <- hh$mu_init
+  sd_fit <- sd_init
+  h_fit <- hh$start_height
+  if (max_iter > 0L && length(y_obs) >= 3L && hh$start_height > 0) {
+    obj_g <- function(p) {
+      sum((y_obs - gaussian_peak_fn(x_obs, p[1L], p[2L], p[3L]))^2)
+    }
+    opt_g <- fit_peak_nlminb(
+      start = c(hh$mu_init, sd_init, hh$start_height),
+      objective = obj_g,
+      lower = c(row_pos[2L], 1e-3, hh$start_height * 0.2),
+      upper = c(row_pos[3L], max(n_pk, sd_init * 5), hh$start_height * 2.0),
+      max_iter = max_iter,
+      model = "gaussian"
+    )
+    if (
+      is.finite(opt_g$objective) &&
+        opt_g$objective < obj_g(c(hh$mu_init, sd_init, hh$start_height))
+    ) {
+      mu_fit <- opt_g$par[1L]
+      sd_fit <- opt_g$par[2L]
+      h_fit <- opt_g$par[3L]
+    }
+  }
+  list(
+    y_fit = gaussian_peak_fn(peak_loc, mu_fit, sd_fit, h_fit),
+    sd_fit = sd_fit,
+    tau_fit = NA_real_,
+    fwhm_fit = c_fwhm * sd_fit,
+    h_fit = h_fit
+  )
+}
+
+#' @keywords internal
+#' @noRd
+fit_egh_peak <- function(peak_loc, x_obs, y_obs, hh, row_pos, max_iter) {
+  n_pk <- length(peak_loc)
+  # Lan & Jorgenson (2001) analytical EGH parameter initialization
+  sd_init <- sqrt((hh$a_half * hh$b_half) / (2 * log(2)))
+  tau_init <- (hh$a_half - hh$b_half) / log(2)
+  mu_fit <- hh$mu_init
+  sd_fit <- sd_init
+  tau_fit <- tau_init
+  h_fit <- hh$start_height
+  if (max_iter > 0L && length(y_obs) >= 4L && hh$start_height > 0) {
+    obj_egh <- function(p) {
+      sum((y_obs - egh_peak_fn(x_obs, p[1L], p[2L], p[4L], p[3L]))^2)
+    }
+    opt_e <- fit_peak_nlminb(
+      start = c(hh$mu_init, sd_init, tau_init, hh$start_height),
+      objective = obj_egh,
+      lower = c(row_pos[2L], 1e-3, -n_pk * 2, hh$start_height * 0.2),
+      upper = c(
+        row_pos[3L],
+        max(n_pk, sd_init * 5),
+        n_pk * 2,
+        hh$start_height * 2.0
+      ),
+      max_iter = max_iter,
+      model = "egh"
+    )
+    if (
+      is.finite(opt_e$objective) &&
+        opt_e$objective <
+          obj_egh(c(hh$mu_init, sd_init, tau_init, hh$start_height))
+    ) {
+      mu_fit <- opt_e$par[1L]
+      sd_fit <- opt_e$par[2L]
+      tau_fit <- opt_e$par[3L]
+      h_fit <- opt_e$par[4L]
+    }
+  }
+  list(
+    y_fit = egh_peak_fn(peak_loc, mu_fit, sd_fit, h_fit, tau_fit),
+    sd_fit = sd_fit,
+    tau_fit = tau_fit,
+    fwhm_fit = sqrt(8 * log(2) * sd_fit^2 + (log(2) * tau_fit)^2),
+    h_fit = h_fit
+  )
+}
+
+#' @keywords internal
+#' @noRd
 fit_single_peak <- function(row_pos, y, fit, max_iter) {
   xloc <- row_pos[1L]
   peak_loc <- seq.int(row_pos[2L], row_pos[3L])
@@ -215,7 +308,6 @@ fit_single_peak <- function(row_pos, y, fit, max_iter) {
   valid_obs <- !is.na(y_pk)
   x_obs <- peak_loc[valid_obs]
   y_obs <- y_pk[valid_obs]
-  n_obs <- length(y_obs)
   apex_obs <- which.max(y_obs)
 
   hh <- estimate_half_height_bounds(x_obs, y_obs, apex_obs, row_pos)
@@ -234,76 +326,14 @@ fit_single_peak <- function(row_pos, y, fit, max_iter) {
     ))
   }
 
-  if (fit == "gaussian") {
-    sd_init <- (hh$a_half + hh$b_half) / c_fwhm
-    mu_fit <- hh$mu_init
-    sd_fit <- sd_init
-    h_fit <- hh$start_height
-    if (max_iter > 0L && n_obs >= 3L && hh$start_height > 0) {
-      obj_g <- function(p) {
-        sum((y_obs - gaussian_peak_fn(x_obs, p[1L], p[2L], p[3L]))^2)
-      }
-      opt_g <- fit_peak_nlminb(
-        start = c(hh$mu_init, sd_init, hh$start_height),
-        objective = obj_g,
-        lower = c(row_pos[2L], 1e-3, hh$start_height * 0.2),
-        upper = c(row_pos[3L], max(n_pk, sd_init * 5), hh$start_height * 2.0),
-        max_iter = max_iter,
-        model = "gaussian"
-      )
-      if (
-        is.finite(opt_g$objective) &&
-          opt_g$objective < obj_g(c(hh$mu_init, sd_init, hh$start_height))
-      ) {
-        mu_fit <- opt_g$par[1L]
-        sd_fit <- opt_g$par[2L]
-        h_fit <- opt_g$par[3L]
-      }
-    }
-    y_fit <- gaussian_peak_fn(peak_loc, mu_fit, sd_fit, h_fit)
-    fwhm_fit <- c_fwhm * sd_fit
+  fitted <- if (fit == "gaussian") {
+    fit_gaussian_peak(peak_loc, x_obs, y_obs, hh, row_pos, max_iter, c_fwhm)
   } else {
-    # Lan & Jorgenson (2001) analytical EGH parameter initialization
-    sd_init <- sqrt((hh$a_half * hh$b_half) / (2 * log(2)))
-    tau_init <- (hh$a_half - hh$b_half) / log(2)
-    mu_fit <- hh$mu_init
-    sd_fit <- sd_init
-    tau_fit <- tau_init
-    h_fit <- hh$start_height
-    if (max_iter > 0L && n_obs >= 4L && hh$start_height > 0) {
-      obj_egh <- function(p) {
-        sum((y_obs - egh_peak_fn(x_obs, p[1L], p[2L], p[4L], p[3L]))^2)
-      }
-      opt_e <- fit_peak_nlminb(
-        start = c(hh$mu_init, sd_init, tau_init, hh$start_height),
-        objective = obj_egh,
-        lower = c(row_pos[2L], 1e-3, -n_pk * 2, hh$start_height * 0.2),
-        upper = c(
-          row_pos[3L],
-          max(n_pk, sd_init * 5),
-          n_pk * 2,
-          hh$start_height * 2.0
-        ),
-        max_iter = max_iter,
-        model = "egh"
-      )
-      if (
-        is.finite(opt_e$objective) &&
-          opt_e$objective <
-            obj_egh(c(hh$mu_init, sd_init, tau_init, hh$start_height))
-      ) {
-        mu_fit <- opt_e$par[1L]
-        sd_fit <- opt_e$par[2L]
-        tau_fit <- opt_e$par[3L]
-        h_fit <- opt_e$par[4L]
-      }
-    }
-    y_fit <- egh_peak_fn(peak_loc, mu_fit, sd_fit, h_fit, tau_fit)
-    fwhm_fit <- sqrt(8 * log(2) * sd_fit^2 + (log(2) * tau_fit)^2)
+    fit_egh_peak(peak_loc, x_obs, y_obs, hh, row_pos, max_iter)
   }
 
-  area <- sum((y_fit[-1L] + y_fit[-n_pk]) / 2, na.rm = TRUE)
-  yf_v <- y_fit[valid_obs]
+  area <- sum((fitted$y_fit[-1L] + fitted$y_fit[-n_pk]) / 2, na.rm = TRUE)
+  yf_v <- fitted$y_fit[valid_obs]
   dy <- yf_v - mean(yf_v)
   dx <- y_obs - mean(y_obs)
   ssx <- sum(dx * dx)
@@ -320,9 +350,9 @@ fit_single_peak <- function(row_pos, y, fit, max_iter) {
       rt = xloc,
       start = row_pos[2L],
       end = row_pos[3L],
-      sd = sd_fit,
-      FWHM = fwhm_fit,
-      height = h_fit,
+      sd = fitted$sd_fit,
+      FWHM = fitted$fwhm_fit,
+      height = fitted$h_fit,
       area = area,
       r.squared = r_sq
     )
@@ -331,10 +361,10 @@ fit_single_peak <- function(row_pos, y, fit, max_iter) {
       rt = xloc,
       start = row_pos[2L],
       end = row_pos[3L],
-      sd = sd_fit,
-      tau = tau_fit,
-      FWHM = fwhm_fit,
-      height = h_fit,
+      sd = fitted$sd_fit,
+      tau = fitted$tau_fit,
+      FWHM = fitted$fwhm_fit,
+      height = fitted$h_fit,
       area = area,
       r.squared = r_sq
     )
@@ -370,9 +400,39 @@ convert_peak_indices_to_times <- function(x, chrom_list, idx, tfac) {
   )
   x[, c("sd", "FWHM", "area")] <- x[, c("sd", "FWHM", "area")] * tdiff * tfac
   if (!is.null(x$tau)) {
-    x[, c("tau")] <- x[, c("tau")] * tdiff * tfac
+    x[, "tau"] <- x[, "tau"] * tdiff * tfac
   }
   x
+}
+
+#' @keywords internal
+#' @noRd
+resolve_lambda_index <- function(x, lambda) {
+  cnames <- colnames(x)
+  lambda_idx <- if (lambda == "max") {
+    col_max <- apply(x, 2L, function(v) {
+      if (any(is.finite(v))) max(v, na.rm = TRUE) else -Inf
+    })
+    which.max(col_max)
+  } else if (ncol(x) == 1L) {
+    1L
+  } else {
+    hit <- match(lambda, cnames)
+    if (!is.na(hit)) {
+      hit
+    } else {
+      lam_num <- as_numeric_clean(lambda)
+      col_nums <- as_numeric_clean(cnames)
+      if (is.finite(lam_num)) which(col_nums == lam_num) else integer(0L)
+    }
+  }
+  if (length(lambda_idx) == 0L || is.na(lambda_idx[1L])) {
+    stop(
+      "The specified wavelength (`lambda`) could not be found!",
+      call. = FALSE
+    )
+  }
+  lambda_idx[1L]
 }
 
 #' Detect and integrate chromatographic peaks
@@ -403,7 +463,7 @@ convert_peak_indices_to_times <- function(x, chrom_list, idx, tfac) {
 #' @noRd
 get_peaks <- function(
   chrom_list,
-  lambdas,
+  lambdas = NULL,
   fit = c("egh", "gaussian", "raw"),
   sd.max = 50, # nolint: object_name_linter.
   max.iter = 100, # nolint: object_name_linter.
@@ -419,7 +479,7 @@ get_peaks <- function(
   if (is.matrix(chrom_list)) {
     chrom_list <- list(chrom_list)
   }
-  if (missing(lambdas)) {
+  if (is.null(lambdas)) {
     if (ncol(chrom_list[[1L]]) == 1L) {
       lambdas <- colnames(chrom_list[[1L]])
     } else {
@@ -471,32 +531,8 @@ get_peaks <- function(
 
   result <- lapply(seq_along(chrom_list), function(sample) {
     x <- chrom_list[[sample]]
-    cnames <- colnames(x)
     ptable <- lapply(lambdas, function(lambda) {
-      lambda_idx <- if (lambda == "max") {
-        col_max <- apply(x, 2L, function(v) {
-          if (any(is.finite(v))) max(v, na.rm = TRUE) else -Inf
-        })
-        which.max(col_max)
-      } else if (ncol(x) == 1L) {
-        1L
-      } else {
-        hit <- match(lambda, cnames)
-        if (!is.na(hit)) {
-          hit
-        } else {
-          lam_num <- as_numeric_clean(lambda)
-          col_nums <- as_numeric_clean(cnames)
-          if (is.finite(lam_num)) which(col_nums == lam_num) else integer(0L)
-        }
-      }
-      if (length(lambda_idx) == 0L || is.na(lambda_idx[1L])) {
-        stop(
-          "The specified wavelength (`lambda`) could not be found!",
-          call. = FALSE
-        )
-      }
-      y <- x[, lambda_idx[1L]]
+      y <- x[, resolve_lambda_index(x, lambda)]
       pos <- find_peaks_1d(y, noise_threshold = noise_threshold, ...)
       ny <- length(y)
       on_edge <- pos$pos <= 1L |

@@ -38,7 +38,50 @@ fetch_query_template <- function(query_url) {
       call. = FALSE
     )
   }
-  paste0(readLines(query_url, warn = FALSE), collapse = "\n")
+  paste(readLines(query_url, warn = FALSE), collapse = "\n")
+}
+
+#' Build default Wikidata chemotaxonomic SPARQL query template
+#'
+#' @keywords internal
+#' @noRd
+default_wikidata_template <- function(start, end) {
+  unbounded_dates <- identical(as.character(start), "0") &&
+    identical(as.character(end), "9999")
+  date_clause <- if (unbounded_dates) {
+    "    OPTIONAL { ?references wdt:P577 ?art_date. }\n"
+  } else {
+    "    ?references wdt:P577 ?art_date.\n"
+  }
+  date_filter <- if (unbounded_dates) {
+    ""
+  } else {
+    "  FILTER(((YEAR(?art_date)) >= 0 ) && ((YEAR(?art_date)) <= 9999 ))\n"
+  }
+  paste0(
+    "SELECT DISTINCT ?structure ?structureLabel ?structure_id ",
+    "?structureSmiles ?taxaLabels ?taxa ?referencesLabels ",
+    "?references_ids ?references WHERE {\n",
+    "  ?taxa (wdt:P171*) wd:Q158572;\n",
+    "  wdt:P225 ?taxaLabels.\n",
+    "  ?structure wdt:P235 ?structure_id;\n",
+    "  wdt:P233 ?structureSmiles;\n",
+    "  p:P703 ?statement.\n",
+    "  ?statement ps:P703 ?taxa;\n",
+    "  prov:wasDerivedFrom ?ref.\n",
+    "  FILTER NOT EXISTS { ",
+    "?statement wikibase:rank wikibase:DeprecatedRank }\n",
+    "  ?ref pr:P248 ?references.\n",
+    "  SERVICE <https://query-scholarly.wikidata.org/sparql> {\n",
+    "    ?references wdt:P1476 ?referencesLabels.\n",
+    "    OPTIONAL { ?references wdt:P356 ?references_ids. }\n",
+    date_clause,
+    "  }\n",
+    date_filter,
+    "  SERVICE wikibase:label { ",
+    "bd:serviceParam wikibase:language \"[AUTO_LANGUAGE], mul, en\". }\n",
+    "}\nLIMIT 1000000"
+  )
 }
 
 #' Build parameterized SPARQL queries for a list of taxon QIDs
@@ -88,46 +131,10 @@ queries_progress <- function(
     }))
   }
 
-  unbounded_dates <- identical(as.character(start), "0") &&
-    identical(as.character(end), "9999")
-
   query_template <- if (!is.null(query_url)) {
     fetch_query_template(query_url)
   } else {
-    date_clause <- if (unbounded_dates) {
-      "    OPTIONAL { ?references wdt:P577 ?art_date. }\n"
-    } else {
-      "    ?references wdt:P577 ?art_date.\n"
-    }
-    date_filter <- if (unbounded_dates) {
-      ""
-    } else {
-      "  FILTER(((YEAR(?art_date)) >= 0 ) && ((YEAR(?art_date)) <= 9999 ))\n"
-    }
-    paste0(
-      "SELECT DISTINCT ?structure ?structureLabel ?structure_id ",
-      "?structureSmiles ?taxaLabels ?taxa ?referencesLabels ",
-      "?references_ids ?references WHERE {\n",
-      "  ?taxa (wdt:P171*) wd:Q158572;\n",
-      "  wdt:P225 ?taxaLabels.\n",
-      "  ?structure wdt:P235 ?structure_id;\n",
-      "  wdt:P233 ?structureSmiles;\n",
-      "  p:P703 ?statement.\n",
-      "  ?statement ps:P703 ?taxa;\n",
-      "  prov:wasDerivedFrom ?ref.\n",
-      "  FILTER NOT EXISTS { ",
-      "?statement wikibase:rank wikibase:DeprecatedRank }\n",
-      "  ?ref pr:P248 ?references.\n",
-      "  SERVICE <https://query-scholarly.wikidata.org/sparql> {\n",
-      "    ?references wdt:P1476 ?referencesLabels.\n",
-      "    OPTIONAL { ?references wdt:P356 ?references_ids. }\n",
-      date_clause,
-      "  }\n",
-      date_filter,
-      "  SERVICE wikibase:label { ",
-      "bd:serviceParam wikibase:language \"[AUTO_LANGUAGE], mul, en\". }\n",
-      "}\nLIMIT 1000000"
-    )
+    default_wikidata_template(start, end)
   }
 
   lapply(xs, function(taxon_qid) {
