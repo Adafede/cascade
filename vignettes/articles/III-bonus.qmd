@@ -37,7 +37,7 @@ vignette: >
 #| include: false
 
 library("cascade")
-old_wd <- setwd(tempdir())
+knitr::opts_knit$set(root.dir = tempdir())
 ```
 
 This vignette describes some additional bonus helper functions. A lot of it is
@@ -100,10 +100,3 @@ We hope you enjoyed using **CASCADE** and are pleased to hear from you!
 For any remark or suggestion, please [file an
 issue](https://github.com/adafede/cascade/issues) or feel free to contact us
 directly.
-
-```{r}
-#| label: cleanup
-#| include: false
-
-setwd(old_wd)
-```

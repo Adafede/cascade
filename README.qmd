@@ -103,8 +103,8 @@ prepare_tima_annotations(show_example = TRUE) |>
   plot_tima()
 ```
 
-Further step-by-step examples are available in the
-[articles](https://adafede.github.io/cascade/articles/).
+Further step-by-step examples are available in the [get started
+vignette](https://adafede.github.io/cascade/vignettes/cascade.html).
 
 ## Scope and Limitations
 
