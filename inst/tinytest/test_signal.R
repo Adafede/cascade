@@ -581,6 +581,10 @@ ext_pos <- extract_chromatogram(
   headers = c(cad = "a", pda = "b")
 )
 expect_identical(ext_pos$intensity, c(30, 40))
+expect_error(
+  extract_chromatogram(list(bpi = df_c1), type = "pda", headers = NULL),
+  pattern = "Detector 'pda' chromatogram not found"
+)
 
 # preprocess_chromatograms() empty window and all-NA intensity raw path
 prep_empty_win <- preprocess_chromatograms(
