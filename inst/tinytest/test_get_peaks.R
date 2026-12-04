@@ -307,3 +307,94 @@ expect_identical(
   find_peaks_1d(c(1, 2), smooth_type = "none", bounds = FALSE),
   integer(0L)
 )
+expect_identical(
+  find_peaks_1d(
+    c(0, 1, 5, 1, 0, 1, 6, 1, 0),
+    smooth_type = "none",
+    bounds = FALSE
+  ),
+  c(3L, 7L)
+)
+
+# 18. fit_peak_nlminb() guards non-finite bounds, objective, and errors
+fit_peak_nlminb <- utils::getFromNamespace("fit_peak_nlminb", "cascade")
+opt_bad_bounds <- fit_peak_nlminb(
+  start = c(1, 1),
+  objective = function(p) sum(p^2),
+  lower = c(5, 1),
+  upper = c(1, 5),
+  max_iter = 10L,
+  model = "gaussian"
+)
+expect_identical(opt_bad_bounds$convergence, 1L)
+expect_identical(opt_bad_bounds$objective, Inf)
+
+opt_nan_obj <- fit_peak_nlminb(
+  start = 0.2,
+  objective = function(p) if (p[1L] >= 0.4) NA_real_ else (p[1L] - 0.5)^2,
+  lower = 0,
+  upper = 1,
+  max_iter = 20L,
+  model = "gaussian"
+)
+expect_true(opt_nan_obj$par >= 0.2 && opt_nan_obj$par < 0.4)
+expect_true(is.finite(opt_nan_obj$objective))
+
+local({
+  stats_ns <- asNamespace("stats")
+  orig_nlminb <- get("nlminb", envir = stats_ns)
+  unlockBinding("nlminb", stats_ns)
+  on.exit(
+    {
+      if (bindingIsLocked("nlminb", stats_ns)) {
+        unlockBinding("nlminb", stats_ns)
+      }
+      assign("nlminb", orig_nlminb, envir = stats_ns)
+      lockBinding("nlminb", stats_ns)
+    },
+    add = TRUE
+  )
+  assign(
+    "nlminb",
+    function(...) stop("simulated optimizer crash"),
+    envir = stats_ns
+  )
+  expect_warning(
+    opt_err <- fit_peak_nlminb(
+      start = c(2, 1),
+      objective = function(p) sum(p^2),
+      lower = c(0, 0),
+      upper = c(5, 5),
+      max_iter = 10L,
+      model = "egh"
+    ),
+    pattern = "Peak egh optimization failed.*simulated optimizer crash"
+  )
+  expect_identical(opt_err$convergence, 1L)
+  expect_identical(opt_err$par, c(2, 1))
+})
+
+# 19. get_peaks(): all-NA column under lambdas = "max" and numeric string match
+mat_na_and_num <- cbind("254" = sig_1, "all_na" = rep(NA_real_, length(t_pts)))
+rownames(mat_na_and_num) <- as.character(t_pts)
+res_max_na <- get_peaks(
+  list(s1 = mat_na_and_num),
+  lambdas = "max",
+  fit = "gaussian",
+  smooth_type = "none"
+)$s1[["max"]]
+expect_identical(nrow(res_max_na), 2L)
+expect_equal(res_max_na$rt, c(15, 35), tolerance = 1e-12)
+
+res_num_str <- get_peaks(
+  list(s1 = mat_na_and_num),
+  lambdas = "254.0",
+  fit = "gaussian",
+  smooth_type = "none"
+)$s1[["254.0"]]
+expect_identical(nrow(res_num_str), 2L)
+expect_equal(res_num_str$rt, c(15, 35), tolerance = 1e-12)
+expect_error(
+  get_peaks(list(s1 = mat_na_and_num), lambdas = "not_a_wavelength"),
+  pattern = "could not be found"
+)

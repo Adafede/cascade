@@ -1131,6 +1131,35 @@ local({
   )
   expect_identical(nrow(res_flat_cmp$features_informed), 0L)
   expect_identical(nrow(res_flat_cmp$features_not_informed), 1L)
+
+  # Zero intensity_max features with detected CAD peak hits max_imax == 0 branch
+  cad_pk <- data.frame(
+    rtime = t_flat,
+    intensity = 1000 * exp(-((t_flat - 2.0)^2) / (2 * 0.08^2))
+  )
+  pk_chroms <- list(
+    bpi = flat_chroms$bpi,
+    cad = cad_pk,
+    pda = flat_chroms$pda
+  )
+  assign("load_chromatograms", make_const(pk_chroms), envir = ca_ns)
+  feat_zero <- feat_df
+  feat_zero[["datafile:flat.mzML:intensity_range:min"]] <- 0
+  feat_zero[["datafile:flat.mzML:intensity_range:max"]] <- 0
+  data.table::fwrite(feat_zero, feat_tmp)
+  expect_inherits(
+    check_peaks_integration(
+      file = "flat.mzML",
+      features = feat_tmp,
+      time_min = 0.5,
+      time_max = 5.0,
+      min_intensity = 0,
+      shift = 0,
+      improve_signal = FALSE,
+      baseline_method = "als"
+    ),
+    "plotly"
+  )
 })
 
 # generate_ids() retains species binomials ending in "ae" while filtering family
@@ -1218,4 +1247,118 @@ local({
     expect_true("Begonia annae" %in% names(res_ae$sunbursts))
     expect_false("Gentianaceae" %in% names(res_ae$sunbursts))
   })
+})
+
+# Direct QID resolution, time_min > time_max validation, scalar max bound,
+# zero-area NMS table consolidation, and empty LOTUS enrichment
+expect_error(
+  check_chromatograms_alignment(
+    show_example = TRUE,
+    time_min = 10,
+    time_max = 5
+  ),
+  pattern = "`time_min` must be <= `time_max`"
+)
+
+validate_scalar_numeric <- utils::getFromNamespace(
+  "validate_scalar_numeric",
+  "cascade"
+)
+expect_error(
+  validate_scalar_numeric(11, "test_arg", min = 0, max = 10),
+  pattern = "`test_arg` must be <= 10"
+)
+
+resolve_taxa_qids <- utils::getFromNamespace("resolve_taxa_qids", "cascade")
+expect_identical(
+  resolve_taxa_qids(c("Q158572", "Q12345")),
+  list(Q158572 = "Q158572", Q12345 = "Q12345")
+)
+
+consolidate_peaks_nms <- utils::getFromNamespace(
+  "consolidate_peaks_nms",
+  "cascade"
+)
+zero_area_dt <- data.table::data.table(
+  peak_rt_min = 4.9,
+  peak_rt_apex = 5.0,
+  peak_rt_max = 5.1,
+  peak_area = 0,
+  feature_id = 1L,
+  feature_rt = 5.0,
+  feature_mz = 300.1,
+  smiles_2D = "CCO",
+  best_candidate_1 = "PathA",
+  best_candidate_2 = "SupA",
+  best_candidate_3 = "ClaA",
+  score_final = 0.9,
+  best_candidate_organism = "Swertia",
+  inchikey_2D = "IK_NONE"
+)
+nms_zero <- consolidate_peaks_nms(zero_area_dt, rt_tolerance = 0.05)
+expect_identical(nms_zero$peak_area, 0)
+
+enrich_tables_with_lotus <- utils::getFromNamespace(
+  "enrich_tables_with_lotus",
+  "cascade"
+)
+local({
+  tmp_lotus_dir <- tempfile("cascade_empty_lotus_")
+  dir.create(tmp_lotus_dir, recursive = TRUE, showWarnings = FALSE)
+  on.exit(unlink(tmp_lotus_dir, recursive = TRUE), add = TRUE)
+  lotus_file <- file.path(tmp_lotus_dir, "lotus.csv.gz")
+  gz_con <- gzfile(lotus_file, open = "wb")
+  writeLines(
+    c(
+      paste(
+        "structure_inchikey",
+        "organism_taxonomy_01domain",
+        "organism_taxonomy_02kingdom",
+        "organism_taxonomy_03phylum",
+        "organism_taxonomy_04class",
+        "organism_taxonomy_05order",
+        "organism_taxonomy_06family",
+        "organism_taxonomy_07tribe",
+        "organism_taxonomy_08genus",
+        "organism_taxonomy_09species",
+        "organism_taxonomy_10varietas",
+        "reference_doi",
+        sep = ","
+      ),
+      paste(
+        "OTHERIK-UHFFFAOYSA-N,Eukaryota,Plantae,Tracheophyta,Magnoliopsida",
+        "Gentianales,Gentianaceae,Gentianeae,Swertia,Swertia chirayita",
+        ",10.1/other",
+        sep = ","
+      )
+    ),
+    gz_con
+  )
+  close(gz_con)
+  enriched <- enrich_tables_with_lotus(nms_zero, lotus_path = lotus_file)
+  expect_identical(nrow(enriched), 1L)
+  expect_identical(enriched[["Reference(s)"]], NA_character_)
+})
+
+# Bundled inst/scripts/*.R parse cleanly and live scripts skip offline
+local({
+  script_dir <- system.file("scripts", package = "cascade")
+  if (!nzchar(script_dir) && dir.exists("inst/scripts")) {
+    script_dir <- "inst/scripts"
+  }
+  scripts <- sort(list.files(script_dir, pattern = "\\.R$", full.names = TRUE))
+  expect_identical(length(scripts), 6L)
+  for (sc in scripts) {
+    parsed <- parse(file = sc)
+    expect_true(length(parsed) > 0L)
+  }
+  withr::local_envvar(c(CASCADE_RUN_LIVE = ""))
+  for (live_sc in grepv("2_generate_(ids|tables)\\.R$", scripts)) {
+    if (!interactive()) {
+      expect_message(
+        source(live_sc, local = new.env(parent = globalenv())),
+        pattern = "Skipping live"
+      )
+    }
+  }
 })

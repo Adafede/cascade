@@ -175,10 +175,11 @@ local({
       add = TRUE
     )
 
-    # HTTP 500 error branch
+    # HTTP 500 error branch (and verify timeout curl_handle creation)
     assign(
       "curl_fetch_memory",
       function(url, handle = NULL) {
+        stopifnot(inherits(handle, "curl_handle"))
         list(status_code = 500L, content = charToRaw("Internal Server Error"))
       },
       envir = curl_ns
@@ -210,10 +211,11 @@ local({
       pattern = "Could not find file matching 'frozen_metadata.csv.gz'"
     )
 
-    # Successful Zenodo JSON match + curl_download
+    # Successful Zenodo JSON match + curl_download (handle + error cleanup)
     assign(
       "curl_fetch_memory",
       function(url, handle = NULL) {
+        stopifnot(inherits(handle, "curl_handle"))
         list(
           status_code = 200L,
           content = charToRaw(paste0(
@@ -227,6 +229,25 @@ local({
     assign(
       "curl_download",
       function(url, destfile, quiet = TRUE, mode = "wb", handle = NULL) {
+        stopifnot(inherits(handle, "curl_handle"))
+        writeLines("partial_download", destfile)
+        stop("simulated transfer failure")
+      },
+      envir = curl_ns
+    )
+    expect_error(
+      get_zenodo_file(path = file.path(work_dir, "dl", "fail_dl.csv.gz")),
+      pattern = "simulated transfer failure"
+    )
+    expect_identical(
+      list.files(user_cache_dir, pattern = "^zenodo_"),
+      character(0L)
+    )
+
+    assign(
+      "curl_download",
+      function(url, destfile, quiet = TRUE, mode = "wb", handle = NULL) {
+        stopifnot(inherits(handle, "curl_handle"))
         writeLines(paste("downloaded_from", url), destfile)
         invisible(destfile)
       },
@@ -611,4 +632,56 @@ local({
   )
   expect_identical(names(chrom_neg), c("bpi", "pda", "cad"))
   expect_true(nrow(chrom_neg$cad) > 0L)
+
+  # fread_gz() unlinks incomplete temp file if decompression fails mid-stream
+  corrupt_gz <- file.path(work_dir, "corrupt_stream.csv.gz")
+  writeBin(
+    as.raw(c(0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0xff, 0xff)),
+    corrupt_gz
+  )
+  corrupt_info <- file.info(corrupt_gz)
+  corrupt_key <- paste0(
+    "gz_",
+    normalizePath(corrupt_gz, mustWork = FALSE),
+    "_",
+    corrupt_info$size,
+    "_",
+    as.numeric(corrupt_info$mtime)
+  )
+  before_gz_tmps <- list.files(tempdir(), pattern = "^cascade_gz_")
+  withr::with_options(
+    list(warn = 2L),
+    expect_error(fread_gz(corrupt_gz))
+  )
+  after_gz_tmps <- list.files(tempdir(), pattern = "^cascade_gz_")
+  expect_identical(setdiff(after_gz_tmps, before_gz_tmps), character(0L))
+  expect_null(cascade_env[[corrupt_key]])
+
+  # detect_mzml_chrom_time_units() missing/empty file and compact XML tags
+  detect_units <- utils::getFromNamespace(
+    "detect_mzml_chrom_time_units",
+    "cascade"
+  )
+  expect_identical(detect_units(NULL), character(0L))
+  expect_identical(detect_units(""), character(0L))
+  expect_identical(
+    detect_units(file.path(work_dir, "does_not_exist.mzML")),
+    character(0L)
+  )
+  compact_mzml <- file.path(work_dir, "compact.mzML")
+  writeLines(
+    paste0(
+      "<mzML><run><chromatogramList count=\"2\">",
+      "<chromatogram id=\"c1\"><cvParam accession=\"MS:1000595\" ",
+      "unitAccession=\"UO:0000010\"/></chromatogram>",
+      "<chromatogram id=\"c2\"><cvParam accession=\"MS:1000595\" ",
+      "unitAccession=\"UO:0000031\"/></chromatogram>",
+      "</chromatogramList></run></mzML>"
+    ),
+    compact_mzml
+  )
+  expect_identical(
+    detect_units(compact_mzml),
+    c(c1 = "second", c2 = "minute")
+  )
 })

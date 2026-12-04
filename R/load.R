@@ -41,21 +41,23 @@ fread_gz <- function(file, ...) {
         },
         add = TRUE
       )
-      con_in <- gzfile(file, open = "rb")
-      on.exit(close(con_in), add = TRUE)
-      con_out <- file(cached_tmp, open = "wb")
-      on.exit(close(con_out), add = TRUE)
-      repeat {
-        buf <- readBin(con_in, what = "raw", n = 16777216L)
-        if (length(buf) == 0L) {
-          break
+      local({
+        con_in <- gzfile(file, open = "rb")
+        on.exit(close(con_in), add = TRUE)
+        con_out <- file(cached_tmp, open = "wb")
+        on.exit(close(con_out), add = TRUE)
+        repeat {
+          buf <- readBin(con_in, what = "raw", n = 16777216L)
+          if (length(buf) == 0L) {
+            break
+          }
+          writeBin(buf, con_out)
         }
-        writeBin(buf, con_out)
-      }
-      close(con_out)
-      close(con_in)
-      on.exit(NULL, add = FALSE)
+      })
+      res <- data.table::fread(file = cached_tmp, showProgress = FALSE, ...)
       .cascade_env[[cache_key]] <- cached_tmp
+      ok <- TRUE
+      return(res)
     }
     return(data.table::fread(file = cached_tmp, showProgress = FALSE, ...))
   }
@@ -180,8 +182,10 @@ get_zenodo_file <- function(
     handle = new_timeout_handle()
   )
   if (!file.rename(tmp_dl, cache_file)) {
+    # nocov start: OS-dependent fallback if rename fails within cache_dir
     file.copy(tmp_dl, cache_file, overwrite = TRUE)
     unlink(tmp_dl)
+    # nocov end
   }
   materialize_cached_file(cache_file, path)
   .cascade_env[[cache_key]] <- normalizePath(cache_file, mustWork = FALSE)

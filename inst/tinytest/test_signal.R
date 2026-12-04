@@ -561,3 +561,57 @@ expect_identical(
   ),
   0
 )
+
+# extract_chromatogram() named header mapping and unnamed positional mapping
+extract_chromatogram <- utils::getFromNamespace(
+  "extract_chromatogram",
+  "cascade"
+)
+df_c1 <- data.frame(rtime = c(1, 2), intensity = c(10, 20))
+df_c2 <- data.frame(rtime = c(1, 2), intensity = c(30, 40))
+ext_hdr <- extract_chromatogram(
+  list("UV#1_CAD_1_0" = df_c1),
+  type = "cad",
+  headers = c(cad = "UV#1_CAD_1_0")
+)
+expect_identical(ext_hdr$intensity, c(10, 20))
+ext_pos <- extract_chromatogram(
+  list(df_c1, df_c2),
+  type = "pda",
+  headers = c(cad = "a", pda = "b")
+)
+expect_identical(ext_pos$intensity, c(30, 40))
+
+# preprocess_chromatograms() empty window and all-NA intensity raw path
+prep_empty_win <- preprocess_chromatograms(
+  detector = "cad",
+  list = list(data.frame(rtime = c(1, 2, 3), intensity = c(10, 20, 10))),
+  name = "empty_win",
+  time_min = 10,
+  time_max = 20,
+  improve_signal = FALSE
+)
+expect_identical(nrow(prep_empty_win$chromatograms_original_long), 3L)
+expect_identical(nrow(prep_empty_win$chromatograms_improved_long), 0L)
+expect_identical(
+  names(prep_empty_win$chromatograms_improved_long),
+  c("id", "rtime", "intensity", "rt_1", "rt_2")
+)
+
+prep_na_raw <- preprocess_chromatograms(
+  detector = "cad",
+  list = list(na_chrom),
+  name = "na_raw",
+  improve_signal = FALSE
+)
+expect_true(all(is.na(prep_na_raw$chromatograms_original_long$intensity)))
+
+# improve_signal() returns empty when t_upper < time_min
+expect_identical(
+  nrow(improve_signal(
+    data.frame(rtime = c(1, 2, 3), intensity = c(10, 20, 10)),
+    time_min = 5,
+    time_max = 10
+  )),
+  0L
+)
