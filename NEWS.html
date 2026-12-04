@@ -319,6 +319,8 @@ window.Quarto = {
   <ul class="collapse">
   <li><a href="#breaking-changes" id="toc-breaking-changes" class="nav-link" data-scroll-target="#breaking-changes">Breaking changes</a></li>
   <li><a href="#bug-fixes" id="toc-bug-fixes" class="nav-link" data-scroll-target="#bug-fixes">Bug fixes</a></li>
+  <li><a href="#performance-testing" id="toc-performance-testing" class="nav-link" data-scroll-target="#performance-testing">Performance &amp; testing</a></li>
+  <li><a href="#documentation-prior-fixes" id="toc-documentation-prior-fixes" class="nav-link" data-scroll-target="#documentation-prior-fixes">Documentation &amp; prior fixes</a></li>
   </ul></li>
   <li><a href="#cascade-0.0.0.9003" id="toc-cascade-0.0.0.9003" class="nav-link" data-scroll-target="#cascade-0.0.0.9003">cascade 0.0.0.9003</a>
   <ul class="collapse">
@@ -353,6 +355,20 @@ window.Quarto = {
 </section>
 <section id="bug-fixes" class="level2">
 <h2 class="anchored" data-anchor-id="bug-fixes">Bug fixes</h2>
+<ul>
+<li><code>fread_gz()</code> now defers session-cache registration until decompression and <code>data.table::fread()</code> succeed, removing incomplete temporary files if read or decompression fails.</li>
+<li>Replaced <code>missing(lambdas)</code> in <code>get_peaks()</code> with explicit <code>lambdas = NULL</code> handling and simplified internal helpers across <code>predict_response()</code>, <code>get_peaks()</code>, <code>query_wikidata()</code>, <code>load.R</code>, and <code>check_chromatograms_alignment()</code>.</li>
+</ul>
+</section>
+<section id="performance-testing" class="level2">
+<h2 class="anchored" data-anchor-id="performance-testing">Performance &amp; testing</h2>
+<ul>
+<li>Cached bundled <code>cascade_annotations</code> in <code>load_annotations(show_example = TRUE)</code> with defensive <code>data.table::copy()</code>, vectorized <code>egh_peak_fn()</code>, eliminated redundant <code>trimws()</code> passes in <code>as_numeric_clean()</code>, and added a fixed-string <code>regexpr()</code>/<code>substr()</code> rank-1 fast path in <code>select_pipe_candidates()</code>.</li>
+<li>Expanded the offline <code>tinytest</code> suite across edge cases and boundary conditions and enforced a 99.5% coverage floor in the coverage CI workflow.</li>
+</ul>
+</section>
+<section id="documentation-prior-fixes" class="level2">
+<h2 class="anchored" data-anchor-id="documentation-prior-fixes">Documentation &amp; prior fixes</h2>
 <ul>
 <li><code>find_peaks_1d()</code> fixes the 1-sample early extremum and valley bound offset (<code>+1L</code>) and guards short vectors (<code>&lt; 3</code> samples).</li>
 <li><code>preprocess_peaks()</code> applies <code>shift</code> to the feature-to-peak overlap join (<code>[rt_min + shift, rt_max + shift]</code>) to match the MS1 XIC window and <code>check_chromatograms_alignment()</code>. <code>cascade_features_informed</code> (<code>4,078</code> rows) and <code>cascade_features_not_informed</code> (<code>667</code> rows) were regenerated with <code>data-raw/regenerate_example_tables.R</code>.</li>
