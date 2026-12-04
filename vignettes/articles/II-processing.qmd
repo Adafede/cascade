@@ -37,7 +37,7 @@ vignette: >
 #| include: false
 
 library("cascade")
-old_wd <- setwd(tempdir())
+knitr::opts_knit$set(root.dir = tempdir())
 ```
 
 This vignette describes the main processing function. It assumes you already
@@ -186,10 +186,3 @@ tables_list$pretty_table
 For some other available helper functions, we now recommend you to read the
 [next
 vignette](https://adafede.github.io/cascade/vignettes/articles/III-bonus.html).
-
-```{r}
-#| label: cleanup
-#| include: false
-
-setwd(old_wd)
-```

@@ -6,6 +6,26 @@
 
 ## Bug fixes
 
+- `fread_gz()` now defers session-cache registration until decompression and
+  `data.table::fread()` succeed, removing incomplete temporary files if read or
+  decompression fails.
+- Replaced `missing(lambdas)` in `get_peaks()` with explicit `lambdas = NULL`
+  handling and simplified internal helpers across `predict_response()`,
+  `get_peaks()`, `query_wikidata()`, `load.R`, and
+  `check_chromatograms_alignment()`.
+
+## Performance & testing
+
+- Cached bundled `cascade_annotations` in
+  `load_annotations(show_example = TRUE)` with defensive `data.table::copy()`,
+  vectorized `egh_peak_fn()`, eliminated redundant `trimws()` passes in
+  `as_numeric_clean()`, and added a fixed-string `regexpr()`/`substr()` rank-1
+  fast path in `select_pipe_candidates()`.
+- Expanded the offline `tinytest` suite across edge cases and boundary
+  conditions and enforced a 99.5% coverage floor in the coverage CI workflow.
+
+## Documentation & prior fixes
+
 - `find_peaks_1d()` fixes the 1-sample early extremum and valley bound offset
   (`+1L`) and guards short vectors (`< 3` samples).
 - `preprocess_peaks()` applies `shift` to the feature-to-peak overlap join
