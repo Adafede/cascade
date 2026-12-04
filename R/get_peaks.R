@@ -114,10 +114,17 @@ gaussian_peak_fn <- function(x, center = 0, width = 1, height = 1) {
 #' @keywords internal
 #' @noRd
 egh_peak_fn <- function(x, center, width, height, tau = 0) {
-  result <- rep(0, length(x))
-  index <- which(2 * width^2 + tau * (x - center) > 0)
-  result[index] <- height *
-    exp(-(x[index] - center)^2 / (2 * width^2 + tau * (x[index] - center)))
+  dx <- x - center
+  denom <- 2 * width * width + tau * dx
+  pos <- denom > 0
+  if (all(pos)) {
+    return(height * exp(-(dx * dx) / denom))
+  }
+  result <- numeric(length(x))
+  if (any(pos)) {
+    dx_p <- dx[pos]
+    result[pos] <- height * exp(-(dx_p * dx_p) / denom[pos])
+  }
   result
 }
 

@@ -16,11 +16,11 @@ as_numeric_clean <- function(x) {
   if (is.numeric(x) || is.logical(x)) {
     return(as.numeric(x))
   }
-  s <- trimws(as.character(x))
+  s <- as.character(x)
   out <- rep(NA_real_, length(s))
   num_pat <- paste0(
-    "^[+-]?(?:(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)",
-    "(?:[eE][+-]?[0-9]+)?|Inf)$"
+    "^[[:space:]]*[+-]?(?:(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)",
+    "(?:[eE][+-]?[0-9]+)?|Inf)[[:space:]]*$"
   )
   valid <- !is.na(s) & grepl(num_pat, s, perl = TRUE)
   if (any(valid)) {
