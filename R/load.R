@@ -226,12 +226,17 @@ load_annotations <- function(
 ) {
   mode <- match.arg(mode)
   if (show_example) {
-    utils::data(
-      "cascade_annotations",
-      package = "cascade",
-      envir = environment()
-    )
-    dt <- data.table::copy(data.table::as.data.table(cascade_annotations))
+    cached <- .cascade_env[["example_annotations"]]
+    if (is.null(cached)) {
+      utils::data(
+        "cascade_annotations",
+        package = "cascade",
+        envir = environment()
+      )
+      cached <- data.table::as.data.table(cascade_annotations)
+      .cascade_env[["example_annotations"]] <- cached
+    }
+    dt <- data.table::copy(cached)
     data.table::set(dt, j = "mode", value = mode)
     return(dt)
   }

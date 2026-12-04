@@ -109,26 +109,37 @@ expand_pipe_column <- function(sp, row_n) {
 #' @noRd
 select_pipe_candidates <- function(dt, keep_rows, keep_pos) {
   out <- dt[keep_rows]
+  pos1 <- keep_pos == 1L
   for (col in names(out)) {
     val <- as.character(out[[col]])
-    if (any(grepl("|", val, fixed = TRUE), na.rm = TRUE)) {
-      sp <- split_pipe_column(val)
-      picked <- vapply(
-        seq_along(sp),
-        function(i) {
-          el <- sp[[i]]
-          pos <- keep_pos[i]
-          if (length(el) == 1L) {
-            el[1L]
-          } else if (pos <= length(el)) {
-            el[pos]
-          } else {
-            NA_character_
-          }
-        },
-        character(1L)
-      )
-      data.table::set(out, j = col, value = picked)
+    pos <- regexpr("|", val, fixed = TRUE)
+    has_pipe <- pos > 0L
+    if (any(has_pipe, na.rm = TRUE)) {
+      p1 <- !is.na(has_pipe) & has_pipe & pos1
+      if (any(p1)) {
+        val[p1] <- substr(val[p1], 1L, pos[p1] - 1L)
+      }
+      p_gt <- !is.na(has_pipe) & has_pipe & !pos1
+      if (any(p_gt)) {
+        sp <- split_pipe_column(val[p_gt])
+        pos_sub <- keep_pos[p_gt]
+        val[p_gt] <- vapply(
+          seq_along(sp),
+          function(i) {
+            el <- sp[[i]]
+            p <- pos_sub[i]
+            if (length(el) == 1L) {
+              el[1L]
+            } else if (p <= length(el)) {
+              el[p]
+            } else {
+              NA_character_
+            }
+          },
+          character(1L)
+        )
+      }
+      data.table::set(out, j = col, value = val)
     }
   }
   out
