@@ -691,3 +691,48 @@ expect_identical(
   )),
   0L
 )
+
+# predict_response: empty acn error, scalar broadcasts for acn & peak_area
+predict_response <- utils::getFromNamespace("predict_response", "cascade")
+expect_error(
+  predict_response(acn = numeric(0L), peak_area = 10),
+  pattern = "must not be empty"
+)
+expect_equal(
+  predict_response(acn = 20, peak_area = c(10, 20)),
+  c(
+    predict_response(acn = 20, peak_area = 10),
+    predict_response(acn = 20, peak_area = 20)
+  ),
+  tolerance = 1e-12
+)
+expect_equal(
+  predict_response(acn = c(20, 30), peak_area = 10),
+  c(
+    predict_response(acn = 20, peak_area = 10),
+    predict_response(acn = 30, peak_area = 10)
+  ),
+  tolerance = 1e-12
+)
+
+# make_other() converts factor columns; apply_acn_correction() handles 0 rows
+make_other <- utils::getFromNamespace("make_other", "cascade")
+apply_acn_correction <- utils::getFromNamespace(
+  "apply_acn_correction",
+  "cascade"
+)
+other_fac <- data.table::data.table(
+  best_candidate_1 = factor(rep("Terpenoids", 6L)),
+  best_candidate_2 = factor(paste0("Sup", 1:6)),
+  peak_area = c(60, 50, 40, 30, 20, 10)
+)
+res_fac <- make_other(other_fac)
+expect_true(is.character(res_fac$best_candidate_1))
+expect_true(is.character(res_fac$best_candidate_2))
+expect_identical(res_fac$best_candidate_2[5:6], c("Other", "Other"))
+
+empty_acn_dt <- data.table::data.table(
+  peak_rt_apex = numeric(0L),
+  peak_area = numeric(0L)
+)
+expect_identical(nrow(apply_acn_correction(empty_acn_dt)), 0L)

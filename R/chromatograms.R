@@ -266,22 +266,25 @@ preprocess_chromatograms <- function(
     dt
   }
 
+  shift_chrom_intensity <- function(v, clamp_nonneg = FALSE) {
+    fin <- is.finite(v)
+    if (!any(fin)) {
+      return(v)
+    }
+    m <- min(v[fin])
+    if (clamp_nonneg) pmax(0, v - max(0, m)) else v - m
+  }
+
   chromatograms_original_long <- to_long_chrom(
     chromatograms_original,
-    function(v) {
-      m <- min(v, na.rm = TRUE)
-      if (is.finite(m)) v - m else v
-    }
+    function(v) shift_chrom_intensity(v, clamp_nonneg = FALSE)
   )
 
   chromatograms_improved_long <- to_long_chrom(chromatograms_improved)
 
   chromatograms_baselined_long <- to_long_chrom(
     chromatograms_baselined,
-    function(v) {
-      m <- min(v, na.rm = TRUE)
-      if (is.finite(m)) pmax(0, v - max(0, m)) else v
-    }
+    function(v) shift_chrom_intensity(v, clamp_nonneg = TRUE)
   )
 
   list(

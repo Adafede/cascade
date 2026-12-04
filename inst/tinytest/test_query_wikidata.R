@@ -634,4 +634,17 @@ local({
       pattern = "HTTP status: 429"
     )
   )
+
+  assign(
+    "curl_fetch_memory",
+    function(url, handle = NULL) stop("simulated network failure"),
+    envir = curl_ns
+  )
+  expect_error(
+    queries_progress(
+      list(Swertia = "Q158572"),
+      query_url = "https://example.org/query.sparql"
+    ),
+    pattern = "Failed to fetch SPARQL query.*simulated network failure"
+  )
 })

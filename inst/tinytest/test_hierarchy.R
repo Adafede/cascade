@@ -529,3 +529,133 @@ expect_identical(
   sprintf("Path_%02d", 1:10)
 )
 expect_true("Other-Other Other" %in% h_pw16$ids)
+
+# Edge cases for hierarchy normalization, weighting, overflow, rollup, and plots
+normalize_hierarchy_input <- utils::getFromNamespace(
+  "normalize_hierarchy_input",
+  "cascade"
+)
+weight_hierarchy_records <- utils::getFromNamespace(
+  "weight_hierarchy_records",
+  "cascade"
+)
+collapse_hierarchy_overflow <- utils::getFromNamespace(
+  "collapse_hierarchy_overflow",
+  "cascade"
+)
+rollup_hierarchy_tree <- utils::getFromNamespace(
+  "rollup_hierarchy_tree",
+  "cascade"
+)
+normalize_pseudo_plot_data <- utils::getFromNamespace(
+  "normalize_pseudo_plot_data",
+  "cascade"
+)
+
+# normalize_hierarchy_input returns 0 rows when all rows have NA species
+na_sp_dt <- data.table::copy(cad_split_dt[1L])
+na_sp_dt[, species := NA_character_]
+expect_identical(
+  nrow(normalize_hierarchy_input(na_sp_dt, type = "analysis")),
+  0L
+)
+
+# weight_hierarchy_records: MS without intensity, CAD fallback to peak_area,
+# CAD without area columns, and all-negative weights
+ms_no_int <- data.table::data.table(
+  sample = "s1",
+  species = "Swertia",
+  best_candidate_1 = "PathA",
+  best_candidate_2 = "SupA",
+  best_candidate_3 = "ClaA"
+)
+w_ms0 <- weight_hierarchy_records(ms_no_int, type = "analysis", detector = "ms")
+expect_identical(w_ms0$weight, 0)
+
+cad_pk_area <- data.table::copy(ms_no_int)
+cad_pk_area[, `:=`(integral = NA_real_, peak_area = 42)]
+w_pa <- weight_hierarchy_records(
+  cad_pk_area,
+  type = "analysis",
+  detector = "cad"
+)
+expect_identical(w_pa$weight, 42)
+
+w_no_area <- weight_hierarchy_records(
+  ms_no_int,
+  type = "analysis",
+  detector = "cad"
+)
+expect_identical(w_no_area$weight, 0)
+
+cad_neg <- data.table::copy(ms_no_int)
+cad_neg[, integral := -5]
+w_neg <- weight_hierarchy_records(cad_neg, type = "analysis", detector = "cad")
+expect_identical(nrow(w_neg), 0L)
+
+# collapse_hierarchy_overflow with only "Other" pathway
+only_other_w <- data.table::data.table(
+  sample = "s1",
+  species = "Swertia",
+  pathway = "Other",
+  superclass = "Other notAnnotated",
+  class = "Other notAnnotated notAnnotated",
+  weight = 10
+)
+col_other <- collapse_hierarchy_overflow(only_other_w)
+expect_identical(col_other$l1, "Other")
+expect_identical(col_other$weight, 10)
+
+# rollup_hierarchy_tree with rescale = TRUE and zero root total
+zero_w <- data.table::data.table(
+  sample = "s1",
+  species = "Swertia",
+  l1 = "PathA",
+  l2 = "SupA",
+  l3 = "ClaA",
+  l4 = "PathA_SupA_ClaA",
+  weight = 0
+)
+roll_zero <- rollup_hierarchy_tree(zero_w, rescale = TRUE)
+expect_identical(roll_zero$values, rep(0, nrow(roll_zero)))
+
+# normalize_pseudo_plot_data with empty/flat chromatogram and empty/flat data
+empty_chrom <- data.frame(rtime = numeric(0L), intensity = numeric(0L))
+flat_chrom <- data.frame(rtime = c(1, 2), intensity = c(0, 0))
+empty_dt <- data.table::data.table(
+  peak_rt = numeric(0L),
+  feature_rt = numeric(0L),
+  peak_area = numeric(0L),
+  feature_area = numeric(0L),
+  best_candidate_1 = character(0L)
+)
+flat_dt <- data.table::data.table(
+  peak_rt = 1,
+  feature_rt = 1,
+  peak_area = 0,
+  feature_area = 0,
+  best_candidate_1 = "PathA"
+)
+np_empty <- normalize_pseudo_plot_data(
+  empty_dt,
+  empty_chrom,
+  fill_col = "best_candidate_1",
+  level = "max",
+  mode = "pos"
+)
+expect_identical(nrow(np_empty$dt), 0L)
+expect_identical(nrow(np_empty$chrom), 0L)
+expect_identical(
+  names(np_empty$dt)[names(np_empty$dt) %in% c("x_val", "y_val", "fill_val")],
+  c("x_val", "y_val", "fill_val")
+)
+
+np_flat <- normalize_pseudo_plot_data(
+  flat_dt,
+  flat_chrom,
+  fill_col = "best_candidate_1",
+  level = "max",
+  mode = "pos"
+)
+expect_identical(np_flat$chrom$y_val, c(0, 0))
+expect_identical(np_flat$dt$y_val, 0)

@@ -132,10 +132,11 @@ parse_sparql_delimited <- function(
 
   curl::curl_download(url, destfile = tmp, handle = h, quiet = TRUE)
 
-  if (!file.exists(tmp) || file.size(tmp) == 0L) {
-    stop("Endpoint returned an empty response.", call. = FALSE)
+  first_line <- if (file.exists(tmp) && file.size(tmp) > 0L) {
+    readLines(tmp, n = 1L, warn = FALSE)
+  } else {
+    character(0L)
   }
-  first_line <- readLines(tmp, n = 1L, warn = FALSE)
   if (length(first_line) == 0L) {
     stop("Endpoint returned an empty response.", call. = FALSE)
   }

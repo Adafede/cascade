@@ -443,3 +443,9 @@ expect_identical(nrow(ext_edge[[1L]][[2L]]), 0L)
 # at rt=1)
 expect_equal(ext_edge[[1L]][[3L]]$rtime, c(0, 1), tolerance = 1e-12)
 expect_equal(ext_edge[[1L]][[3L]]$intensity, c(0.25, 1.0), tolerance = 1e-12)
+
+# safe_cor() edge cases: fewer than 2 finite pairs and numeric overflow -> NaN
+safe_cor <- utils::getFromNamespace("safe_cor", "cascade")
+expect_identical(safe_cor(1, 2), 0)
+expect_identical(safe_cor(c(1, NA_real_), c(2, 3)), 0)
+expect_identical(safe_cor(c(1e308, -1e308, 0), c(1e308, -1e308, 1)), 0)
