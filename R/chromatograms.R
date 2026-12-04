@@ -141,21 +141,21 @@ extract_chromatogram <- function(
 ) {
   type <- match.arg(type)
   nms <- names(list)
-  chrom <- NULL
-  if (!is.null(nms) && any(nzchar(nms))) {
-    if (type %in% nms) {
-      chrom <- list[[type]]
-    } else if (!is.null(headers) && type %in% names(headers)) {
-      hdr_id <- as.character(headers[[type]])
-      if (hdr_id %in% nms) {
-        chrom <- list[[hdr_id]]
-      }
-    }
-  } else if (!is.null(headers) && type %in% names(headers)) {
+  has_names <- !is.null(nms) && any(nzchar(nms))
+  chrom <- if (has_names && type %in% nms) {
+    list[[type]]
+  } else if (
+    has_names &&
+      !is.null(headers) &&
+      type %in% names(headers) &&
+      as.character(headers[[type]]) %in% nms
+  ) {
+    list[[as.character(headers[[type]])]]
+  } else if (!has_names && !is.null(headers)) {
     idx <- match(type, names(headers))
-    if (!is.na(idx) && idx <= length(list)) {
-      chrom <- list[[idx]]
-    }
+    if (!is.na(idx) && idx <= length(list)) list[[idx]] else NULL
+  } else {
+    NULL
   }
   if (is.null(chrom)) {
     stop("Detector '", type, "' chromatogram not found.", call. = FALSE)

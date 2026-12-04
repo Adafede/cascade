@@ -94,9 +94,9 @@ build_ids_hierarchies <- function(tables, comparison = NULL) {
   message("... combining")
   if (length(hierarchies_grouped) > 0L) {
     names(hierarchies_grouped) <- ifelse(
-      !grepl("\\W+", names(hierarchies_grouped)),
-      paste(names(hierarchies_grouped), "grouped", sep = "_"),
-      names(hierarchies_grouped)
+      grepl("\\W+", names(hierarchies_grouped)),
+      names(hierarchies_grouped),
+      paste(names(hierarchies_grouped), "grouped", sep = "_")
     )
   }
   hierarchies_grouped <- Filter(Negate(is.null), hierarchies_grouped)
@@ -131,7 +131,7 @@ build_ids_outputs <- function(
   plots <- lapply(prepared_plots, plot_histograms_litt, label = "")
 
   non_grouped_names <- names(hierarchies)[
-    !grepl("_grouped", names(hierarchies))
+    !grepl("_grouped", names(hierarchies), fixed = TRUE)
   ]
   plot_tables <- if (show_title) tables else NULL
 

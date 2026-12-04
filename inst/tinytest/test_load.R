@@ -402,7 +402,7 @@ local({
   attr(s1, "intensity") <- c(500, 1000)
   s2 <- list()
   attr(s2, "rt") <- 10.0
-  attr(s2, "mz") <- c(150.1)
+  attr(s2, "mz") <- 150.1
   attr(s2, "intensity") <- c(250)
   legacy_env[["scan_b"]] <- s1
   legacy_env[["scan_a"]] <- s2

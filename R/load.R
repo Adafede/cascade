@@ -64,6 +64,72 @@ fread_gz <- function(file, ...) {
   data.table::fread(file = file, showProgress = FALSE, ...)
 }
 
+#' Materialize a cached file at `dest` via symlink or copy
+#'
+#' @keywords internal
+#' @noRd
+materialize_cached_file <- function(src, dest) {
+  check_export_dir(dirname(dest))
+  can_symlink <- identical(.Platform$OS.type, "unix") &&
+    !file.exists(dest) &&
+    !nzchar(Sys.readlink(dest))
+  if (!can_symlink || !file.symlink(src, dest)) {
+    file.copy(src, dest, overwrite = TRUE)
+  }
+  invisible(dest)
+}
+
+#' Build a configured curl handle with download timeout
+#'
+#' @keywords internal
+#' @noRd
+new_timeout_handle <- function(timeout_s) {
+  h <- curl::new_handle()
+  curl::handle_setopt(h, timeout = as.integer(timeout_s), followlocation = 1L)
+  h
+}
+
+#' Resolve matching Zenodo file download URL from record metadata
+#'
+#' @keywords internal
+#' @noRd
+resolve_zenodo_download_url <- function(record_id, doi, pattern, timeout_s) {
+  api_url <- paste0("https://zenodo.org/api/records/", record_id)
+  resp <- curl::curl_fetch_memory(
+    api_url,
+    handle = new_timeout_handle(timeout_s)
+  )
+  if (resp$status_code >= 400L) {
+    stop(
+      sprintf(
+        "Zenodo API request failed (HTTP %d) for %s",
+        resp$status_code,
+        api_url
+      ),
+      call. = FALSE
+    )
+  }
+  txt <- rawToChar(resp$content)
+  pat_escaped <- gsub("\\.", "[.]", pattern)
+  url_regex <- paste0(
+    "https://zenodo[.]org/api/records/[0-9]+/files/[^\"]*",
+    pat_escaped,
+    "(/content)?"
+  )
+  m <- regmatches(txt, regexpr(url_regex, txt))
+  if (length(m) == 0L || !nzchar(m)) {
+    stop(
+      sprintf(
+        "Could not find file matching '%s' in Zenodo record %s",
+        pattern,
+        doi
+      ),
+      call. = FALSE
+    )
+  }
+  m[1L]
+}
+
 #' Download or locate the latest matching file from a Zenodo record DOI
 #'
 #' @param doi Character(1) Zenodo DOI (default `"10.5281/zenodo.5794106"`).
@@ -80,6 +146,11 @@ get_zenodo_file <- function(
   path = "data/source/libraries/lotus.csv.gz",
   timeout_s = 300L
 ) {
+  if (file.exists(path) && file.size(path) > 0) {
+    message("Using existing local file: ", path)
+    return(invisible(path))
+  }
+
   cache_key <- if (
     identical(doi, "10.5281/zenodo.5794106") &&
       identical(pattern, "frozen_metadata.csv.gz")
@@ -89,27 +160,6 @@ get_zenodo_file <- function(
     paste0("zenodo_", doi, "_", pattern)
   }
   session_cached <- .cascade_env[[cache_key]]
-  if (file.exists(path) && file.size(path) > 0) {
-    message("Using existing local file: ", path)
-    return(invisible(path))
-  }
-
-  materialize_cached_file <- function(src, dest) {
-    check_export_dir(dirname(dest))
-    can_symlink <- identical(.Platform$OS.type, "unix") &&
-      !file.exists(dest) &&
-      !nzchar(Sys.readlink(dest))
-    if (!can_symlink || !file.symlink(src, dest)) {
-      file.copy(src, dest, overwrite = TRUE)
-    }
-    invisible(dest)
-  }
-  new_timeout_handle <- function() {
-    h <- curl::new_handle()
-    curl::handle_setopt(h, timeout = as.integer(timeout_s), followlocation = 1L)
-    h
-  }
-
   if (
     !is.null(session_cached) &&
       file.exists(session_cached) &&
@@ -133,40 +183,8 @@ get_zenodo_file <- function(
     return(materialize_cached_file(cache_file, path))
   }
 
-  api_url <- paste0("https://zenodo.org/api/records/", record_id)
-
-  resp <- curl::curl_fetch_memory(api_url, handle = new_timeout_handle())
-  if (resp$status_code >= 400L) {
-    stop(
-      sprintf(
-        "Zenodo API request failed (HTTP %d) for %s",
-        resp$status_code,
-        api_url
-      ),
-      call. = FALSE
-    )
-  }
-
-  txt <- rawToChar(resp$content)
-  pat_escaped <- gsub("\\.", "[.]", pattern)
-  url_regex <- paste0(
-    "https://zenodo[.]org/api/records/[0-9]+/files/[^\"]*",
-    pat_escaped,
-    "(/content)?"
-  )
-  m <- regmatches(txt, regexpr(url_regex, txt))
-  if (length(m) == 0L || !nzchar(m)) {
-    stop(
-      sprintf(
-        "Could not find file matching '%s' in Zenodo record %s",
-        pattern,
-        doi
-      ),
-      call. = FALSE
-    )
-  }
-
-  message("Downloading Zenodo file from ", m[1L])
+  dl_url <- resolve_zenodo_download_url(record_id, doi, pattern, timeout_s)
+  message("Downloading Zenodo file from ", dl_url)
   check_export_dir(cache_dir)
   tmp_dl <- tempfile(pattern = "zenodo_", tmpdir = cache_dir)
   on.exit(
@@ -176,10 +194,10 @@ get_zenodo_file <- function(
     add = TRUE
   )
   curl::curl_download(
-    url = m[1L],
+    url = dl_url,
     destfile = tmp_dl,
     quiet = TRUE,
-    handle = new_timeout_handle()
+    handle = new_timeout_handle(timeout_s)
   )
   if (!file.rename(tmp_dl, cache_file)) {
     # nocov start: OS-dependent fallback if rename fails within cache_dir
@@ -236,6 +254,52 @@ load_annotations <- function(
   dt
 }
 
+#' Update mzML chromatogram time-unit parser state for a single XML token
+#'
+#' @keywords internal
+#' @noRd
+update_mzml_unit_state <- function(tok, st) {
+  if (grepl("^<chromatogram([[:space:]>]|$)", tok)) {
+    st$in_chrom <- TRUE
+    st$current_id <- NULL
+    st$in_time_array <- FALSE
+  }
+  if (st$in_chrom && is.null(st$current_id)) {
+    m <- regmatches(tok, regexec('(^|[[:space:]])id="([^"]+)"', tok))[[1L]]
+    if (length(m) >= 3L) {
+      st$current_id <- m[3L]
+    }
+  }
+  if (st$in_chrom && grepl("^<cvParam([[:space:]>]|$)", tok)) {
+    st$in_time_array <- FALSE
+  }
+  if (st$in_chrom && grepl("MS:1000595|time array", tok)) {
+    st$in_time_array <- TRUE
+  }
+  if (!is.null(st$current_id) && st$in_time_array) {
+    if (
+      grepl("UO:0000010", tok, fixed = TRUE) ||
+        grepl('unitName="seconds?"', tok, ignore.case = TRUE)
+    ) {
+      st$units[[st$current_id]] <- "second"
+    } else if (
+      grepl("UO:0000031", tok, fixed = TRUE) ||
+        grepl('unitName="minutes?"', tok, ignore.case = TRUE)
+    ) {
+      st$units[[st$current_id]] <- "minute"
+    }
+  }
+  if (st$in_time_array && grepl("/>|</cvParam>", tok)) {
+    st$in_time_array <- FALSE
+  }
+  if (grepl("</chromatogram>", tok, fixed = TRUE)) {
+    st$in_chrom <- FALSE
+    st$current_id <- NULL
+    st$in_time_array <- FALSE
+  }
+  invisible(st)
+}
+
 #' Detect chromatogram time-array units from an mzML file
 #'
 #' @param file Character(1) path to an `.mzML` file.
@@ -251,10 +315,11 @@ detect_mzml_chrom_time_units <- function(file) {
   con <- gzfile(file, open = "rt")
   on.exit(close(con), add = TRUE)
 
-  units <- character(0L)
-  in_chrom <- FALSE
-  current_id <- NULL
-  in_time_array <- FALSE
+  st <- new.env(parent = emptyenv())
+  st$units <- character(0L)
+  st$in_chrom <- FALSE
+  st$current_id <- NULL
+  st$in_time_array <- FALSE
   repeat {
     chunk <- readLines(con, n = 4096L, warn = FALSE)
     if (length(chunk) == 0L) {
@@ -267,54 +332,11 @@ detect_mzml_chrom_time_units <- function(file) {
       fixed = FALSE
     )
     tokens <- unlist(strsplit(tagged, "\n", fixed = TRUE), use.names = FALSE)
-    for (tok in tokens) {
-      if (!nzchar(tok)) {
-        next
-      }
-      if (grepl("^<chromatogram([[:space:]>]|$)", tok)) {
-        in_chrom <- TRUE
-        current_id <- NULL
-        in_time_array <- FALSE
-      }
-      if (in_chrom && is.null(current_id)) {
-        m <- regmatches(
-          tok,
-          regexec('(^|[[:space:]])id="([^"]+)"', tok)
-        )[[1L]]
-        if (length(m) >= 3L) {
-          current_id <- m[3L]
-        }
-      }
-      if (in_chrom && grepl("^<cvParam([[:space:]>]|$)", tok)) {
-        in_time_array <- FALSE
-      }
-      if (in_chrom && grepl("MS:1000595|time array", tok)) {
-        in_time_array <- TRUE
-      }
-      if (!is.null(current_id) && in_time_array) {
-        if (
-          grepl("UO:0000010", tok, fixed = TRUE) ||
-            grepl('unitName="seconds?"', tok, ignore.case = TRUE)
-        ) {
-          units[[current_id]] <- "second"
-        } else if (
-          grepl("UO:0000031", tok, fixed = TRUE) ||
-            grepl('unitName="minutes?"', tok, ignore.case = TRUE)
-        ) {
-          units[[current_id]] <- "minute"
-        }
-      }
-      if (in_time_array && grepl("/>|</cvParam>", tok)) {
-        in_time_array <- FALSE
-      }
-      if (grepl("</chromatogram>", tok, fixed = TRUE)) {
-        in_chrom <- FALSE
-        current_id <- NULL
-        in_time_array <- FALSE
-      }
+    for (tok in tokens[nzchar(tokens)]) {
+      update_mzml_unit_state(tok, st)
     }
   }
-  units
+  st$units
 }
 
 #' Load chromatograms
@@ -561,9 +583,5 @@ load_name <- function(
   default = "210619_AR_06_V_03_2_01.mzML",
   show_example = FALSE
 ) {
-  if (!show_example) {
-    basename(file)
-  } else {
-    default
-  }
+  if (show_example) default else basename(file)
 }

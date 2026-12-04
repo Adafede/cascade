@@ -156,6 +156,91 @@ check_chromatograms <- function(
   )
 }
 
+#' Validate retention-time shift and window arguments for alignment check
+#'
+#' @keywords internal
+#' @noRd
+validate_alignment_args <- function(
+  type,
+  cad_shift,
+  pda_shift,
+  time_min,
+  time_max
+) {
+  type <- match.arg(type, c("baselined", "improved"))
+  validate_shift_arg <- function(val, nm) {
+    if (!is.null(val) && !identical(val, "auto")) {
+      validate_scalar_numeric(val, nm)
+    }
+    invisible(val)
+  }
+  validate_shift_arg(cad_shift, "cad_shift")
+  validate_shift_arg(pda_shift, "pda_shift")
+  validate_scalar_numeric(time_min, "time_min")
+  validate_scalar_numeric(time_max, "time_max", allow_inf = TRUE)
+  if (time_min > time_max) {
+    stop("`time_min` must be <= `time_max`.", call. = FALSE)
+  }
+  type
+}
+
+#' Improve, normalize, and baseline-correct a single detector trace
+#'
+#' @keywords internal
+#' @noRd
+process_alignment_trace <- function(
+  chromatogram_df,
+  time_min,
+  time_max,
+  fourier_components,
+  frequency,
+  resample,
+  intensity_floor,
+  k2,
+  k4,
+  sigma,
+  smoothing_width,
+  baseline_method,
+  improve_signal,
+  normalize_intensity,
+  normalize_time
+) {
+  improved <- if (improve_signal) {
+    improve_signal(
+      chromatogram_df,
+      time_min = time_min,
+      time_max = time_max,
+      fourier_components = fourier_components,
+      frequency = frequency,
+      resample = resample,
+      intensity_floor = intensity_floor,
+      k2 = k2,
+      k4 = k4,
+      sigma = sigma,
+      smoothing_width = smoothing_width
+    )
+  } else {
+    sel <- chromatogram_df$rtime >= time_min &
+      chromatogram_df$rtime <= time_max
+    data.frame(
+      rtime = chromatogram_df$rtime[sel],
+      intensity = chromatogram_df$intensity[sel]
+    )
+  }
+
+  improved_normalized <- normalize_chromatograms_list(
+    improved,
+    normalize_intensity = normalize_intensity,
+    normalize_time = normalize_time
+  )
+  baselined <- normalize_chromatograms_list(
+    baseline_chromatogram(improved_normalized, method = baseline_method),
+    normalize_intensity = normalize_intensity,
+    normalize_time = normalize_time
+  )
+  list(improved = improved_normalized, baselined = baselined)
+}
+
 #' Check multi-detector chromatogram alignment
 #'
 #' Visualizes and aligns BPI, CAD, and PDA chromatograms across positive and/or
@@ -218,63 +303,13 @@ check_chromatograms_alignment <- function(
   baseline_method = "peakDetection",
   improve_signal = TRUE
 ) {
-  type <- match.arg(type, c("baselined", "improved"))
-  validate_shift_arg <- function(val, nm) {
-    if (is.null(val) || identical(val, "auto")) {
-      return(invisible(val))
-    }
-    validate_scalar_numeric(val, nm)
-  }
-  validate_shift_arg(cad_shift, "cad_shift")
-  validate_shift_arg(pda_shift, "pda_shift")
-  validate_scalar_numeric(time_min, "time_min")
-  validate_scalar_numeric(time_max, "time_max", allow_inf = TRUE)
-  if (time_min > time_max) {
-    stop("`time_min` must be <= `time_max`.", call. = FALSE)
-  }
-
-  chromatogram_selected <- function(pattern) {
-    any(grepl(pattern, chromatograms, fixed = TRUE))
-  }
-
-  process_chromatogram <- function(chromatogram_df) {
-    if (improve_signal) {
-      improved <- improve_signal(
-        chromatogram_df,
-        time_min = time_min,
-        time_max = time_max,
-        fourier_components = fourier_components,
-        frequency = frequency,
-        resample = resample,
-        intensity_floor = intensity_floor,
-        k2 = k2,
-        k4 = k4,
-        sigma = sigma,
-        smoothing_width = smoothing_width
-      )
-    } else {
-      sel <- chromatogram_df$rtime >= time_min &
-        chromatogram_df$rtime <= time_max
-      improved <- data.frame(
-        rtime = chromatogram_df$rtime[sel],
-        intensity = chromatogram_df$intensity[sel]
-      )
-    }
-
-    improved_normalized <- normalize_chromatograms_list(
-      improved,
-      normalize_intensity = normalize_intensity,
-      normalize_time = normalize_time
-    )
-
-    baselined <- normalize_chromatograms_list(
-      baseline_chromatogram(improved_normalized, method = baseline_method),
-      normalize_intensity = normalize_intensity,
-      normalize_time = normalize_time
-    )
-
-    list(improved = improved_normalized, baselined = baselined)
-  }
+  type <- validate_alignment_args(
+    type = type,
+    cad_shift = cad_shift,
+    pda_shift = pda_shift,
+    time_min = time_min,
+    time_max = time_max
+  )
 
   chromatograms_list <- list()
   detectors <- c("bpi", "cad", "pda")
@@ -294,13 +329,29 @@ check_chromatograms_alignment <- function(
       }
 
       for (det in detectors) {
-        if (chromatogram_selected(det)) {
+        if (any(grepl(det, chromatograms, fixed = TRUE))) {
           chrom_df <- extract_chromatogram(
             chrom_data,
             type = det,
             headers = headers
           )
-          res <- process_chromatogram(chrom_df)
+          res <- process_alignment_trace(
+            chrom_df,
+            time_min = time_min,
+            time_max = time_max,
+            fourier_components = fourier_components,
+            frequency = frequency,
+            resample = resample,
+            intensity_floor = intensity_floor,
+            k2 = k2,
+            k4 = k4,
+            sigma = sigma,
+            smoothing_width = smoothing_width,
+            baseline_method = baseline_method,
+            improve_signal = improve_signal,
+            normalize_intensity = normalize_intensity,
+            normalize_time = normalize_time
+          )
           prefix <- paste0("chromatogram_", det, "_", pol, "_")
           chromatograms_list[[paste0(prefix, "improved")]] <- res$improved
           chromatograms_list[[paste0(prefix, "baselined")]] <- res$baselined

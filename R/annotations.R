@@ -12,6 +12,141 @@ p_acn_i <- function(acn_eluent, q1, q2, q3) {
   q1 * acn_eluent^2 + q2 * acn_eluent + q3
 }
 
+#' Validate and broadcast inputs for `predict_response()`
+#'
+#' @keywords internal
+#' @noRd
+validate_acn_inputs <- function(
+  acn,
+  peak_area,
+  acn_bounds,
+  allow_extrapolation
+) {
+  if (!is.numeric(acn) || !is.numeric(peak_area)) {
+    stop("`acn` and `peak_area` must be numeric.", call. = FALSE)
+  }
+  if (
+    !is.numeric(acn_bounds) ||
+      length(acn_bounds) != 2L ||
+      !all(is.finite(acn_bounds)) ||
+      acn_bounds[1L] > acn_bounds[2L]
+  ) {
+    stop(
+      "`acn_bounds` must be a finite numeric vector c(min, max) ",
+      "with min <= max.",
+      call. = FALSE
+    )
+  }
+  if (
+    !is.logical(allow_extrapolation) ||
+      length(allow_extrapolation) != 1L ||
+      is.na(allow_extrapolation)
+  ) {
+    stop(
+      "`allow_extrapolation` must be a single non-missing logical value.",
+      call. = FALSE
+    )
+  }
+  n_pa <- length(peak_area)
+  if (n_pa == 0L) {
+    return(list(acn = numeric(0L), peak_area = numeric(0L), empty = TRUE))
+  }
+  n_acn <- length(acn)
+  if (n_acn == 0L) {
+    stop(
+      "`acn` must not be empty when `peak_area` is non-empty.",
+      call. = FALSE
+    )
+  }
+  n_out <- max(n_acn, n_pa)
+  if (n_acn != 1L && n_pa != 1L && n_acn != n_pa) {
+    stop("`acn` and `peak_area` must have compatible lengths.", call. = FALSE)
+  }
+  if (n_acn == 1L && n_out > 1L) {
+    acn <- rep_len(acn, n_out)
+  }
+  if (n_pa == 1L && n_out > 1L) {
+    peak_area <- rep_len(peak_area, n_out)
+  }
+  list(acn = acn, peak_area = peak_area, empty = FALSE)
+}
+
+#' Evaluate log-space ACN calibration response with singularity checks
+#'
+#' @keywords internal
+#' @noRd
+eval_acn_response <- function(
+  acn,
+  peak_area,
+  p1q1,
+  p1q2,
+  p1q3,
+  p2q1,
+  p2q2,
+  p2q3,
+  p3q1,
+  p3q2,
+  p3q3,
+  acn_bounds,
+  allow_extrapolation
+) {
+  p_acn_1 <- p_acn_i(acn_eluent = acn, q1 = p1q1, q2 = p1q2, q3 = p1q3)
+  p_acn_2 <- p_acn_i(acn_eluent = acn, q1 = p2q1, q2 = p2q2, q3 = p2q3)
+  p_acn_3 <- p_acn_i(acn_eluent = acn, q1 = p3q1, q2 = p3q2, q3 = p3q3)
+  denom <- 2 * p_acn_1 + p_acn_2
+
+  nonfinite_pa <- is.infinite(peak_area) | is.nan(peak_area)
+  pos_area <- is.finite(peak_area) & peak_area > 0
+  out_of_domain <- pos_area &
+    (!is.finite(acn) | acn < acn_bounds[1L] | acn > acn_bounds[2L])
+  if (!allow_extrapolation && any(out_of_domain)) {
+    warning(
+      sprintf(
+        paste0(
+          "ACN percentage outside calibrated domain [%.4g, %.4g]; ",
+          "returning NA for affected entries."
+        ),
+        acn_bounds[1L],
+        acn_bounds[2L]
+      ),
+      call. = FALSE
+    )
+  }
+
+  out <- rep(0, length(peak_area))
+  eval_domain <- pos_area & (allow_extrapolation | !out_of_domain)
+  singular <- eval_domain & (!is.finite(denom) | abs(denom) < 1e-3)
+  eval_ok <- eval_domain & !singular
+  if (any(eval_ok)) {
+    log_resp <- (log(peak_area[eval_ok]) - p_acn_3[eval_ok]) / denom[eval_ok]
+    bad_log <- !is.finite(log_resp) | abs(log_resp) > 700
+    vals <- rep(NA_real_, length(log_resp))
+    if (!all(bad_log)) {
+      vals[!bad_log] <- exp(log_resp[!bad_log])
+    }
+    bad_vals <- bad_log | !is.finite(vals)
+    if (any(bad_vals)) {
+      singular[which(eval_ok)[bad_vals]] <- TRUE
+      vals[bad_vals] <- NA_real_
+    }
+    out[eval_ok] <- vals
+  }
+
+  if (!allow_extrapolation && any(out_of_domain)) {
+    out[out_of_domain] <- NA_real_
+  }
+  invalid <- nonfinite_pa | singular
+  if (any(invalid)) {
+    warning(
+      "ACN response model is singular or out of numerical range ",
+      "(pole near 70.9% ACN); returning NA for affected entries.",
+      call. = FALSE
+    )
+    out[invalid] <- NA_real_
+  }
+  out
+}
+
 #' Predict acetonitrile-corrected CAD response from peak area
 #'
 #' Applies the inverse quadratic calibration model to correct Charged Aerosol
@@ -53,109 +188,30 @@ predict_response <- function(
   acn_bounds = c(0, 100),
   allow_extrapolation = FALSE
 ) {
-  if (!is.numeric(acn) || !is.numeric(peak_area)) {
-    stop("`acn` and `peak_area` must be numeric.", call. = FALSE)
-  }
-  if (
-    !is.numeric(acn_bounds) ||
-      length(acn_bounds) != 2L ||
-      !all(is.finite(acn_bounds)) ||
-      acn_bounds[1L] > acn_bounds[2L]
-  ) {
-    stop(
-      "`acn_bounds` must be a finite numeric vector c(min, max) ",
-      "with min <= max.",
-      call. = FALSE
-    )
-  }
-  if (
-    !is.logical(allow_extrapolation) ||
-      length(allow_extrapolation) != 1L ||
-      is.na(allow_extrapolation)
-  ) {
-    stop(
-      "`allow_extrapolation` must be a single non-missing logical value.",
-      call. = FALSE
-    )
-  }
-
-  n_pa <- length(peak_area)
-  if (n_pa == 0L) {
+  inputs <- validate_acn_inputs(
+    acn = acn,
+    peak_area = peak_area,
+    acn_bounds = acn_bounds,
+    allow_extrapolation = allow_extrapolation
+  )
+  if (inputs$empty) {
     return(numeric(0L))
   }
-  n_acn <- length(acn)
-  if (n_acn == 0L) {
-    stop(
-      "`acn` must not be empty when `peak_area` is non-empty.",
-      call. = FALSE
-    )
-  }
-  n_out <- max(n_acn, n_pa)
-  if (n_acn != 1L && n_pa != 1L && n_acn != n_pa) {
-    stop("`acn` and `peak_area` must have compatible lengths.", call. = FALSE)
-  }
-  if (n_acn == 1L && n_out > 1L) {
-    acn <- rep_len(acn, n_out)
-  }
-  if (n_pa == 1L && n_out > 1L) {
-    peak_area <- rep_len(peak_area, n_out)
-  }
-
-  p_acn_1 <- p_acn_i(acn_eluent = acn, q1 = p1q1, q2 = p1q2, q3 = p1q3)
-  p_acn_2 <- p_acn_i(acn_eluent = acn, q1 = p2q1, q2 = p2q2, q3 = p2q3)
-  p_acn_3 <- p_acn_i(acn_eluent = acn, q1 = p3q1, q2 = p3q2, q3 = p3q3)
-  denom <- 2 * p_acn_1 + p_acn_2
-
-  nonfinite_pa <- is.infinite(peak_area) | is.nan(peak_area)
-  pos_area <- is.finite(peak_area) & peak_area > 0
-  out_of_domain <- pos_area &
-    (!is.finite(acn) | acn < acn_bounds[1L] | acn > acn_bounds[2L])
-  if (!allow_extrapolation && any(out_of_domain)) {
-    warning(
-      sprintf(
-        paste0(
-          "ACN percentage outside calibrated domain [%.4g, %.4g]; ",
-          "returning NA for affected entries."
-        ),
-        acn_bounds[1L],
-        acn_bounds[2L]
-      ),
-      call. = FALSE
-    )
-  }
-
-  out <- rep(0, n_out)
-  eval_domain <- pos_area & (if (allow_extrapolation) TRUE else !out_of_domain)
-  singular <- eval_domain & (!is.finite(denom) | abs(denom) < 1e-3)
-  eval_ok <- eval_domain & !singular
-  if (any(eval_ok)) {
-    log_resp <- (log(peak_area[eval_ok]) - p_acn_3[eval_ok]) / denom[eval_ok]
-    bad_log <- !is.finite(log_resp) | abs(log_resp) > 700
-    vals <- rep(NA_real_, length(log_resp))
-    if (!all(bad_log)) {
-      vals[!bad_log] <- exp(log_resp[!bad_log])
-    }
-    bad_vals <- bad_log | !is.finite(vals)
-    if (any(bad_vals)) {
-      singular[which(eval_ok)[bad_vals]] <- TRUE
-      vals[bad_vals] <- NA_real_
-    }
-    out[eval_ok] <- vals
-  }
-
-  if (!allow_extrapolation && any(out_of_domain)) {
-    out[out_of_domain] <- NA_real_
-  }
-  invalid <- nonfinite_pa | singular
-  if (any(invalid)) {
-    warning(
-      "ACN response model is singular or out of numerical range ",
-      "(pole near 70.9% ACN); returning NA for affected entries.",
-      call. = FALSE
-    )
-    out[invalid] <- NA_real_
-  }
-  out
+  eval_acn_response(
+    acn = inputs$acn,
+    peak_area = inputs$peak_area,
+    p1q1 = p1q1,
+    p1q2 = p1q2,
+    p1q3 = p1q3,
+    p2q1 = p2q1,
+    p2q2 = p2q2,
+    p2q3 = p2q3,
+    p3q1 = p3q1,
+    p3q2 = p3q2,
+    p3q3 = p3q3,
+    acn_bounds = acn_bounds,
+    allow_extrapolation = allow_extrapolation
+  )
 }
 
 #' Keep best structural candidates from TIMA annotation table
@@ -326,7 +382,7 @@ make_other <- function(dataframe, value = "peak_area") {
 #' @noRd
 no_other <- function(dataframe) {
   dt <- data.table::as.data.table(dataframe)
-  dt[!grepl("not", best_candidate_1) & !is.na(best_candidate_1)]
+  dt[!grepl("not", best_candidate_1, fixed = TRUE) & !is.na(best_candidate_1)]
 }
 
 #' Deduplicate stereoisomers to 2D structures
@@ -339,7 +395,7 @@ no_other <- function(dataframe) {
 make_no_stereo <- function(df) {
   message("Keeping no stereo structures only")
   dt <- data.table::copy(data.table::as.data.table(df))
-  non_struct_cols <- names(dt)[!grepl("structure", names(dt))]
+  non_struct_cols <- names(dt)[!grepl("structure", names(dt), fixed = TRUE)]
   dedup_cols <- intersect(
     c(
       non_struct_cols,
@@ -454,13 +510,11 @@ prioritize_by_taxonomy <- function(dt) {
   ]
   out[,
     keep := ifelse(
-      taxo_2 == 1,
+      taxo_2 == 1 |
+        (taxo == 1 & sum != sum_2 & sum_2 == 0) |
+        (taxo != 1 & sum == 0),
       "Y",
-      ifelse(
-        taxo == 1,
-        ifelse(sum != sum_2 & sum_2 == 0, "Y", "N"),
-        ifelse(sum == 0, "Y", "N")
-      )
+      "N"
     )
   ]
   out[keep == "Y"]

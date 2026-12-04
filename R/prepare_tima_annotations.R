@@ -46,10 +46,10 @@ eval_tima_candidate_filter <- function(
   } else {
     !is.na(s_init) & s_init >= min_score_initial
   }
-  keep_spec <- if (!predicted_classes) {
-    pass_init & pass_ms2_peaks & (!is.na(lib) & lib %in% libraries)
-  } else {
+  keep_spec <- if (predicted_classes) {
     rep(TRUE, n_c)
+  } else {
+    pass_init & pass_ms2_peaks & (!is.na(lib) & lib %in% libraries)
   }
   keep_scores <- !is.na(s_bio) &
     s_bio >= min_score_biological &

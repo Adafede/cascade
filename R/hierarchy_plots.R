@@ -88,7 +88,7 @@ prepare_plot <- function(dataframe, organism = "species") {
   dt <- data.table::copy(data.table::as.data.table(dataframe))
   presamples <- dt[
     parents != "" &
-      !grepl("-", parents) &
+      !grepl("-", parents, fixed = TRUE) &
       !is.na(get(organism))
   ]
   if (nrow(presamples) == 0L) {
@@ -176,19 +176,11 @@ normalize_plot2_classes <- function(dt) {
 #' @noRd
 assign_taxonomic_tiers <- function(score_biological) {
   sb <- as_numeric_clean(score_biological)
-  name_2 <- ifelse(
-    !is.na(sb) & sb >= 0.9,
-    "Species",
-    ifelse(
-      !is.na(sb) & sb >= 0.8,
-      "Genus",
-      ifelse(
-        !is.na(sb) & sb >= 0.6,
-        "Family",
-        ifelse(!is.na(sb) & sb >= 0.2, "Kingdom", "Other")
-      )
-    )
-  )
+  tiers <- c("Other", "Kingdom", "Family", "Genus", "Species")
+  idx <- rep(1L, length(sb))
+  fin_sb <- !is.na(sb)
+  idx[fin_sb] <- findInterval(sb[fin_sb], c(0.2, 0.6, 0.8, 0.9)) + 1L
+  name_2 <- tiers[idx]
   tier_colors <- c(
     Species = microshades[[9L]][[1L]],
     Genus = microshades[[9L]][[2L]],
