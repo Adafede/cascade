@@ -449,3 +449,26 @@ safe_cor <- utils::getFromNamespace("safe_cor", "cascade")
 expect_identical(safe_cor(1, 2), 0)
 expect_identical(safe_cor(c(1, NA_real_), c(2, 3)), 0)
 expect_identical(safe_cor(c(1e308, -1e308, 0), c(1e308, -1e308, 1)), 0)
+expect_equal(safe_cor(c(1, 2), c(1, 2)), 1, tolerance = 1e-12)
+
+# Mutation-killing assertions: 1-pt trapz, 1-pt prepare_peaks, empty
+# normalize_chromato, and empty compare_peaks
+expect_identical(trapz_integral(1, 5), 0)
+expect_identical(trapz_integral(numeric(0L), numeric(0L)), 0)
+pp_1pt <- prepare_peaks(data.frame(rtime = 3.5, intensity = 10))
+expect_equal(pp_1pt$rtime, 3.5, tolerance = 1e-12)
+nc_empty <- normalize_chromato(
+  data.frame(rt_min = 50, rt_max = 60),
+  data.frame(rtime = c(1, 2, 3), intensity = c(10, 20, 10))
+)
+expect_identical(nrow(nc_empty), 0L)
+expect_identical(attr(nc_empty, "rt_bounds"), numeric(0L))
+compare_peaks <- utils::getFromNamespace("compare_peaks", "cascade")
+expect_identical(
+  compare_peaks(
+    1L,
+    list_ms_peaks = list(list()),
+    peaks_prelist = list(list_chromato_peaks = list(NULL))
+  ),
+  list()
+)

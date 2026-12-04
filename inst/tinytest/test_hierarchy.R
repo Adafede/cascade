@@ -659,3 +659,47 @@ np_flat <- normalize_pseudo_plot_data(
 )
 expect_identical(np_flat$chrom$y_val, c(0, 0))
 expect_identical(np_flat$dt$y_val, 0)
+
+# Mutation-killing assertions: notConfident dedup ordering, literature
+# rescale=FALSE, and fractional weights in (0, 1)
+nc_dup_dt <- data.table::data.table(
+  id = c("s1", "s1"),
+  sample = c("s1", "s1"),
+  species = c("Swertia", "Swertia"),
+  peak_id = c(1L, 1L),
+  feature_id = c(1L, 2L),
+  smiles_2D = c("C", "CC"),
+  inchikey_2D = c("IK1", "IK2"),
+  best_candidate_1 = c("notConfident", "notConfident"),
+  best_candidate_2 = c("notConfident", "notConfident"),
+  best_candidate_3 = c("notConfident", "notConfident"),
+  comparison_score = c(0.2, 0.9),
+  intensity = c(100, 500),
+  integral = c(10, 10)
+)
+nc_norm <- normalize_hierarchy_input(nc_dup_dt, type = "analysis")
+expect_identical(nrow(nc_norm), 1L)
+expect_equal(nc_norm$comparison_score, 0.9, tolerance = 1e-12)
+
+lit_no_rescale <- data.table::data.table(
+  sample = c("s1", "s1"),
+  species = c("Swertia", "Swertia"),
+  best_candidate_1 = c("PathA", "PathB"),
+  best_candidate_2 = c("SupA", "SupB"),
+  best_candidate_3 = c("ClaA", "ClaB")
+)
+h_lit_nr <- prepare_hierarchy(
+  lit_no_rescale,
+  type = "literature",
+  rescale = TRUE
+)
+expect_equal(sum(h_lit_nr[parents == ""]$values), 2, tolerance = 1e-12)
+
+frac_w_dt <- data.table::copy(cad_split_dt[1L])
+frac_w_dt[, integral := 0.25]
+w_frac <- weight_hierarchy_records(
+  frac_w_dt,
+  type = "analysis",
+  detector = "cad"
+)
+expect_equal(w_frac$weight, 0.25, tolerance = 1e-12)

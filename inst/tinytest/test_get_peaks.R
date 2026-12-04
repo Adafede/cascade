@@ -398,3 +398,39 @@ expect_error(
   get_peaks(list(s1 = mat_na_and_num), lambdas = "not_a_wavelength"),
   pattern = "could not be found"
 )
+
+# 20. Mutation-killing assertions: non-unit time step tau scaling, 4-pt EGH,
+# remove_bad_peaks boundary, and find_peaks_1d smooth_window boundary
+t_step <- seq(0, 20, by = 0.2)
+y_asym <- 10 * exp(-((t_step - 10)^2) / (2 * 0.8^2 + 0.5 * (t_step - 10)))
+y_asym[2 * 0.8^2 + 0.5 * (t_step - 10) <= 0] <- 0
+mat_step <- matrix(
+  y_asym,
+  ncol = 1L,
+  dimnames = list(as.character(t_step), "254")
+)
+res_step <- get_peaks(
+  list(s1 = mat_step),
+  lambdas = "254",
+  fit = "egh",
+  smooth_type = "none",
+  sd.max = NULL
+)$s1[["254"]]
+expect_identical(nrow(res_step), 1L)
+expect_true(abs(res_step$tau[1L]) < 1.0 && res_step$tau[1L] > 0)
+
+fit_single_peak <- utils::getFromNamespace("fit_single_peak", "cascade")
+y_4pt <- c(0, 1, 5, 10, 4, 1, 0)
+pk_4pt <- fit_single_peak(c(4L, 2L, 5L), y_4pt, fit = "egh", max_iter = 20L)
+expect_true(is.finite(pk_4pt[["area"]]) && pk_4pt[["area"]] > 0)
+expect_true(pk_4pt[["r.squared"]] > 0.9)
+
+remove_bad_peaks <- utils::getFromNamespace("remove_bad_peaks", "cascade")
+pks_b <- data.frame(rt = c(0, 1, 5, 6), start = 1, end = 5)
+expect_identical(remove_bad_peaks(pks_b, n = 5L)$rt, c(1, 5))
+
+y_sw <- exp(-((seq_len(200) - 100)^2) / (2 * 10^2))
+p_frac <- find_peaks_1d(y_sw, smooth_type = "box", smooth_window = 0.05)
+p_one <- find_peaks_1d(y_sw, smooth_type = "box", smooth_window = 1)
+expect_identical(nrow(p_frac), 1L)
+expect_identical(nrow(p_one), 1L)

@@ -736,3 +736,34 @@ empty_acn_dt <- data.table::data.table(
   peak_area = numeric(0L)
 )
 expect_identical(nrow(apply_acn_correction(empty_acn_dt)), 0L)
+
+# Non-numeric acn_bounds error guard and strict min_score_initial NA rejection
+expect_error(
+  predict_response(acn = 20, peak_area = 10, acn_bounds = "bad"),
+  pattern = "`acn_bounds` must be a finite numeric vector"
+)
+expect_error(
+  predict_response(acn = 20, peak_area = 10, acn_bounds = c(0, NA_real_)),
+  pattern = "`acn_bounds` must be a finite numeric vector"
+)
+expect_identical(
+  eval_tima_candidate_filter(
+    s_init = c(NA_real_, 0.6),
+    s_bio = c(0.9, 0.9),
+    s_chem = c(0.9, 0.9),
+    s_fin = c(0.9, 0.9),
+    peaks_matched = c(5, 5),
+    spec_peaks = c(5, 5),
+    lib = c("gnps", "gnps"),
+    predicted_classes = FALSE,
+    min_score_initial = 0.5,
+    min_score_biological = 0,
+    min_score_chemical = 0,
+    min_score_final = 0,
+    min_matched_peaks_absolute = 0L,
+    min_matched_peaks_percentage = 0,
+    min_peaks = 0L,
+    libraries = "gnps"
+  ),
+  c(FALSE, TRUE)
+)

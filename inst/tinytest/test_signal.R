@@ -615,3 +615,62 @@ expect_identical(
   )),
   0L
 )
+
+# Mutation-killing assertions for signal/chromatogram boundaries & defaults
+expect_identical(runmean_center(1:5, k = 1L), as.numeric(1:5))
+expect_identical(runmean_center(numeric(0L), k = 3L), numeric(0L))
+
+t_sh <- seq(0, 10, by = 0.05)
+y_sh <- exp(-((t_sh - 5)^2) / 0.2)
+sh_default <- signal_sharpening(t_sh, y_sh)
+sh_zero <- signal_sharpening(t_sh, y_sh, Baseline_adjust = 0)
+expect_equal(sh_default, sh_zero, tolerance = 1e-12)
+
+norm_def <- normalize_chromatograms_list(
+  data.frame(rtime = c(2, 4), intensity = c(5, 10))
+)
+expect_equal(norm_def$rtime, c(2, 4), tolerance = 1e-12)
+
+flat_b <- baseline_chromatogram(
+  data.frame(rtime = c(1, 2, 3, 4), intensity = c(5, 5, 5, 5))
+)
+expect_identical(flat_b$intensity, c(0, 0, 0, 0))
+
+load_detector_chromatogram <- utils::getFromNamespace(
+  "load_detector_chromatogram",
+  "cascade"
+)
+select_chromatogram_stage <- utils::getFromNamespace(
+  "select_chromatogram_stage",
+  "cascade"
+)
+expect_error(
+  load_detector_chromatogram(
+    file = NULL,
+    detector = "pda",
+    headers = c(cad = "UV#1_CAD_1_0"),
+    show_example = TRUE
+  ),
+  pattern = "Detector 'pda' chromatogram not found"
+)
+df_c3 <- data.frame(rtime = c(1, 2), intensity = c(5, 10))
+st_in <- list(
+  chromatograms_original = list(a = df_c1),
+  chromatograms_original_long = data.table::data.table(
+    rtime = c(1, 2),
+    intensity = c(1, 1)
+  ),
+  chromatograms_improved = list(a = df_c2),
+  chromatograms_improved_long = data.table::data.table(
+    rtime = c(1, 2),
+    intensity = c(1, 2)
+  ),
+  chromatograms_baselined = list(a = df_c3),
+  chromatograms_baselined_long = data.table::data.table(
+    rtime = c(1, 2),
+    intensity = c(1, 4)
+  )
+)
+st_imp <- select_chromatogram_stage(st_in, stage = "improved")
+expect_equal(st_imp$df_long$intensity, c(0.5, 1.0), tolerance = 1e-12)
+expect_identical(st_imp$df_xy$intensity, c(30, 40))
