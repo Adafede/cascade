@@ -647,4 +647,48 @@ local({
     ),
     pattern = "Failed to fetch SPARQL query.*simulated network failure"
   )
+
+  # configure_sparql_handle retains Accept and User-Agent headers on POST
+  cfg_handle <- utils::getFromNamespace("configure_sparql_handle", "cascade")
+  get_hdrs <- utils::getFromNamespace("handle_getheaders", "curl")
+  h_get <- cfg_handle(
+    ep = "https://example.org/sparql",
+    sparql_query = "SELECT * WHERE {}",
+    agent = "cascade-test-agent",
+    timeout = 10,
+    accept = "text/csv",
+    use_post = FALSE
+  )
+  hdrs_get <- get_hdrs(h_get$handle)
+  expect_true(any(grepl("Accept: text/csv", hdrs_get, fixed = TRUE)))
+  expect_true(any(grepl(
+    "User-Agent: cascade-test-agent",
+    hdrs_get,
+    fixed = TRUE
+  )))
+
+  h_post <- cfg_handle(
+    ep = "https://example.org/sparql",
+    sparql_query = "SELECT * WHERE {}",
+    agent = "cascade-test-agent",
+    timeout = 10,
+    accept = "text/tab-separated-values",
+    use_post = TRUE
+  )
+  hdrs_post <- get_hdrs(h_post$handle)
+  expect_true(any(grepl(
+    "Accept: text/tab-separated-values",
+    hdrs_post,
+    fixed = TRUE
+  )))
+  expect_true(any(grepl(
+    "User-Agent: cascade-test-agent",
+    hdrs_post,
+    fixed = TRUE
+  )))
+  expect_true(any(grepl(
+    "Content-Type: application/x-www-form-urlencoded",
+    hdrs_post,
+    fixed = TRUE
+  )))
 })

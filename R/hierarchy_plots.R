@@ -718,12 +718,50 @@ treemaps_progress <- function(
     h_dt <- data.table::as.data.table(hierarchies[[x]])
     if (x == "special") {
       sp_vals <- unique(h_dt$species)
-      d1 <- data.table::as.data.table(hierarchies[[sp_vals[1L]]])[
-        labels != "notClassified sub"
-      ]
-      d2 <- data.table::as.data.table(hierarchies[[sp_vals[2L]]])[
-        labels != "notClassified sub"
-      ]
+      sp_vals <- sp_vals[!is.na(sp_vals) & nzchar(sp_vals)]
+      panel_dt <- function(sp) {
+        src <- if (!is.null(hierarchies[[sp]])) {
+          data.table::as.data.table(hierarchies[[sp]])
+        } else {
+          h_dt[species == sp]
+        }
+        src[labels != "notClassified sub"]
+      }
+      if (length(sp_vals) == 0L) {
+        return(
+          add_hierarchy_trace(data = h_dt[0L], type = type) |>
+            plotly::layout(
+              colorway = microshades_colors,
+              margin = list(t = 40)
+            )
+        )
+      }
+      if (length(sp_vals) == 1L) {
+        p <- add_hierarchy_trace(
+          data = panel_dt(sp_vals[1L]),
+          type = type
+        ) |>
+          plotly::layout(
+            colorway = microshades_colors,
+            margin = list(t = 40)
+          )
+        if (isTRUE(show_title)) {
+          p <- plotly::layout(
+            p,
+            title = paste(
+              "Comparative analysis",
+              "\n",
+              sp_vals[1L],
+              "(",
+              count_structures(sp_vals[1L]),
+              ")"
+            )
+          )
+        }
+        return(p)
+      }
+      d1 <- panel_dt(sp_vals[1L])
+      d2 <- panel_dt(sp_vals[2L])
       p <- plotly::plot_ly() |>
         add_hierarchy_trace(
           data = d1,
