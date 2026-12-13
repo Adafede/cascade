@@ -52,3 +52,13 @@
    `R CMD INSTALL` / `R CMD check` takes ~10-15 min because `data/*.rda` are
    large `bzip2`-compressed datasets. Batch R checks into one session and avoid
    parallel heavy R processes.
+
+10. **`curl::handle_setheaders()` replaces headers.** Never call
+    `curl::handle_setheaders()` twice on the same handle (the second call wipes
+    `Accept` and `User-Agent`). Build the full header list and pass `.list`
+    once, setting `accept_encoding` via `curl::handle_setopt()`.
+
+11. **Typed 0-row `data.table` for `plotly`.** `data.table::rbindlist(list())`
+    returns a 0-column `data.table`, causing `plotly_build()` to fail when
+    traces reference `~rt_apex` / `~peak_max` formulas. Always return an
+    explicitly typed 0-row `data.table` when the peak list is empty.
