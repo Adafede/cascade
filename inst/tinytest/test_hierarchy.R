@@ -703,3 +703,57 @@ w_frac <- weight_hierarchy_records(
   detector = "cad"
 )
 expect_equal(w_frac$weight, 0.25, tolerance = 1e-12)
+
+# treemaps_progress("special") handles 0, 1, and infraspecific species panels
+h_infra <- data.table::copy(h_swertia)[, `:=`(
+  sample = "Gentiana",
+  species = "Gentiana lutea subsp. symphyandra"
+)]
+tm_infra <- treemaps_progress(
+  xs = "special",
+  type = "treemap",
+  hierarchies = list(
+    Swertia = h_swertia,
+    special = data.table::rbindlist(list(h_swertia, h_infra))
+  ),
+  tables = t_map
+)
+expect_inherits(plotly::plotly_build(tm_infra$special), "plotly")
+
+tm_single <- treemaps_progress(
+  xs = "special",
+  type = "treemap",
+  hierarchies = list(Swertia = h_swertia, special = h_swertia),
+  tables = t_map,
+  show_title = TRUE
+)
+expect_inherits(plotly::plotly_build(tm_single$special), "plotly")
+
+tm_zero <- treemaps_progress(
+  xs = "special",
+  type = "treemap",
+  hierarchies = list(special = h_swertia[0L]),
+  tables = t_map
+)
+expect_inherits(plotly::plotly_build(tm_zero$special), "plotly")
+
+# build_ids_hierarchies() with empty comparison returns empty special hierarchy
+build_ids_h <- utils::getFromNamespace("build_ids_hierarchies", "cascade")
+empty_tab <- data.table::data.table(
+  structure = character(0),
+  structureLabel = character(0),
+  structureImage = character(0),
+  taxaLabels = character(0),
+  taxa = character(0),
+  referencesLabels = character(0),
+  references = character(0),
+  chemical_pathway = character(0),
+  chemical_superclass = character(0),
+  chemical_class = character(0)
+)
+h_empty_comp <- build_ids_h(
+  list(TaxA = empty_tab, TaxB = empty_tab),
+  comparison = c("TaxA", "TaxB")
+)
+expect_identical(nrow(h_empty_comp$special), 1L)
+expect_true(all(is.na(h_empty_comp$special$species)))

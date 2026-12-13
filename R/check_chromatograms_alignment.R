@@ -317,7 +317,10 @@ check_chromatograms_alignment <- function(
 
   for (pol in names(polarity_files)) {
     fpath <- polarity_files[[pol]]
-    if (!is.null(fpath) || show_example) {
+    requested_dets <- detectors[
+      paste0(detectors, "_", pol) %in% chromatograms
+    ]
+    if (length(requested_dets) > 0L && (!is.null(fpath) || show_example)) {
       chrom_data <- if (show_example) {
         load_chromatograms(
           show_example = TRUE,
@@ -328,34 +331,32 @@ check_chromatograms_alignment <- function(
         load_chromatograms(fpath, headers = headers)
       }
 
-      for (det in detectors) {
-        if (any(grepl(det, chromatograms, fixed = TRUE))) {
-          chrom_df <- extract_chromatogram(
-            chrom_data,
-            type = det,
-            headers = headers
-          )
-          res <- process_alignment_trace(
-            chrom_df,
-            time_min = time_min,
-            time_max = time_max,
-            fourier_components = fourier_components,
-            frequency = frequency,
-            resample = resample,
-            intensity_floor = intensity_floor,
-            k2 = k2,
-            k4 = k4,
-            sigma = sigma,
-            smoothing_width = smoothing_width,
-            baseline_method = baseline_method,
-            improve_signal = improve_signal,
-            normalize_intensity = normalize_intensity,
-            normalize_time = normalize_time
-          )
-          prefix <- paste0("chromatogram_", det, "_", pol, "_")
-          chromatograms_list[[paste0(prefix, "improved")]] <- res$improved
-          chromatograms_list[[paste0(prefix, "baselined")]] <- res$baselined
-        }
+      for (det in requested_dets) {
+        chrom_df <- extract_chromatogram(
+          chrom_data,
+          type = det,
+          headers = headers
+        )
+        res <- process_alignment_trace(
+          chrom_df,
+          time_min = time_min,
+          time_max = time_max,
+          fourier_components = fourier_components,
+          frequency = frequency,
+          resample = resample,
+          intensity_floor = intensity_floor,
+          k2 = k2,
+          k4 = k4,
+          sigma = sigma,
+          smoothing_width = smoothing_width,
+          baseline_method = baseline_method,
+          improve_signal = improve_signal,
+          normalize_intensity = normalize_intensity,
+          normalize_time = normalize_time
+        )
+        prefix <- paste0("chromatogram_", det, "_", pol, "_")
+        chromatograms_list[[paste0(prefix, "improved")]] <- res$improved
+        chromatograms_list[[paste0(prefix, "baselined")]] <- res$baselined
       }
     }
   }

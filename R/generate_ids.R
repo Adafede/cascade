@@ -104,15 +104,23 @@ build_ids_hierarchies <- function(tables, comparison = NULL) {
 
   if (!is.null(comparison)) {
     message("Generating special comparison")
-    spec_dt <- data.table::rbindlist(
-      tables[comparison],
-      use.names = TRUE,
-      fill = TRUE
+    spec_tables <- Filter(
+      function(x) !is.null(x) && nrow(x) > 0L,
+      tables[intersect(comparison, names(tables))]
     )
-    hierarchies[["special"]] <- prepare_literature_hierarchy(
-      spec_dt,
-      full_species_name = all(grepl("\\W+", comparison))
-    )
+    hierarchies[["special"]] <- if (length(spec_tables) > 0L) {
+      spec_dt <- data.table::rbindlist(
+        spec_tables,
+        use.names = TRUE,
+        fill = TRUE
+      )
+      prepare_literature_hierarchy(
+        spec_dt,
+        full_species_name = all(grepl("\\W+", comparison))
+      )
+    } else {
+      empty_literature_hierarchy()
+    }
   }
   hierarchies
 }

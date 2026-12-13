@@ -99,29 +99,24 @@ configure_sparql_handle <- function(
   use_post
 ) {
   h <- curl::new_handle()
-  curl::handle_setheaders(
-    h,
-    "Accept" = accept,
-    "Accept-Encoding" = "gzip, deflate",
-    "User-Agent" = agent
-  )
+  hdrs <- list("Accept" = accept, "User-Agent" = agent)
   curl::handle_setopt(
     h,
     timeout_ms = as.integer(ceiling(timeout * 1000)),
-    followlocation = 1L
+    followlocation = 1L,
+    accept_encoding = "gzip, deflate"
   )
   if (use_post) {
+    hdrs[["Content-Type"]] <- "application/x-www-form-urlencoded"
+    curl::handle_setheaders(h, .list = hdrs)
     curl::handle_setopt(
       h,
       post = 1L,
       postfields = paste0("query=", curl::curl_escape(sparql_query))
     )
-    curl::handle_setheaders(
-      h,
-      "Content-Type" = "application/x-www-form-urlencoded"
-    )
     return(list(handle = h, url = ep))
   }
+  curl::handle_setheaders(h, .list = hdrs)
   list(handle = h, url = build_sparql_url(ep, sparql_query))
 }
 

@@ -938,6 +938,7 @@ local({
     show_example = FALSE
   )
   expect_inherits(p_orig, "plotly")
+  expect_inherits(plotly::plotly_build(p_orig), "plotly")
 
   # Verify "improved" with non-zero shift runs without double-shifting
   p_imp <- check_peaks_integration(
@@ -967,6 +968,13 @@ local({
     show_example = FALSE
   )
   expect_true(is.list(res_imp_comp))
+
+  # generate_pseudochromatograms with 0 major peaks triggers empty special panel
+  pseudo_zero_maj <- generate_pseudochromatograms(
+    show_example = TRUE,
+    min_similarity_filter = 1.1
+  )
+  expect_inherits(pseudo_zero_maj$treemaps$peaks_maj, "plotly")
 
   # Missing detector must error clearly instead of crashing downstream
   make_ex_subset <- function(fn, dets) {
@@ -1112,16 +1120,15 @@ local({
     "datafile:flat.mzML:intensity_range:max"
   )
   data.table::fwrite(feat_df, feat_tmp)
-  expect_inherits(
-    check_peaks_integration(
-      file = "flat.mzML",
-      features = feat_tmp,
-      time_min = 0.5,
-      time_max = 5.0,
-      baseline_method = "als"
-    ),
-    "plotly"
+  p_flat <- check_peaks_integration(
+    file = "flat.mzML",
+    features = feat_tmp,
+    time_min = 0.5,
+    time_max = 5.0,
+    baseline_method = "als"
   )
+  expect_inherits(p_flat, "plotly")
+  expect_inherits(plotly::plotly_build(p_flat), "plotly")
   res_flat_cmp <- process_compare_peaks(
     file = "flat.mzML",
     features = feat_tmp,
@@ -1160,6 +1167,93 @@ local({
     ),
     "plotly"
   )
+
+  # Asymmetric polarity detectors + avoiding redundant negative-mode loading
+  load_state <- new.env(parent = emptyenv())
+  load_state$calls <- 0L
+  make_asym_loader <- function(state, chroms) {
+    force(state)
+    force(chroms)
+    function(
+      file = NULL,
+      show_example = FALSE,
+      headers = NULL,
+      example_polarity = "pos"
+    ) {
+      state$calls <- state$calls + 1L
+      if (identical(file, "neg_no_pda.mzML")) {
+        return(chroms[c("bpi", "cad")])
+      }
+      chroms
+    }
+  }
+  assign(
+    "load_chromatograms",
+    make_asym_loader(load_state, disj_chroms),
+    envir = ca_ns
+  )
+  p_pos_only <- check_chromatograms_alignment(
+    file_positive = "pos.mzML",
+    file_negative = "neg_no_pda.mzML",
+    chromatograms = c("bpi_pos", "cad_pos", "pda_pos"),
+    time_min = 0.5,
+    time_max = 20,
+    improve_signal = FALSE,
+    baseline_method = "als"
+  )
+  expect_inherits(p_pos_only, "plotly")
+  expect_identical(load_state$calls, 1L)
+
+  p_asym <- check_chromatograms_alignment(
+    file_positive = "pos.mzML",
+    file_negative = "neg_no_pda.mzML",
+    chromatograms = c("bpi_pos", "cad_pos", "pda_pos", "bpi_neg", "cad_neg"),
+    time_min = 0.5,
+    time_max = 20,
+    improve_signal = FALSE,
+    baseline_method = "als"
+  )
+  expect_inherits(p_asym, "plotly")
+  expect_identical(load_state$calls, 3L)
+
+  # Short (<= 20 rows) "original" trace skips decimation; 1-row finite fallback
+  t_short <- seq(1.0, 2.8, by = 0.2)
+  short_chroms <- list(
+    bpi = data.frame(rtime = t_short, intensity = rep(0, length(t_short))),
+    cad = data.frame(
+      rtime = t_short,
+      intensity = c(0, 0, 10, 50, 100, 50, 10, 0, 0, 0)
+    ),
+    pda = data.frame(rtime = t_short, intensity = rep(0, length(t_short)))
+  )
+  assign("load_chromatograms", make_const(short_chroms), envir = ca_ns)
+  p_short_orig <- check_peaks_integration(
+    file = "flat.mzML",
+    features = feat_tmp,
+    chromatogram = "original",
+    time_min = 0.5,
+    time_max = 5.0,
+    improve_signal = FALSE,
+    baseline_method = "als"
+  )
+  expect_inherits(plotly::plotly_build(p_short_orig), "plotly")
+
+  one_pt_chroms <- list(
+    bpi = data.frame(rtime = 2.0, intensity = 0),
+    cad = data.frame(rtime = 2.0, intensity = 100),
+    pda = data.frame(rtime = 2.0, intensity = 0)
+  )
+  assign("load_chromatograms", make_const(one_pt_chroms), envir = ca_ns)
+  p_one_pt <- check_peaks_integration(
+    file = "flat.mzML",
+    features = feat_tmp,
+    chromatogram = "original",
+    time_min = 0.5,
+    time_max = 5.0,
+    improve_signal = FALSE,
+    baseline_method = "als"
+  )
+  expect_inherits(p_one_pt, "plotly")
 })
 
 # generate_ids() retains species binomials ending in "ae" while filtering family

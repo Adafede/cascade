@@ -229,7 +229,9 @@ check_peaks_integration <- function(
 
   chromatogram_normalized <- if (chromatogram == "original") {
     orig_dt <- chromatograms_list$chromatograms_original_long
-    orig_dt <- orig_dt[seq_len(nrow(orig_dt)) %% 10L == 1L]
+    if (nrow(orig_dt) > 20L) {
+      orig_dt <- orig_dt[seq_len(nrow(orig_dt)) %% 10L == 1L]
+    }
     max_orig <- max(orig_dt$intensity, na.rm = TRUE)
     if (is.finite(max_orig) && max_orig > 0) {
       orig_dt[, intensity := intensity / max_orig]
@@ -239,11 +241,22 @@ check_peaks_integration <- function(
     df_long_sel
   }
 
-  peaks_normalized <- data.table::rbindlist(
-    peaks$list_df_features_with_peaks_long,
-    use.names = TRUE,
-    fill = TRUE
-  )
+  peaks_normalized <- if (length(peaks$list_df_features_with_peaks_long) > 0L) {
+    data.table::rbindlist(
+      peaks$list_df_features_with_peaks_long,
+      use.names = TRUE,
+      fill = TRUE
+    )
+  } else {
+    data.table::data.table(
+      rt_apex = numeric(0),
+      peak_max = numeric(0),
+      rt_min = numeric(0),
+      rt_max = numeric(0),
+      intensity = numeric(0),
+      intensity_max = numeric(0)
+    )
+  }
   if (nrow(peaks_normalized) > 0L) {
     max_imax <- max(peaks_normalized$intensity_max, na.rm = TRUE)
     max_pmax <- max(peaks_normalized$peak_max, na.rm = TRUE)
@@ -257,10 +270,19 @@ check_peaks_integration <- function(
     }
   }
 
-  approx_f <- stats::approxfun(
-    x = chromatogram_normalized$rtime,
-    y = chromatogram_normalized$intensity
-  )
+  fin_norm <- is.finite(chromatogram_normalized$rtime) &
+    is.finite(chromatogram_normalized$intensity)
+  approx_f <- if (
+    length(unique(chromatogram_normalized$rtime[fin_norm])) >= 2L
+  ) {
+    stats::approxfun(
+      x = chromatogram_normalized$rtime[fin_norm],
+      y = chromatogram_normalized$intensity[fin_norm],
+      rule = 2
+    )
+  } else {
+    function(x) rep(NA_real_, length(x))
+  }
 
   plot_peak_detection(
     df1 = chromatogram_normalized,
