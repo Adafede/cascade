@@ -29,7 +29,7 @@ Full tarball build & check (~10-15 min):
 
 ## Repo Map
 
-- `R/`: 21 modules in `Collate` order (`data.table` + base R +
+- `R/`: 26 modules in `Collate` order (`data.table` + base R +
   `mzR`/`baseline`/`curl`/`ggplot2`/`gt`/`plotly`).
 - `inst/tinytest/`: 10 offline test files (490 checks); isolate temp dirs and
   `R_USER_CACHE_DIR` with mocked `curl::curl_download`.
