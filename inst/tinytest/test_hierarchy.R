@@ -720,14 +720,23 @@ tm_infra <- treemaps_progress(
 )
 expect_inherits(plotly::plotly_build(tm_infra$special), "plotly")
 
+h_single_sp <- data.table::copy(h_swertia)[, species := "Swertia"]
+expect_identical(length(unique(h_single_sp$species)), 1L)
 tm_single <- treemaps_progress(
   xs = "special",
   type = "treemap",
-  hierarchies = list(Swertia = h_swertia, special = h_swertia),
+  hierarchies = list(Swertia = h_single_sp, special = h_single_sp),
   tables = t_map,
   show_title = TRUE
 )
-expect_inherits(plotly::plotly_build(tm_single$special), "plotly")
+tm_single_built <- plotly::plotly_build(tm_single$special)
+expect_inherits(tm_single_built, "plotly")
+expect_true(grepl(
+  "Comparative analysis",
+  tm_single_built$x$layout$title,
+  fixed = TRUE
+))
+expect_true(grepl("Swertia", tm_single_built$x$layout$title, fixed = TRUE))
 
 tm_zero <- treemaps_progress(
   xs = "special",
