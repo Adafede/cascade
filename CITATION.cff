@@ -127,7 +127,7 @@ references:
     given-names: Bjørn-Helge
   year: '2026'
   doi: 10.32614/CRAN.package.baseline
-  version: '>= 1.3.7'
+  version: '>= 1.3.8'
 - type: software
   title: 'curl: A Modern and Flexible Web Client for R'
   notes: Imports
@@ -140,7 +140,7 @@ references:
     orcid: https://orcid.org/0000-0002-4035-0289
   year: '2026'
   doi: 10.32614/CRAN.package.curl
-  version: '>= 7.1.0'
+  version: '>= 8.3.0'
 - type: software
   title: 'data.table: Extension of `data.frame`'
   notes: Imports
@@ -177,7 +177,7 @@ references:
     orcid: https://orcid.org/0000-0002-0172-3812
   year: '2026'
   doi: 10.32614/CRAN.package.data.table
-  version: '>= 1.18.4'
+  version: '>= 1.18.6.1'
 - type: software
   title: 'ggplot2: Create Elegant Data Visualisations Using the Grammar of Graphics'
   notes: Imports
@@ -217,7 +217,7 @@ references:
     orcid: https://orcid.org/0000-0002-9335-7468
   year: '2026'
   doi: 10.32614/CRAN.package.ggplot2
-  version: '>= 4.0.3'
+  version: '>= 4.0.5'
 - type: software
   title: 'gt: Easily Create Presentation-Ready Display Tables'
   notes: Imports
@@ -261,7 +261,7 @@ references:
     given-names: Olivier
   year: '2026'
   doi: 10.32614/CRAN.package.gt
-  version: '>= 1.3.0'
+  version: '>= 1.4.0'
 - type: software
   title: 'mzR: parser for netCDF, mzXML and mzML and mzIdentML files (mass spectrometry
     data)'
@@ -341,7 +341,7 @@ references:
     orcid: https://orcid.org/0000-0003-0645-5666
   year: '2026'
   doi: 10.32614/CRAN.package.knitr
-  version: '>= 1.51'
+  version: '>= 1.52'
 - type: software
   title: 'quarto: R Interface to ''Quarto'' Markdown Publishing System'
   notes: Suggests
@@ -399,9 +399,9 @@ references:
   - family-names: Lise
     given-names: Vaudor
     email: lise.vaudor@ens-lyon.fr
-  year: '2025'
+  year: '2026'
   doi: 10.32614/CRAN.package.svglite
-  version: '>= 2.2.2'
+  version: '>= 2.3.0'
 - type: software
   title: 'tinytest: Lightweight and Feature Complete Unit Testing Framework'
   notes: Suggests
@@ -440,4 +440,4 @@ references:
     given-names: Winston
   year: '2026'
   doi: 10.32614/CRAN.package.withr
-  version: '>= 2.5.0'
+  version: '>= 3.0.3'
