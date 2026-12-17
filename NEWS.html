@@ -47,7 +47,7 @@ ul.task-list li input[type="checkbox"] {
 <link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-496100900734993f27a0ae565c6adc01.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-4a6bee8f9ad5c68fe546d1c20e31a29a.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -356,6 +356,7 @@ window.Quarto = {
 <section id="bug-fixes" class="level2">
 <h2 class="anchored" data-anchor-id="bug-fixes">Bug fixes</h2>
 <ul>
+<li><code>predict_response()</code> (used by <code>correct_acn = TRUE</code>) now returns <code>NA_real_</code> with a warning wherever <code>2 * p1 + p2 &lt;= 0</code>, where the inverse model would make the corrected response decrease with peak area. With the default coefficients this covers every ACN below about 71%, so most CAD peaks get <code>NA</code> areas when <code>correct_acn = TRUE</code>; previously they got reversed values.</li>
 <li><code>fread_gz()</code> now defers session-cache registration until decompression and <code>data.table::fread()</code> succeed, removing incomplete temporary files if read or decompression fails.</li>
 <li>Replaced <code>missing(lambdas)</code> in <code>get_peaks()</code> with explicit <code>lambdas = NULL</code> handling and simplified internal helpers across <code>predict_response()</code>, <code>get_peaks()</code>, <code>query_wikidata()</code>, <code>load.R</code>, and <code>check_chromatograms_alignment()</code>.</li>
 </ul>

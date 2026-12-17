@@ -84,7 +84,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-496100900734993f27a0ae565c6adc01.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-4a6bee8f9ad5c68fe546d1c20e31a29a.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -579,7 +579,7 @@ Logical; apply filtering, resampling, and sharpening. When <code>FALSE</code>, t
 <code id="correct_acn">correct_acn</code>
 </td>
 <td>
-Logical; apply empirical acetonitrile gradient response correction to CAD peak areas via the internal <code>predict_response()</code> model (default empirical coefficients are unverified and singular near 70.9% ACN). Default is <code>FALSE</code>.
+Logical; apply empirical acetonitrile gradient response correction to CAD peak areas via the internal <code>predict_response()</code> model. Its default empirical coefficients are unverified: below about 71% ACN they would make the corrected response decrease with peak area, so those peaks get <code>NA</code> areas with a warning. Default is <code>FALSE</code>.
 </td>
 </tr>
 <tr>
