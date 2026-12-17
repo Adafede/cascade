@@ -6,6 +6,11 @@
 
 ## Bug fixes
 
+- `predict_response()` (used by `correct_acn = TRUE`) now returns `NA_real_`
+  with a warning wherever `2 * p1 + p2 <= 0`, where the inverse model would make
+  the corrected response decrease with peak area. With the default coefficients
+  this covers every ACN below about 71%, so most CAD peaks get `NA` areas when
+  `correct_acn = TRUE`; previously they got reversed values.
 - `fread_gz()` now defers session-cache registration until decompression and
   `data.table::fread()` succeed, removing incomplete temporary files if read or
   decompression fails.
