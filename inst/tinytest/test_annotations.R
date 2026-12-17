@@ -100,16 +100,69 @@ expect_identical(
   predict_response(acn = c(20, 50, 80), peak_area = c(-5, 0, NA_real_)),
   c(0, 0, 0)
 )
-# Hand-verified calculation at acn = 50, peak_area = 100
-p1 <- 0.00001 * 2500 - 0.0006 * 50 - 0.0778
-p2 <- 0.00002 * 2500 - 0.00022 * 50 + 0.05499
-p3 <- -0.00017 * 2500 + 0.0209 * 50 + 1.4041
-den <- 2 * p1 + p2
-expected_resp <- 100^(1 / den) * exp(-p3 / den)
+# Independent oracles: coefficients for which the inverse model has a known
+# closed form (response = sqrt(peak_area / 4), and peak_area^(1 / (0.01 acn))).
+zero_coefs <- list(
+  p1q1 = 0,
+  p1q2 = 0,
+  p1q3 = 0,
+  p2q1 = 0,
+  p2q2 = 0,
+  p2q3 = 0,
+  p3q1 = 0,
+  p3q2 = 0,
+  p3q3 = 0
+)
+sqrt_coefs <- utils::modifyList(zero_coefs, list(p2q3 = 2, p3q3 = log(4)))
 expect_equal(
-  predict_response(acn = 50, peak_area = 100),
-  expected_resp,
+  do.call(
+    predict_response,
+    c(list(acn = 50, peak_area = c(4, 100, 400)), sqrt_coefs)
+  ),
+  c(1, 5, 10),
   tolerance = 1e-12
+)
+lin_coefs <- utils::modifyList(zero_coefs, list(p2q2 = 0.01))
+expect_equal(
+  do.call(
+    predict_response,
+    c(list(acn = c(50, 100), peak_area = c(3, 3)), lin_coefs)
+  ),
+  c(9, 3),
+  tolerance = 1e-12
+)
+
+# Default coefficients: where a value is returned it is finite, positive and
+# increasing in peak_area; where 2 * p1 + p2 <= 0 (low ACN) the corrected
+# response would decrease with peak area, so NA is returned with a warning.
+areas <- c(1e2, 1e3, 1e4, 1e5)
+for (acn_hi in c(75, 80, 90, 100)) {
+  resp_hi <- predict_response(acn = acn_hi, peak_area = areas)
+  expect_true(all(is.finite(resp_hi) & resp_hi > 0))
+  expect_true(all(diff(resp_hi) > 0))
+}
+expect_warning(
+  resp_lo <- predict_response(acn = c(10, 30, 50, 70), peak_area = 1000),
+  pattern = "not increasing in peak area"
+)
+expect_true(all(is.na(resp_lo)))
+
+# The ~71% ACN root quoted in the documentation follows from the defaults
+dflt <- lapply(
+  formals(predict_response)[paste0(
+    rep(c("p1", "p2"), each = 3L),
+    c("q1", "q2", "q3")
+  )],
+  eval
+)
+denom_fn <- function(a) {
+  2 *
+    p_acn_i(a, q1 = dflt$p1q1, q2 = dflt$p1q2, q3 = dflt$p1q3) +
+    p_acn_i(a, q1 = dflt$p2q1, q2 = dflt$p2q2, q3 = dflt$p2q3)
+}
+expect_equal(
+  round(stats::uniroot(denom_fn, c(0, 100), tol = 1e-8)$root),
+  71
 )
 
 mi <- molinfo("CCO")
@@ -394,8 +447,9 @@ local({
   expect_identical(comp_res$peaks_maj_precor_taxo$feature_id, c(1, 3, 5, 6))
   # After min_similarity_filter >= 0.8: feature 3 (score 0.75) is filtered out
   expect_identical(comp_res$peaks_maj_precor_taxo_cor$feature_id, c(1, 5, 6))
-  # ACN correction modified peak_area from 100
-  expect_true(all(comp_res$peaks_maj$peak_area != 100))
+  # These peaks elute at 5-15% ACN, where the default coefficients would make
+  # the corrected area decrease with peak area: they are set to NA
+  expect_true(all(is.na(comp_res$peaks_maj$peak_area)))
 
   # Empty peaks_maj_precor branch (min_similarity_prefilter = 0.99)
   comp_empty <- prepare_comparison(
@@ -493,7 +547,7 @@ expect_error(make_other(mo_multi, value = "missing_col"), pattern = "not found")
 acn_pole <- (0.00142 + sqrt(0.00142^2 + 4 * 0.00004 * 0.10061)) / 0.00008
 expect_warning(
   pole_val <- predict_response(
-    acn = c(50, acn_pole, 71),
+    acn = c(80, acn_pole, 71),
     peak_area = c(100, 100, 100)
   ),
   pattern = "ACN response model"
@@ -505,7 +559,7 @@ expect_true(is.na(pole_val[3L]))
 # predict_response() domain bounds, extrapolation flag, and non-finite guards
 expect_warning(
   oob_val <- predict_response(
-    acn = c(-5, 50, 110),
+    acn = c(-5, 80, 110),
     peak_area = c(100, 100, 100)
   ),
   pattern = "outside calibrated domain"
@@ -699,18 +753,18 @@ expect_error(
   pattern = "must not be empty"
 )
 expect_equal(
-  predict_response(acn = 20, peak_area = c(10, 20)),
+  predict_response(acn = 80, peak_area = c(10, 20)),
   c(
-    predict_response(acn = 20, peak_area = 10),
-    predict_response(acn = 20, peak_area = 20)
+    predict_response(acn = 80, peak_area = 10),
+    predict_response(acn = 80, peak_area = 20)
   ),
   tolerance = 1e-12
 )
 expect_equal(
-  predict_response(acn = c(20, 30), peak_area = 10),
+  predict_response(acn = c(80, 90), peak_area = 10),
   c(
-    predict_response(acn = 20, peak_area = 10),
-    predict_response(acn = 30, peak_area = 10)
+    predict_response(acn = 80, peak_area = 10),
+    predict_response(acn = 90, peak_area = 10)
   ),
   tolerance = 1e-12
 )

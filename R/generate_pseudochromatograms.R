@@ -84,9 +84,10 @@ build_pseudo_hierarchies <- function(
 #' @param organism Investigated organism scientific name for taxonomic
 #'   prioritization. Default is `"Swertia chirayita"`.
 #' @param correct_acn Logical; apply empirical acetonitrile gradient response
-#'   correction to CAD peak areas via the internal `predict_response()` model
-#'   (default empirical coefficients are unverified and singular near 70.9%
-#'   ACN). Default is `FALSE`.
+#'   correction to CAD peak areas via the internal `predict_response()` model.
+#'   Its default empirical coefficients are unverified: below about 71% ACN
+#'   they would make the corrected response decrease with peak area, so those
+#'   peaks get `NA` areas with a warning. Default is `FALSE`.
 #' @param acn_time Numeric; gradient time in minutes to reach 100% acetonitrile
 #'   when `correct_acn = TRUE`. Default is `30.5`.
 #' @param dvol Numeric; dwell time offset in minutes when `correct_acn = TRUE`.

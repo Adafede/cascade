@@ -115,7 +115,10 @@ eval_acn_response <- function(
 
   out <- rep(0, length(peak_area))
   eval_domain <- pos_area & (allow_extrapolation | !out_of_domain)
-  singular <- eval_domain & (!is.finite(denom) | abs(denom) < 1e-3)
+  # The inverse model exp((log(peak_area) - p3) / denom) is increasing in
+  # peak_area only when denom > 0; a near-zero or negative denominator gives
+  # a singular or reversed (larger peak -> smaller response) correction.
+  singular <- eval_domain & (!is.finite(denom) | denom < 1e-3)
   eval_ok <- eval_domain & !singular
   if (any(eval_ok)) {
     log_resp <- (log(peak_area[eval_ok]) - p_acn_3[eval_ok]) / denom[eval_ok]
@@ -138,8 +141,9 @@ eval_acn_response <- function(
   invalid <- nonfinite_pa | singular
   if (any(invalid)) {
     warning(
-      "ACN response model is singular or out of numerical range ",
-      "(pole near 70.9% ACN); returning NA for affected entries.",
+      "ACN response model is singular, not increasing in peak area ",
+      "(2 * p1 + p2 <= 0), or out of numerical range; returning NA for ",
+      "affected entries.",
       call. = FALSE
     )
     out[invalid] <- NA_real_
@@ -153,11 +157,15 @@ eval_acn_response <- function(
 #' Detector (CAD) peak areas for the mobile-phase acetonitrile percentage at
 #' elution. The default quadratic coefficients (`p1q1..p3q3`) are empirical
 #' constants of unverified provenance retained from legacy CASCADE scripts;
-#' supply instrument-calibrated coefficients whenever available. With the
-#' default coefficients, the denominator `2 * p_acn_1 + p_acn_2` crosses zero
-#' near `acn = 70.9%` (reversing monotonicity and causing singularity/overflow);
-#' affected entries or out-of-domain inputs emit a warning and `NA_real_`
-#' rather than `NaN` or `Inf`.
+#' supply instrument-calibrated coefficients whenever available. The inverse
+#' model `exp((log(peak_area) - p_acn_3) / (2 * p_acn_1 + p_acn_2))` is
+#' increasing in `peak_area` only where the denominator is positive. With the
+#' default coefficients the denominator is negative for every `acn` below its
+#' root (about 71%), not only near it, so the correction would make larger
+#' peaks smaller there. Entries with a denominator below `1e-3` (singular or
+#' reversed), overflowing results, and out-of-domain inputs emit a warning and
+#' return `NA_real_` rather than a reversed value, `NaN` or `Inf`. With the
+#' default coefficients, no value is returned below about 71% ACN.
 #'
 #' @param acn Numeric vector of acetonitrile percentages (default `100`).
 #' @param peak_area Numeric vector of raw peak areas.
