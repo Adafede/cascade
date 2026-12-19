@@ -20,7 +20,10 @@ hooks = [
   { id = "no-browser-statement" },
   { id = "no-print-statement" },
   { id = "no-debug-statement" },
-  { id = "deps-in-desc" }
+  {
+    id = "deps-in-desc",
+    exclude = '^(renv/activate\.R|data-raw/)'
+  }
 ]
 
 [[repos]]
@@ -52,7 +55,7 @@ hooks = [
 
 [[repos]]
 repo = "https://github.com/jolars/panache-pre-commit"
-rev = "v3.20.1"
+rev = "v3.21.0"
 hooks = [
   { id = "panache-format" },
   { id = "panache-lint" }
