@@ -26,7 +26,7 @@ transform_ms <- function(x, min_intensity = 0.1, preserve_window = FALSE) {
   lapply(x, function(el) {
     int <- el$intensity
     rt <- el$rtime
-    keep <- !is.na(int)
+    keep <- is.finite(int) & is.finite(rt)
     int <- int[keep]
     rt <- rt[keep]
     if (length(int) == 0L) {
@@ -45,7 +45,7 @@ transform_ms <- function(x, min_intensity = 0.1, preserve_window = FALSE) {
       }
     }
     int <- (int - min_int) / (max_int - min_int)
-    keep2 <- !is.na(int) & int >= min_intensity
+    keep2 <- is.finite(int) & int >= min_intensity
     int <- int[keep2]
     rt <- rt[keep2]
     if (!preserve_window && length(rt) > 0L) {
@@ -70,14 +70,35 @@ transform_ms <- function(x, min_intensity = 0.1, preserve_window = FALSE) {
 #' @param rts List of retention time window matrices (`rtmin`, `rtmax`).
 #' @param mzs List of lists of m/z window matrices (`mzmin`, `mzmax`).
 #'
+#' @param intensity_threshold Numeric(1) minimum normalized intensity cutoff
+#'   forwarded to `transform_ms()` (default `0.1`).
+#'
 #' @return List of normalized feature XIC `data.frame` lists per peak.
 #' @keywords internal
 #' @noRd
-extract_ms_progress <- function(xs, ms_data, rts, mzs) {
+extract_ms_progress <- function(
+  xs,
+  ms_data,
+  rts,
+  mzs,
+  intensity_threshold = 0.1
+) {
   spectra <- parse_ms_spectra(ms_data)
   sp_rt <- spectra$rt
   sp_mz <- spectra$mz
   sp_int <- spectra$intensity
+  if (anyNA(sp_rt)) {
+    ok_sp <- !is.na(sp_rt)
+    sp_rt <- sp_rt[ok_sp]
+    sp_mz <- sp_mz[ok_sp]
+    sp_int <- sp_int[ok_sp]
+  }
+  if (is.unsorted(sp_rt)) {
+    ord_rt <- order(sp_rt)
+    sp_rt <- sp_rt[ord_rt]
+    sp_mz <- sp_mz[ord_rt]
+    sp_int <- sp_int[ord_rt]
+  }
 
   lapply(xs, function(x) {
     message("Peak: ", x)
@@ -95,7 +116,11 @@ extract_ms_progress <- function(xs, ms_data, rts, mzs) {
         list(intensity = numeric(0L), rtime = numeric(0L)),
         simplify = FALSE
       )
-      return(transform_ms(raw_xics, preserve_window = TRUE))
+      return(transform_ms(
+        raw_xics,
+        min_intensity = intensity_threshold,
+        preserve_window = TRUE
+      ))
     }
 
     scan_idx <- (l_rt + 1L):r_rt
@@ -110,8 +135,21 @@ extract_ms_progress <- function(xs, ms_data, rts, mzs) {
         next
       }
       v <- sp_int[[j]]
+      if (anyNA(m)) {
+        ok_m <- !is.na(m)
+        m <- m[ok_m]
+        v <- v[ok_m]
+      }
+      if (length(m) == 0L) {
+        next
+      }
       if (anyNA(v)) {
         v[is.na(v)] <- 0
+      }
+      if (is.unsorted(m)) {
+        ord_m <- order(m)
+        m <- m[ord_m]
+        v <- v[ord_m]
       }
       r_mz <- findInterval(mz2, m)
       l_mz <- findInterval(mz1, m, left.open = TRUE)
@@ -123,7 +161,11 @@ extract_ms_progress <- function(xs, ms_data, rts, mzs) {
     raw_xics <- lapply(seq_len(n_feat), function(f_idx) {
       list(intensity = int_mat[f_idx, ], rtime = rt_slice)
     })
-    transform_ms(raw_xics, preserve_window = TRUE)
+    transform_ms(
+      raw_xics,
+      min_intensity = intensity_threshold,
+      preserve_window = TRUE
+    )
   })
 }
 
@@ -184,36 +226,53 @@ compare_peaks <- function(x, list_ms_peaks, peaks_prelist) {
     y_pk <- ms_pks[[z]]
     y_rt <- y_pk$rtime
     y_int <- y_pk$intensity
-    if (length(y_int) <= 1L || length(x_int) <= 1L) {
+    ok_x <- is.finite(x_rt) & is.finite(x_int)
+    ok_y <- is.finite(y_rt) & is.finite(y_int)
+    xr <- x_rt[ok_x]
+    xi <- x_int[ok_x]
+    yr <- y_rt[ok_y]
+    yi <- y_int[ok_y]
+    if (length(unique(yr)) < 2L || length(unique(xr)) < 2L) {
       return(0)
     }
-    if (length(x_rt) != length(y_rt) || !all(x_rt == y_rt)) {
-      tol <- min(mean(diff(x_rt)), mean(diff(y_rt)))
-      x_min <- min(x_rt)
-      x_max <- max(x_rt)
-      y_min <- min(y_rt)
-      y_max <- max(y_rt)
+    if (length(xr) != length(yr) || !all(xr == yr)) {
+      tol <- min(
+        mean(diff(sort(unique(xr)))),
+        mean(diff(sort(unique(yr))))
+      )
+      x_min <- min(xr)
+      x_max <- max(xr)
+      y_min <- min(yr)
+      y_max <- max(yr)
       if (abs(x_min - y_min) <= tol && abs(x_max - y_max) <= tol) {
-        aligned_int <- stats::approx(x_rt, x_int, xout = y_rt, rule = 2)$y
-        return(safe_cor(aligned_int, y_int))
+        aligned_int <- stats::approx(
+          xr,
+          xi,
+          xout = yr,
+          rule = 2,
+          ties = mean
+        )$y
+        return(safe_cor(aligned_int, yi))
       }
-      grid_rt <- sort(unique(c(x_rt, y_rt)))
+      grid_rt <- sort(unique(c(xr, yr)))
       x_eval <- stats::approx(
-        x_rt,
-        x_int,
+        xr,
+        xi,
         xout = grid_rt,
         yleft = 0,
-        yright = 0
+        yright = 0,
+        ties = mean
       )$y
       y_eval <- stats::approx(
-        y_rt,
-        y_int,
+        yr,
+        yi,
         xout = grid_rt,
         yleft = 0,
-        yright = 0
+        yright = 0,
+        ties = mean
       )$y
       return(safe_cor(x_eval, y_eval))
     }
-    safe_cor(x_int, y_int)
+    safe_cor(xi, yi)
   })
 }

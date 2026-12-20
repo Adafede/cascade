@@ -30,17 +30,25 @@ find_peaks_1d <- function(
   d <- switch(
     smooth_type,
     savgol = {
-      if ((smooth_window %% 2) == 0) {
-        smooth_window <- smooth_window + 1
+      sw <- as.integer(round(smooth_window))
+      if (sw < 1L) {
+        sw <- 1L
       }
-      fc <- (smooth_window - 1) / 2
-      x_mat <- outer(-fc:fc, 0:4, FUN = "^")
-      sv <- svd(x_mat)
-      pos_d <- sv$d > max(dim(x_mat)) * .Machine$double.eps * sv$d[1L]
-      y_mat <- sv$v[, pos_d, drop = FALSE] %*%
-        ((1 / sv$d[pos_d]) * t(sv$u[, pos_d, drop = FALSE]))
-      smoothed <- stats::convolve(diff(y), rev(y_mat[1L, ]), type = "o")
-      smoothed[(fc + 1):(length(smoothed) - fc)]
+      if ((sw %% 2L) == 0L) {
+        sw <- sw + 1L
+      }
+      fc <- (sw - 1L) %/% 2L
+      if (fc == 0L) {
+        diff(y)
+      } else {
+        x_mat <- outer(-fc:fc, 0:4, FUN = "^")
+        sv <- svd(x_mat)
+        pos_d <- sv$d > max(dim(x_mat)) * .Machine$double.eps * sv$d[1L]
+        y_mat <- sv$v[, pos_d, drop = FALSE] %*%
+          ((1 / sv$d[pos_d]) * t(sv$u[, pos_d, drop = FALSE]))
+        smoothed <- stats::convolve(diff(y), rev(y_mat[1L, ]), type = "o")
+        smoothed[(fc + 1L):(length(smoothed) - fc)]
+      }
     },
     mva = runmean_center(diff(y), k = smooth_window),
     gaussian = diff(
@@ -142,7 +150,12 @@ estimate_half_height_bounds <- function(x_obs, y_obs, apex_obs, row_pos) {
   )
   if (length(left_idx) > 0L) {
     il <- left_idx[length(left_idx)]
-    frac_l <- (half_h - y_obs[il]) / (y_obs[il + 1L] - y_obs[il])
+    denom_l <- y_obs[il + 1L] - y_obs[il]
+    frac_l <- if (is.finite(denom_l) && denom_l != 0) {
+      (half_h - y_obs[il]) / denom_l
+    } else {
+      0
+    }
     t_left <- x_obs[il] + frac_l * (x_obs[il + 1L] - x_obs[il])
   } else {
     t_left <- max(row_pos[2L], mu_init - sum(y_obs > half_h) / 2)
@@ -155,7 +168,12 @@ estimate_half_height_bounds <- function(x_obs, y_obs, apex_obs, row_pos) {
   )
   if (length(right_below) > 0L) {
     ir <- right_candidates[right_below[1L]]
-    frac_r <- (y_obs[ir - 1L] - half_h) / (y_obs[ir - 1L] - y_obs[ir])
+    denom_r <- y_obs[ir - 1L] - y_obs[ir]
+    frac_r <- if (is.finite(denom_r) && denom_r != 0) {
+      (y_obs[ir - 1L] - half_h) / denom_r
+    } else {
+      0
+    }
     t_right <- x_obs[ir - 1L] + frac_r * (x_obs[ir] - x_obs[ir - 1L])
   } else {
     t_right <- min(row_pos[3L], mu_init + sum(y_obs > half_h) / 2)
@@ -421,7 +439,7 @@ resolve_lambda_index <- function(x, lambda) {
       if (any(is.finite(v))) max(v, na.rm = TRUE) else -Inf
     })
     which.max(col_max)
-  } else if (ncol(x) == 1L) {
+  } else if (ncol(x) == 1L && is.null(cnames)) {
     1L
   } else {
     hit <- match(lambda, cnames)

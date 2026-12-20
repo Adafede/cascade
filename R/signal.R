@@ -16,7 +16,7 @@ runmean_center <- function(x, k) {
   if (k > n) {
     k <- n
   }
-  ok <- !is.na(x)
+  ok <- is.finite(x)
   csum <- c(0, cumsum(ifelse(ok, x, 0)))
   ccnt <- c(0L, cumsum(as.integer(ok)))
   idx <- seq_len(n)
@@ -86,7 +86,7 @@ second_der <- function(x, y) {
 #' @noRd
 filter_fft <- function(x, components = 0.01) {
   x <- as.numeric(x)
-  x[is.na(x)] <- 0
+  x[!is.finite(x)] <- 0
   n <- length(x)
   if (n <= 2L || components >= 0.5) {
     return(x)
@@ -170,6 +170,9 @@ signal_sharpening <- function(
   validate_scalar_numeric(Baseline_adjust, "Baseline_adjust")
 
   n <- length(intensity)
+  if (length(time) != n) {
+    stop("`time` and `intensity` must have the same length.", call. = FALSE)
+  }
   if (n < 5L) {
     return(numeric(0L))
   }
@@ -208,8 +211,22 @@ estimate_rt_shift <- function(
   max_shift = 0.5,
   grid_step = 0.002
 ) {
-  t_min <- max(min(ref$rtime, na.rm = TRUE), min(target$rtime, na.rm = TRUE))
-  t_max <- min(max(ref$rtime, na.rm = TRUE), max(target$rtime, na.rm = TRUE))
+  validate_scalar_numeric(max_shift, "max_shift", min = 0)
+  validate_scalar_numeric(grid_step, "grid_step", min = 0, strict_min = TRUE)
+  if (max_shift == 0) {
+    return(0)
+  }
+  ok_ref <- is.finite(ref$rtime) & is.finite(ref$intensity)
+  ok_tgt <- is.finite(target$rtime) & is.finite(target$intensity)
+  if (sum(ok_ref) < 2L || sum(ok_tgt) < 2L) {
+    return(0)
+  }
+  ref_rt <- ref$rtime[ok_ref]
+  ref_int <- ref$intensity[ok_ref]
+  tgt_rt <- target$rtime[ok_tgt]
+  tgt_int <- target$intensity[ok_tgt]
+  t_min <- max(min(ref_rt), min(tgt_rt))
+  t_max <- min(max(ref_rt), max(tgt_rt))
   if (
     !is.finite(t_min) ||
       !is.finite(t_max) ||
@@ -219,13 +236,8 @@ estimate_rt_shift <- function(
   }
   grid <- seq(t_min, t_max, by = grid_step)
   ng <- length(grid)
-  y_ref <- stats::approx(ref$rtime, ref$intensity, xout = grid, rule = 2)$y
-  y_tgt <- stats::approx(
-    target$rtime,
-    target$intensity,
-    xout = grid,
-    rule = 2
-  )$y
+  y_ref <- stats::approx(ref_rt, ref_int, xout = grid, rule = 2)$y
+  y_tgt <- stats::approx(tgt_rt, tgt_int, xout = grid, rule = 2)$y
   y_ref <- y_ref - mean(y_ref, na.rm = TRUE)
   y_tgt <- y_tgt - mean(y_tgt, na.rm = TRUE)
   if (stats::sd(y_ref) == 0 || stats::sd(y_tgt) == 0) {
@@ -289,6 +301,11 @@ improve_signal <- function(
   }
   rtime_valid <- df$rtime[valid]
   int_valid <- df$intensity[valid]
+  if (is.unsorted(rtime_valid)) {
+    ord <- order(rtime_valid)
+    rtime_valid <- rtime_valid[ord]
+    int_valid <- int_valid[ord]
+  }
   rt_lo <- min(rtime_valid)
   rt_hi <- max(rtime_valid)
   t_upper <- min(rt_hi, time_max)

@@ -56,7 +56,7 @@ peaks_progress <- function(
 #' @keywords internal
 #' @noRd
 trapz_integral <- function(rt, int) {
-  ok <- !is.na(rt) & !is.na(int)
+  ok <- is.finite(rt) & is.finite(int)
   rt <- rt[ok]
   int <- pmax(0, int[ok])
   n <- length(int)
@@ -83,10 +83,15 @@ trapz_integral <- function(rt, int) {
 #' @keywords internal
 #' @noRd
 join_peaks <- function(chromatograms, peaks, min_area) {
-  peaks_dt <- data.table::as.data.table(peaks)
-  chrom_dt <- data.table::as.data.table(chromatograms)
-  data.table::setkey(peaks_dt, rt_min, rt_max)
-  data.table::setkey(chrom_dt, rt_1, rt_2)
+  peaks_dt <- data.table::copy(data.table::as.data.table(peaks))
+  chrom_dt <- data.table::copy(data.table::as.data.table(chromatograms))
+  if ("id" %in% names(peaks_dt) && "id" %in% names(chrom_dt)) {
+    data.table::setkey(peaks_dt, id, rt_min, rt_max)
+    data.table::setkey(chrom_dt, id, rt_1, rt_2)
+  } else {
+    data.table::setkey(peaks_dt, rt_min, rt_max)
+    data.table::setkey(chrom_dt, rt_1, rt_2)
+  }
 
   ov <- data.table::foverlaps(peaks_dt, chrom_dt)
   ov[, integral := trapz_integral(rt_1, intensity), by = c("peak_id", "id")]
@@ -164,11 +169,19 @@ prepare_features <- function(df, min_intensity, name) {
     intensity_max = paste0("datafile:", name, ":intensity_range:max")
   )
 
+  missing_cols <- setdiff(unname(col_map), names(dt))
+  if (length(missing_cols) > 0L) {
+    stop(
+      "Missing required feature column(s): ",
+      paste(missing_cols, collapse = ", "),
+      call. = FALSE
+    )
+  }
   sub_dt <- dt[, unname(col_map), with = FALSE]
   data.table::setnames(sub_dt, names(col_map))
   sub_dt <- sub_dt[status == "DETECTED"][, status := NULL]
   for (col in names(sub_dt)) {
-    data.table::set(sub_dt, j = col, value = as.numeric(sub_dt[[col]]))
+    data.table::set(sub_dt, j = col, value = as_numeric_clean(sub_dt[[col]]))
   }
 
   message("... keeping features above desired intensity only")
@@ -275,14 +288,10 @@ preprocess_peaks <- function(
     fit = fit
   )
 
-  peaks_long <- peaks
-  peaks_long[, id := as.character(seq_len(.N))]
-  data.table::setcolorder(peaks_long, c("id", setdiff(names(peaks_long), "id")))
-
   message("joining peaks")
   df_peaks <- join_peaks(
     chromatograms = df_long,
-    peaks = peaks_long,
+    peaks = peaks,
     min_area = min_area
   )
 

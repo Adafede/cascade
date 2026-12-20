@@ -232,7 +232,11 @@ enrich_tables_with_lotus <- function(
     )
   }
 
-  tf_join <- dt_left_join(table_medium, lotus_long)
+  tf_join <- dt_left_join(
+    table_medium,
+    lotus_long,
+    by = c("inchikey_connectivity_layer", "best_candidate_organism")
+  )
   tf_join[,
     reference := {
       refs <- unique(

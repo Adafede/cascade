@@ -169,32 +169,40 @@ filter_tima_piped_candidates <- function(
   row_id <- rep.int(seq_len(nrow(dt)), row_n)
   cand_pos <- sequence(row_n)
 
-  s_fin_vec <- as_numeric_clean(expand_pipe_column(splits$score_final, row_n))
+  get_piped_num <- function(col_name) {
+    if (col_name %in% names(splits)) {
+      as_numeric_clean(expand_pipe_column(splits[[col_name]], row_n))
+    } else {
+      rep(NA_real_, length(row_id))
+    }
+  }
+  get_piped_chr <- function(col_name) {
+    if (col_name %in% names(splits)) {
+      expand_pipe_column(splits[[col_name]], row_n)
+    } else {
+      rep(NA_character_, length(row_id))
+    }
+  }
+
+  s_fin_vec <- get_piped_num("score_final")
   rk_vec <- if ("rank_final" %in% names(splits)) {
-    as_numeric_clean(expand_pipe_column(splits$rank_final, row_n))
+    get_piped_num("rank_final")
   } else {
     rep(1, length(row_id))
   }
 
   keep_cand <- eval_tima_candidate_filter(
-    s_init = as_numeric_clean(
-      expand_pipe_column(splits$score_initial, row_n)
-    ),
-    s_bio = as_numeric_clean(
-      expand_pipe_column(splits$score_biological, row_n)
-    ),
-    s_chem = as_numeric_clean(
-      expand_pipe_column(splits$score_chemical, row_n)
-    ),
+    s_init = get_piped_num("score_initial"),
+    s_bio = get_piped_num("score_biological"),
+    s_chem = get_piped_num("score_chemical"),
     s_fin = s_fin_vec,
-    peaks_matched = as_numeric_clean(
-      expand_pipe_column(
-        splits$candidate_count_similarity_peaks_matched,
-        row_n
-      )
-    ),
-    spec_peaks = as_numeric_clean(dt$feature_spectrum_peaks)[row_id],
-    lib = expand_pipe_column(splits$candidate_library, row_n),
+    peaks_matched = get_piped_num("candidate_count_similarity_peaks_matched"),
+    spec_peaks = if ("feature_spectrum_peaks" %in% names(dt)) {
+      as_numeric_clean(dt$feature_spectrum_peaks)[row_id]
+    } else {
+      rep(NA_real_, length(row_id))
+    },
+    lib = get_piped_chr("candidate_library"),
     predicted_classes = predicted_classes,
     min_score_initial = min_score_initial,
     min_score_biological = min_score_biological,
@@ -268,16 +276,28 @@ filter_tima_candidates <- function(
   ))
 
   if (!has_pipes) {
+    get_num_col <- function(nm) {
+      if (nm %in% names(dt)) {
+        as_numeric_clean(dt[[nm]])
+      } else {
+        rep(NA_real_, nrow(dt))
+      }
+    }
+    get_chr_col <- function(nm) {
+      if (nm %in% names(dt)) {
+        as.character(dt[[nm]])
+      } else {
+        rep(NA_character_, nrow(dt))
+      }
+    }
     keep_idx <- eval_tima_candidate_filter(
-      s_init = as_numeric_clean(dt$score_initial),
-      s_bio = as_numeric_clean(dt$score_biological),
-      s_chem = as_numeric_clean(dt$score_chemical),
-      s_fin = as_numeric_clean(dt$score_final),
-      peaks_matched = as_numeric_clean(
-        dt$candidate_count_similarity_peaks_matched
-      ),
-      spec_peaks = as_numeric_clean(dt$feature_spectrum_peaks),
-      lib = as.character(dt$candidate_library),
+      s_init = get_num_col("score_initial"),
+      s_bio = get_num_col("score_biological"),
+      s_chem = get_num_col("score_chemical"),
+      s_fin = get_num_col("score_final"),
+      peaks_matched = get_num_col("candidate_count_similarity_peaks_matched"),
+      spec_peaks = get_num_col("feature_spectrum_peaks"),
+      lib = get_chr_col("candidate_library"),
       predicted_classes = predicted_classes,
       min_score_initial = min_score_initial,
       min_score_biological = min_score_biological,
@@ -427,7 +447,9 @@ prepare_tima_annotations <- function(
           )]
         }
 
-        data.table::setorder(table, -score_final, na.last = TRUE)
+        if (nrow(table) > 0L) {
+          table <- table[order(-as_numeric_clean(score_final), na.last = TRUE)]
+        }
         table <- unique(table, by = "feature_id")
         sample_label <- paste(
           min_score_initial,

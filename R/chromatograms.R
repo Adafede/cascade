@@ -48,6 +48,9 @@ improve_signals_progress <- function(
 #' @keywords internal
 #' @noRd
 baseline_chromatogram <- function(df, method = "peakDetection", ...) {
+  if (data.table::is.data.table(df)) {
+    df <- data.table::copy(df)
+  }
   if (nrow(df) == 0L) {
     return(df)
   }
@@ -303,13 +306,15 @@ load_detector_chromatogram <- function(
   file,
   detector,
   headers,
-  show_example = FALSE
+  show_example = FALSE,
+  example_polarity = "pos"
 ) {
   message("loading chromatograms")
   chromatograms_all <- load_chromatograms(
     file,
     show_example = show_example,
-    headers = headers
+    headers = headers,
+    example_polarity = example_polarity
   )
   if (
     !(detector %in% names(chromatograms_all)) ||
@@ -359,6 +364,8 @@ select_chromatogram_stage <- function(chromatograms_list, stage) {
 #' @param intensity_floor,k2,k4,sigma,smoothing_width Sharpening parameters.
 #' @param baseline_method Baseline correction method.
 #' @param improve_signal Logical; apply signal improvement.
+#' @param example_polarity Character(1) polarity (`"pos"` or `"neg"`) when
+#'   `show_example = TRUE`.
 #'
 #' @return Named list with `detector`, `name`, `chromatograms_list`, and
 #'   `stage`.
@@ -385,7 +392,8 @@ prepare_detector_stage <- function(
   sigma = 0.05,
   smoothing_width = 8,
   baseline_method = "peakDetection",
-  improve_signal = TRUE
+  improve_signal = TRUE,
+  example_polarity = "pos"
 ) {
   detector <- match.arg(detector, c("cad", "bpi", "pda"))
   stage <- match.arg(stage, c("baselined", "improved", "original"))
@@ -393,7 +401,8 @@ prepare_detector_stage <- function(
     file = file,
     detector = detector,
     headers = headers,
-    show_example = show_example
+    show_example = show_example,
+    example_polarity = example_polarity
   )
   message("loading name")
   name <- load_name(file, show_example = show_example)

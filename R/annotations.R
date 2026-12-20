@@ -390,7 +390,8 @@ make_other <- function(dataframe, value = "peak_area") {
 #' @noRd
 no_other <- function(dataframe) {
   dt <- data.table::as.data.table(dataframe)
-  dt[!grepl("not", best_candidate_1, fixed = TRUE) & !is.na(best_candidate_1)]
+  excluded <- c("notAnnotated", "notClassified", "notConfident")
+  dt[!is.na(best_candidate_1) & !(best_candidate_1 %in% excluded)]
 }
 
 #' Deduplicate stereoisomers to 2D structures
@@ -464,26 +465,28 @@ organism_matches <- function(organism, species) {
     (organism == species | startsWith(species, paste0(organism, " ")))
 }
 
-#' Apply gradient acetonitrile correction to CAD peak areas in place
+#' Apply gradient acetonitrile correction to CAD peak areas
 #'
 #' @param dt `data.table` with `peak_rt_apex` and `peak_area`.
 #' @param acn_time Gradient time in minutes to reach 100% acetonitrile.
 #' @param dvol Dwell time offset in minutes.
 #'
-#' @return Modified `data.table` `dt`.
+#' @return Modified copy of `data.table` `dt`.
 #' @keywords internal
 #' @noRd
 apply_acn_correction <- function(dt, acn_time = 30.5, dvol = 0.5) {
-  if (nrow(dt) == 0L) {
-    return(dt)
+  validate_scalar_numeric(acn_time, "acn_time", min = 0, strict_min = TRUE)
+  out <- data.table::copy(data.table::as.data.table(dt))
+  if (nrow(out) == 0L) {
+    return(out)
   }
-  dt[,
+  out[,
     acn := 5 +
       95 / (acn_time / pmin(acn_time, pmax(0.01, peak_rt_apex - dvol - 0.5)))
   ]
-  dt[, peak_area := predict_response(acn = acn, peak_area = peak_area)]
-  dt[, `:=`(integral = peak_area, acn = NULL)]
-  dt
+  out[, peak_area := predict_response(acn = acn, peak_area = peak_area)]
+  out[, `:=`(integral = peak_area, acn = NULL)]
+  out
 }
 
 #' Prioritize peak-feature candidates by exact species then genus match
@@ -609,7 +612,11 @@ prepare_comparison <- function(
 
   join_candidates <- function(df) {
     df[, feature_id := as_numeric_clean(feature_id)]
-    out <- dt_left_join(df, cand_dt)
+    join_by <- intersect(
+      c("feature_id", "mode"),
+      intersect(names(df), names(cand_dt))
+    )
+    out <- dt_left_join(df, cand_dt, by = join_by)
     out[, `:=`(
       rt = as_numeric_clean(rt),
       id = sample,
@@ -627,6 +634,7 @@ prepare_comparison <- function(
       dvol = dvol
     )
   }
+  data.table::set(peaks_maj, j = ".row_id", value = seq_len(nrow(peaks_maj)))
 
   peaks_min <- join_candidates(peaks_outside)
   peaks_min[, `:=`(
@@ -636,9 +644,10 @@ prepare_comparison <- function(
   )]
 
   combine_excluded <- function(kept_dt) {
+    excluded <- peaks_maj[!(peaks_maj[[".row_id"]] %in% kept_dt[[".row_id"]])]
     data.table::rbindlist(
       list(
-        peaks_maj[!kept_dt, on = names(peaks_maj)],
+        excluded[, !".row_id", with = FALSE],
         peaks_min
       ),
       use.names = TRUE,
@@ -668,15 +677,23 @@ prepare_comparison <- function(
 
   peaks_min_precor_taxo_cor <- combine_excluded(peaks_maj_precor_taxo_cor)
 
+  drop_rid <- function(x) {
+    if (".row_id" %in% names(x)) {
+      x <- data.table::copy(x)
+      data.table::set(x, j = ".row_id", value = NULL)
+    }
+    x
+  }
+
   list(
     peaks_all = peaks_all,
-    peaks_maj = peaks_maj,
+    peaks_maj = drop_rid(peaks_maj),
     peaks_min = peaks_min,
-    peaks_maj_precor = peaks_maj_precor,
+    peaks_maj_precor = drop_rid(peaks_maj_precor),
     peaks_min_precor = peaks_min_precor,
-    peaks_maj_precor_taxo = peaks_maj_precor_taxo,
+    peaks_maj_precor_taxo = drop_rid(peaks_maj_precor_taxo),
     peaks_min_precor_taxo = peaks_min_precor_taxo,
-    peaks_maj_precor_taxo_cor = peaks_maj_precor_taxo_cor,
+    peaks_maj_precor_taxo_cor = drop_rid(peaks_maj_precor_taxo_cor),
     peaks_min_precor_taxo_cor = peaks_min_precor_taxo_cor
   )
 }

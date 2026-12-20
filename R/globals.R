@@ -1,7 +1,6 @@
 utils::globalVariables(
   c(
     ".GRP",
-    ".tmp_n",
     "acn",
     "annotation_score",
     "area",
@@ -65,9 +64,7 @@ utils::globalVariables(
     "l3",
     "l4",
     "lvl",
-    "m",
     "mz",
-    "n",
     "name",
     "name_2",
     "new",
@@ -112,7 +109,6 @@ utils::globalVariables(
     "structureImage",
     "structureSmiles",
     "subgroup",
-    "subsub",
     "sum_2",
     "superclass",
     "taxa",

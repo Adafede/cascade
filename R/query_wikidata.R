@@ -59,6 +59,9 @@ validate_sparql_args <- function(
       call. = FALSE
     )
   }
+  if (!is.finite(timeout)) {
+    stop("`timeout` must be finite.", call. = FALSE)
+  }
   invisible(TRUE)
 }
 
@@ -98,6 +101,7 @@ configure_sparql_handle <- function(
   accept,
   use_post
 ) {
+  validate_scalar_numeric(timeout, "timeout", min = 0, strict_min = TRUE)
   h <- curl::new_handle()
   hdrs <- list("Accept" = accept, "User-Agent" = agent)
   curl::handle_setopt(
@@ -231,8 +235,14 @@ execute_sparql_endpoint <- function(
   agent,
   timeout,
   remove_url,
+  headers = NULL,
   use_post = FALSE
 ) {
+  primary_accept <- if (!is.null(headers) && nzchar(headers)) {
+    headers
+  } else {
+    "text/csv"
+  }
   tryCatch(
     parse_sparql_delimited(
       ep = ep,
@@ -240,7 +250,7 @@ execute_sparql_endpoint <- function(
       agent = agent,
       timeout = timeout,
       remove_url = remove_url,
-      accept = "text/csv",
+      accept = primary_accept,
       sep = ",",
       use_post = use_post
     ),
@@ -362,6 +372,7 @@ query_wikidata <- function(
       agent = agent,
       timeout = timeout,
       remove_url = remove_url,
+      headers = headers,
       use_post = post
     ),
     error = function(e) {
@@ -381,6 +392,7 @@ query_wikidata <- function(
             agent = agent,
             timeout = timeout,
             remove_url = remove_url,
+            headers = headers,
             use_post = TRUE
           ),
           error = function(e2) {

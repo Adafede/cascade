@@ -70,9 +70,15 @@ fread_gz <- function(file, ...) {
 #' @noRd
 materialize_cached_file <- function(src, dest) {
   check_export_dir(dirname(dest))
+  link_target <- Sys.readlink(dest)
+  is_link <- !is.na(link_target) && nzchar(link_target)
+  if (!file.exists(dest) && is_link) {
+    unlink(dest)
+    is_link <- FALSE
+  }
   can_symlink <- identical(.Platform$OS.type, "unix") &&
     !file.exists(dest) &&
-    !nzchar(Sys.readlink(dest))
+    !is_link
   if (!can_symlink || !file.symlink(src, dest)) {
     file.copy(src, dest, overwrite = TRUE)
   }
@@ -110,7 +116,7 @@ resolve_zenodo_download_url <- function(record_id, doi, pattern, timeout_s) {
     )
   }
   txt <- rawToChar(resp$content)
-  pat_escaped <- gsub("\\.", "[.]", pattern)
+  pat_escaped <- gsub("([][{}()+*^$|\\\\?.])", "\\\\\\1", pattern)
   url_regex <- paste0(
     "https://zenodo[.]org/api/records/[0-9]+/files/[^\"]*",
     pat_escaped,
@@ -270,7 +276,10 @@ update_mzml_unit_state <- function(tok, st) {
     st$in_time_array <- FALSE
   }
   if (st$in_chrom && is.null(st$current_id)) {
-    m <- regmatches(tok, regexec('(^|[[:space:]])id="([^"]+)"', tok))[[1L]]
+    m <- regmatches(
+      tok,
+      regexec("(^|[[:space:]])id=[\"']([^\"']+)[\"']", tok)
+    )[[1L]]
     if (length(m) >= 3L) {
       st$current_id <- m[3L]
     }
@@ -284,12 +293,12 @@ update_mzml_unit_state <- function(tok, st) {
   if (!is.null(st$current_id) && st$in_time_array) {
     if (
       grepl("UO:0000010", tok, fixed = TRUE) ||
-        grepl('unitName="seconds?"', tok, ignore.case = TRUE)
+        grepl("unitName=[\"']seconds?[\"']", tok, ignore.case = TRUE)
     ) {
       st$units[[st$current_id]] <- "second"
     } else if (
       grepl("UO:0000031", tok, fixed = TRUE) ||
-        grepl('unitName="minutes?"', tok, ignore.case = TRUE)
+        grepl("unitName=[\"']minutes?[\"']", tok, ignore.case = TRUE)
     ) {
       st$units[[st$current_id]] <- "minute"
     }
@@ -330,6 +339,9 @@ detect_mzml_chrom_time_units <- function(file) {
     if (length(chunk) == 0L) {
       break
     }
+    if (!st$in_chrom && !any(grepl("<chromatogram", chunk, fixed = TRUE))) {
+      next
+    }
     tagged <- gsub(
       "</chromatogram>",
       "\n</chromatogram>\n",
@@ -366,6 +378,7 @@ load_chromatograms <- function(
   show_example = FALSE,
   example_polarity = "pos"
 ) {
+  example_polarity <- match.arg(example_polarity, c("pos", "neg"))
   if (show_example) {
     dataset_name <- switch(
       example_polarity,
@@ -398,6 +411,9 @@ load_chromatograms <- function(
   valid <- !is.na(matched)
   indices <- file_headers$chromatogramIndex[matched[valid]]
   chrom_ids <- file_headers$chromatogramId[matched[valid]]
+  if (length(indices) == 0L) {
+    return(stats::setNames(list(), character(0L)))
+  }
   chromatograms <- mzR::chromatograms(file_pointer, chrom = indices)
   if (is.data.frame(chromatograms)) {
     chromatograms <- list(chromatograms)
@@ -424,11 +440,11 @@ load_chromatograms <- function(
 #' @keywords internal
 #' @noRd
 load_features <- function(file = NULL, show_example = FALSE) {
-  if (show_example) {
-    utils::data("cascade_features", package = "cascade", envir = environment())
-    return(data.table::as.data.table(cascade_features))
-  }
-  fread_gz(file)
+  load_example_features_table(
+    file = file,
+    show_example = show_example,
+    dataset_name = "cascade_features"
+  )
 }
 
 #' @keywords internal
