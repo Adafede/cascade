@@ -25,17 +25,16 @@
    closures with a factory helper (`force(val); function(...) ...`) rather than
    capturing outer `local()` bindings directly inside `assign()`.
 
-5. **`.GRP` and `data.table` NSE globals.** `R/hierarchy.R` uses
-   `data.table::.GRP` and other column symbols via NSE. Keep all used NSE
-   symbols registered in `R/globals.R`; update `.lintr` or `R/globals.R`
-   together. Always `data.table::copy()` bundled `cascade_*` objects before
-   in-place `:=` mutation.
+5. **`data.table` NSE globals & copy safety.** Keep NSE symbols (including
+   `cascade_annotations` and `cascade_ms_data` loaded via `utils::data()`)
+   registered in `R/globals.R`; update `.lintr` or `R/globals.R` together.
+   Always `data.table::copy()` bundled `cascade_*` objects before in-place `:=`
+   mutation.
 
 6. **Wikidata SPARQL TSV quirks.** Wikidata TSV exports quote fields containing
    commas/tabs (`"..."`) and escape inner quotes as `\"`. `query_wikidata()`
    passes `quote = ""` to `data.table::fread()` for TSV and unescapes `\"`, and
-   strips leading `?` on 0-row TSV column headers. `queries_progress()`
-   suppresses benign HTTP/socket `readLines()` warnings.
+   strips leading `?` on 0-row TSV column headers.
 
 7. **`.onAttach()` during non-installed source loads.** Calling
    `utils::citation(package = pkgname, lib.loc = libname)` fails under

@@ -4,11 +4,12 @@
 
 1. **Metadata, data docs, palettes, globals, utilities**: `cascade-package.R` ->
    `data.R` -> `colors.R` -> `globals.R` -> `table_utils.R`
-   (`as_numeric_clean()`, `validate_scalar_numeric()`,
-   `validate_signal_params()`, `dt_left_join()`/`dt_inner_join()`/
-   `dt_full_join()`, `encode_smiles()`, `molinfo()`,
-   `strip_pipe_alternatives()`).
+   (`as_numeric_clean()`, `validate_scalar_numeric()`, `validate_time_window()`,
+   `validate_signal_params()`, `dt_left_join()`/`dt_inner_join()`,
+   `encode_smiles()`, `molinfo()`, `strip_pipe_alternatives()`).
 2. **I/O & caching (`load.R`)**:
+   - `fetch_lotus_file()` wraps Zenodo LOTUS snapshot retrieval shared by
+     `generate_tables.R` and `generate_ids.R`.
    - `fread_gz()` caches decompressed `.csv.gz`/`.tsv.gz` tables under
      `tempdir()` using file path, size, and `mtime` in `.cascade_env`; unlinks
      corrupt temp files on read failure.
@@ -36,30 +37,30 @@
      `normalize_chromato()`, `prepare_features()`, `prepare_peaks()`,
      `prepare_rt()`, `prepare_mz()`, `preprocess_peaks()`,
      `detect_and_align_peaks()`.
-   - `peaks_xic.R`: `transform_ms()`, `extract_ms_progress()`,
-     `extract_ms_peak()`, `safe_cor()`, `compare_peaks()`.
+   - `peaks_xic.R`: `transform_ms()`, `extract_ms_progress()`, `safe_cor()`,
+     `compare_peaks()`.
 4. **Annotations & hierarchy/plotting**:
-   - `annotations.R`: `p_acn_i()`, `predict_response()`,
-     `keep_best_candidates()`, `make_confident()`, `make_other()`, `no_other()`,
-     `make_no_stereo()`, `make_chromatographiable()`, `organism_matches()`,
-     `apply_acn_correction()`, `prioritize_by_taxonomy()`,
-     `prepare_comparison()`.
-   - `hierarchy.R`: `fct_reorder2_base()`, `empty_final_table()`,
-     `empty_literature_hierarchy()`, `normalize_hierarchy_input()`,
-     `prepare_hierarchy()`.
-   - `hierarchy_rollup.R`: `weight_hierarchy_records()`,
-     `collapse_hierarchy_overflow()`, `rollup_hierarchy_tree()`,
-     `prepare_literature_hierarchy()`, `hierarchies_progress()`,
-     `hierarchies_grouped_progress()`.
-   - `hierarchy_plots.R`: `lookup_microshade()`, `theme_pseudochromatogram()`,
-     `add_hierarchy_trace()`, `prepare_plot()`, `normalize_plot2_classes()`,
-     `assign_taxonomic_tiers()`, `prepare_plot_2()`,
-     `normalize_pseudo_plot_data()`, `build_pseudochromatogram_plot()`,
-     `plot_histograms_*()`, `plot_results_1()`, `plot_results_2()`,
-     `treemaps_progress()`.
+   - `acn_correction.R`: quarantined legacy ACN response helpers (`p_acn_i()`,
+     `validate_acn_inputs()`, `eval_acn_response()`, `predict_response()`,
+     `apply_acn_correction()`).
+   - `annotations.R`: `keep_best_candidates()`, `make_confident()`,
+     `make_other()`, `no_other()`, `make_no_stereo()`,
+     `make_chromatographiable()`, `organism_matches()`,
+     `prioritize_by_taxonomy()`, `prepare_comparison()`.
+   - `hierarchy.R`: `empty_final_table()`, `empty_literature_hierarchy()`,
+     `normalize_hierarchy_input()`, `prepare_hierarchy()`,
+     `weight_hierarchy_records()`, `collapse_hierarchy_overflow()`,
+     `rollup_hierarchy_tree()`, `prepare_literature_hierarchy()`,
+     `hierarchies_progress()`, `hierarchies_grouped_progress()`.
+   - `hierarchy_plots.R`: `fct_reorder2_base()`, `lookup_microshade()`,
+     `theme_pseudochromatogram()`, `add_hierarchy_trace()`, `prepare_plot()`,
+     `normalize_plot2_classes()`, `assign_taxonomic_tiers()`,
+     `prepare_plot_2()`, `normalize_pseudo_plot_data()`,
+     `build_pseudochromatogram_plot()`, `plot_histograms_*()`,
+     `plot_results_1()`, `plot_results_2()`, `treemaps_progress()`.
    - `query_wikidata.R` & `wikidata_tables.R`: `query_wikidata()`,
-     `fetch_query_template()`, `queries_progress()`, `wiki_progress()`,
-     `tables_progress()`, `format_gt()`.
+     `queries_progress()`, `wiki_progress()`, `tables_progress()`,
+     `format_gt()`.
 5. **Exported workflows**:
    - `check_chromatograms_alignment.R`
    - `check_peaks_integration.R`
