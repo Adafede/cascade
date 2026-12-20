@@ -95,6 +95,7 @@ eval_acn_response <- function(
   p_acn_3 <- p_acn_i(acn_eluent = acn, q1 = p3q1, q2 = p3q2, q3 = p3q3)
   denom <- 2 * p_acn_1 + p_acn_2
 
+  na_pa <- is.na(peak_area) & !is.nan(peak_area)
   nonfinite_pa <- is.infinite(peak_area) | is.nan(peak_area)
   pos_area <- is.finite(peak_area) & peak_area > 0
   out_of_domain <- pos_area &
@@ -135,6 +136,9 @@ eval_acn_response <- function(
     out[eval_ok] <- vals
   }
 
+  if (any(na_pa)) {
+    out[na_pa] <- NA_real_
+  }
   if (!allow_extrapolation && any(out_of_domain)) {
     out[out_of_domain] <- NA_real_
   }
@@ -468,21 +472,41 @@ organism_matches <- function(organism, species) {
 #' Apply gradient acetonitrile correction to CAD peak areas
 #'
 #' @param dt `data.table` with `peak_rt_apex` and `peak_area`.
-#' @param acn_time Gradient time in minutes to reach 100% acetonitrile.
+#' @param acn_time Gradient time in minutes to ramp from `acn_start` to
+#'   `acn_end`.
 #' @param dvol Dwell time offset in minutes.
+#' @param acn_start Initial mobile-phase acetonitrile percentage (default `5`).
+#' @param acn_end Final mobile-phase acetonitrile percentage (default `100`).
+#' @param acn_hold Initial isocratic hold time in minutes (default `0.5`).
 #'
 #' @return Modified copy of `data.table` `dt`.
 #' @keywords internal
 #' @noRd
-apply_acn_correction <- function(dt, acn_time = 30.5, dvol = 0.5) {
+apply_acn_correction <- function(
+  dt,
+  acn_time = 30.5,
+  dvol = 0.5,
+  acn_start = 5,
+  acn_end = 100,
+  acn_hold = 0.5
+) {
   validate_scalar_numeric(acn_time, "acn_time", min = 0, strict_min = TRUE)
+  validate_scalar_numeric(dvol, "dvol", min = 0)
+  validate_scalar_numeric(acn_start, "acn_start", min = 0, max = 100)
+  validate_scalar_numeric(acn_end, "acn_end", min = 0, max = 100)
+  if (acn_start > acn_end) {
+    stop("`acn_start` must be <= `acn_end`.", call. = FALSE)
+  }
+  validate_scalar_numeric(acn_hold, "acn_hold", min = 0)
   out <- data.table::copy(data.table::as.data.table(dt))
   if (nrow(out) == 0L) {
     return(out)
   }
   out[,
-    acn := 5 +
-      95 / (acn_time / pmin(acn_time, pmax(0.01, peak_rt_apex - dvol - 0.5)))
+    acn := acn_start +
+      (acn_end - acn_start) *
+        pmin(acn_time, pmax(0.01, peak_rt_apex - dvol - acn_hold)) /
+        acn_time
   ]
   out[, peak_area := predict_response(acn = acn, peak_area = peak_area)]
   out[, `:=`(integral = peak_area, acn = NULL)]

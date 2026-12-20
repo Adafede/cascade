@@ -224,8 +224,23 @@ preprocess_chromatograms <- function(
     )
   } else {
     message("skipping signal improvement (using original chromatograms)")
+    if (!is.null(time_min)) {
+      validate_scalar_numeric(time_min, "time_min")
+    }
+    if (!is.null(time_max)) {
+      validate_scalar_numeric(time_max, "time_max", allow_inf = TRUE)
+    }
+    if (!is.null(time_min) && !is.null(time_max) && time_min > time_max) {
+      stop("`time_min` must be <= `time_max`.", call. = FALSE)
+    }
     chromatograms_improved <- lapply(chromatograms_original, function(x) {
-      sel <- x$rtime >= time_min & x$rtime <= time_max
+      fin <- is.finite(x$rtime)
+      if (!any(fin)) {
+        return(data.frame(rtime = numeric(0L), intensity = numeric(0L)))
+      }
+      t_lo <- time_min %||% min(x$rtime[fin])
+      t_hi <- time_max %||% max(x$rtime[fin])
+      sel <- fin & x$rtime >= t_lo & x$rtime <= t_hi
       data.frame(rtime = x$rtime[sel], intensity = x$intensity[sel])
     })
   }

@@ -102,9 +102,13 @@ validate_signal_params <- function(
   )
   validate_scalar_numeric(frequency, "frequency", min = 0, strict_min = TRUE)
   validate_scalar_numeric(resample, "resample", min = 0, strict_min = TRUE)
-  validate_scalar_numeric(time_min, "time_min")
-  validate_scalar_numeric(time_max, "time_max", allow_inf = TRUE)
-  if (time_min > time_max) {
+  if (!is.null(time_min)) {
+    validate_scalar_numeric(time_min, "time_min")
+  }
+  if (!is.null(time_max)) {
+    validate_scalar_numeric(time_max, "time_max", allow_inf = TRUE)
+  }
+  if (!is.null(time_min) && !is.null(time_max) && time_min > time_max) {
     stop("`time_min` must be <= `time_max`.", call. = FALSE)
   }
   validate_scalar_numeric(intensity_floor, "intensity_floor", min = 0)

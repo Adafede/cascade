@@ -85,16 +85,50 @@ find_peaks_1d <- function(
       upper = integer(0L)
     ))
   }
-  p1 <- which(sign(d[1:(nd - 1L)]) > sign(d[2:nd])) + 1L
-  p2 <- which(abs(diff(d)) > slope_thresh) + 1L
-  # Index i in p1 (before +1L) marks the sign change between
-  # d[i] = y[i + 1] - y[i] and d[i + 1], so the extremum sample is y[i + 1].
-  p3 <- which(y > noise_threshold)
-  p <- intersect(intersect(p1, p2), p3)
+  sd <- sign(d)
+  sharp <- which(sd[1:(nd - 1L)] > 0 & sd[2:nd] < 0)
+  p_sharp <- sharp + 1L
+  p_sharp_slope <- if (length(p_sharp) > 0L) {
+    abs(d[sharp + 1L] - d[sharp]) > slope_thresh
+  } else {
+    logical(0L)
+  }
+  p_sharp <- p_sharp[p_sharp_slope]
+
+  # Collapse flat-top plateaus (runs of zero first-difference bordered by
+  # positive slope on the left and negative slope on the right) to a single
+  # midpoint index instead of reporting both plateau edges.
+  rl <- rle(sd)
+  n_rl <- length(rl$values)
+  p_plat <- integer(0L)
+  if (n_rl >= 3L) {
+    ends <- cumsum(rl$lengths)
+    starts <- ends - rl$lengths + 1L
+    mid_runs <- 2L:(n_rl - 1L)
+    vals <- rl$values
+    plat_pos <- which(
+      vals[mid_runs] == 0L &
+        vals[mid_runs - 1L] > 0L &
+        vals[mid_runs + 1L] < 0L
+    )
+    if (length(plat_pos) > 0L) {
+      plat_idx <- mid_runs[plat_pos]
+      ps <- starts[plat_idx]
+      pe <- ends[plat_idx]
+      edge_slope <- pmax(abs(d[ps] - d[ps - 1L]), abs(d[pe + 1L] - d[pe]))
+      keep_plat <- which(edge_slope > slope_thresh)
+      if (length(keep_plat) > 0L) {
+        p_plat <- (ps[keep_plat] + pe[keep_plat] + 1L) %/% 2L
+      }
+    }
+  }
+
+  p12 <- sort(c(p_sharp, p_plat))
+  p <- p12[y[p12] > noise_threshold]
   if (!bounds) {
     return(p)
   }
-  p4 <- which(sign(d[1:(nd - 1L)]) < sign(d[2:nd])) + 1L
+  p4 <- which(sd[1:(nd - 1L)] < sd[2:nd]) + 1L
   if (length(p) == 0L || length(p4) == 0L) {
     return(data.frame(
       pos = p,
@@ -422,7 +456,8 @@ convert_peak_indices_to_times <- function(x, chrom_list, idx, tfac) {
     timepoints[x[, "rt"]],
     timepoints[x[, "start"]],
     timepoints[x[, "end"]]
-  )
+  ) *
+    tfac
   x[, c("sd", "FWHM", "area")] <- x[, c("sd", "FWHM", "area")] * tdiff * tfac
   if (!is.null(x$tau)) {
     x[, "tau"] <- x[, "tau"] * tdiff * tfac

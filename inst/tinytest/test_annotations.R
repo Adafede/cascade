@@ -96,10 +96,13 @@ expect_equal(
   c(5, 4, 7),
   tolerance = 1e-12
 )
-expect_identical(
-  predict_response(acn = c(20, 50, 80), peak_area = c(-5, 0, NA_real_)),
-  c(0, 0, 0)
+expect_silent(
+  na_resp <- predict_response(
+    acn = c(20, 50, 80),
+    peak_area = c(-5, 0, NA_real_)
+  )
 )
+expect_identical(na_resp, c(0, 0, NA_real_))
 # Independent oracles: coefficients for which the inverse model has a known
 # closed form (response = sqrt(peak_area / 4), and peak_area^(1 / (0.01 acn))).
 zero_coefs <- list(
@@ -820,4 +823,39 @@ expect_identical(
     libraries = "gnps"
   ),
   c(FALSE, TRUE)
+)
+
+# apply_acn_correction() honors custom gradient parameters and validates bounds
+acn_custom_in <- data.table::data.table(peak_rt_apex = 11, peak_area = 1000)
+# With acn_start = 70, acn_end = 100, acn_hold = 1, dvol = 0, acn_time = 20:
+# Expected ACN percentage: 70 + 30 * (11 - 0 - 1) / 20 gives 85
+res_custom_acn <- apply_acn_correction(
+  acn_custom_in,
+  acn_time = 20,
+  dvol = 0,
+  acn_start = 70,
+  acn_end = 100,
+  acn_hold = 1
+)
+expect_equal(
+  res_custom_acn$peak_area,
+  predict_response(acn = 85, peak_area = 1000),
+  tolerance = 1e-12
+)
+expect_equal(
+  res_custom_acn$integral,
+  res_custom_acn$peak_area,
+  tolerance = 1e-12
+)
+expect_error(
+  apply_acn_correction(acn_custom_in, acn_start = 90, acn_end = 50),
+  pattern = "acn_start"
+)
+expect_error(
+  apply_acn_correction(acn_custom_in, dvol = -1),
+  pattern = "dvol"
+)
+expect_error(
+  apply_acn_correction(acn_custom_in, acn_hold = -0.5),
+  pattern = "acn_hold"
 )

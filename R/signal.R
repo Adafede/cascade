@@ -261,7 +261,8 @@ estimate_rt_shift <- function(
 #' @param fourier_components Numeric(1) FFT filter cutoff fraction.
 #' @param frequency Numeric(1) detector sampling frequency in Hz.
 #' @param resample Numeric(1) resampling multiplier.
-#' @param time_min,time_max Numeric(1) retention time window bounds.
+#' @param time_min,time_max Numeric(1) retention time window bounds, or `NULL`
+#'   to use the chromatogram's `min(rtime)` / `max(rtime)`.
 #' @param intensity_floor Numeric(1) positive shift floor for non-positive
 #'   signals.
 #' @param k2,k4,sigma,smoothing_width Signal sharpening parameters passed to
@@ -308,8 +309,9 @@ improve_signal <- function(
   }
   rt_lo <- min(rtime_valid)
   rt_hi <- max(rtime_valid)
-  t_upper <- min(rt_hi, time_max)
-  if (t_upper < time_min) {
+  t_lower <- time_min %||% rt_lo
+  t_upper <- if (is.null(time_max)) rt_hi else min(rt_hi, time_max)
+  if (t_upper < t_lower) {
     return(data.frame(rtime = numeric(0L), intensity = numeric(0L)))
   }
 
@@ -332,7 +334,7 @@ improve_signal <- function(
   )
 
   time <- seq(
-    from = time_min,
+    from = t_lower,
     to = t_upper,
     by = 1 / (frequency * 60 * resample)
   )
