@@ -273,6 +273,7 @@ rollup_hierarchy_tree <- function(collapsed_dt, rescale = FALSE) {
 #' @keywords internal
 #' @noRd
 prepare_literature_hierarchy <- function(dt, full_species_name = TRUE) {
+  dt <- data.table::copy(data.table::as.data.table(dt))
   dt[, `:=`(
     best_candidate_1 = chemical_pathway,
     best_candidate_2 = chemical_superclass,

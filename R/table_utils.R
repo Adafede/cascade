@@ -266,6 +266,17 @@ prepare_join_inputs <- function(
 #' @noRd
 dt_left_join <- function(x, y, by = NULL, suffix = c(".x", ".y")) {
   ji <- prepare_join_inputs(x, y, by, suffix)
+  y_non_key <- setdiff(names(ji$y), ji$by_y)
+  key_coll <- intersect(y_non_key, ji$by_x)
+  if (length(key_coll) > 0L) {
+    new_nms <- make.unique(c(
+      names(ji$x),
+      setdiff(names(ji$y), key_coll),
+      paste0(key_coll, suffix[2L])
+    ))
+    renamed <- utils::tail(new_nms, length(key_coll))
+    data.table::setnames(ji$y, key_coll, renamed)
+  }
   data.table::setnames(ji$y, ji$by_y, ji$by_x)
   out <- ji$y[ji$x, on = ji$by_x, allow.cartesian = TRUE]
   data.table::setcolorder(out, c(names(ji$x), setdiff(names(ji$y), ji$by_x)))

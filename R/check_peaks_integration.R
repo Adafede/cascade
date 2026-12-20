@@ -253,18 +253,11 @@ check_peaks_integration <- function(
       peak_max = numeric(0),
       rt_min = numeric(0),
       rt_max = numeric(0),
-      intensity = numeric(0),
       intensity_max = numeric(0)
     )
   }
   if (nrow(peaks_normalized) > 0L) {
-    max_imax <- max(peaks_normalized$intensity_max, na.rm = TRUE)
     max_pmax <- max(peaks_normalized$peak_max, na.rm = TRUE)
-    if (is.finite(max_imax) && max_imax > 0) {
-      peaks_normalized[, intensity := intensity_max / max_imax]
-    } else {
-      peaks_normalized[, intensity := intensity_max]
-    }
     if (is.finite(max_pmax) && max_pmax > 0) {
       peaks_normalized[, peak_max := peak_max / max_pmax]
     }

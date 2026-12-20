@@ -5,6 +5,7 @@
 #' @param shift Detector-to-MS retention time offset, in minutes, added to
 #'   `rtime`.
 #' @param normalize_time Logical; normalize time to `[0, 1]`.
+#' @param normalize_intensity Logical; normalize intensity to `[0, 1]`.
 #' @param name Trace display name.
 #' @param color Line color hex code.
 #' @param polarity Either `"pos"` or `"neg"`.
@@ -17,6 +18,7 @@ add_chromato_line <- function(
   chromato,
   shift = 0,
   normalize_time = FALSE,
+  normalize_intensity = TRUE,
   name,
   color,
   polarity = "pos"
@@ -24,6 +26,7 @@ add_chromato_line <- function(
   norm_df <- normalize_chromatograms_list(
     chromato,
     shift = shift,
+    normalize_intensity = normalize_intensity,
     normalize_time = normalize_time
   )
   if (polarity == "neg") {
@@ -44,6 +47,7 @@ add_chromato_line <- function(
 #' @param chromatograms Character vector of chromatogram keys to display.
 #' @param chromatograms_list Named list of processed chromatogram tables.
 #' @param normalize_time Logical; normalize retention time to `[0, 1]`.
+#' @param normalize_intensity Logical; normalize intensity to `[0, 1]`.
 #' @param shift_cad CAD retention time shift in minutes.
 #' @param shift_pda PDA retention time shift in minutes.
 #' @param type Either `"improved"` or `"baselined"`.
@@ -55,6 +59,7 @@ check_chromatograms <- function(
   chromatograms = c("bpi_pos", "cad_pos", "pda_pos"),
   chromatograms_list,
   normalize_time = FALSE,
+  normalize_intensity = TRUE,
   shift_cad = 0,
   shift_pda = 0,
   type = "improved"
@@ -135,6 +140,7 @@ check_chromatograms <- function(
           chromato = chrom_data,
           shift = sp$shift,
           normalize_time = normalize_time,
+          normalize_intensity = normalize_intensity,
           name = sp$name,
           color = sp$color,
           polarity = sp$polarity
@@ -152,7 +158,13 @@ check_chromatograms <- function(
         "<b> Time [minutes] </b>"
       }
     ),
-    yaxis = list(title = "<b> Normalized Intensity </b>")
+    yaxis = list(
+      title = if (normalize_intensity) {
+        "<b> Normalized Intensity </b>"
+      } else {
+        "<b> Intensity </b>"
+      }
+    )
   )
 }
 
@@ -228,13 +240,26 @@ process_alignment_trace <- function(
     )
   }
 
-  improved_normalized <- normalize_chromatograms_list(
+  improved_for_bl <- normalize_chromatograms_list(
     improved,
     normalize_intensity = normalize_intensity,
-    normalize_time = normalize_time
+    normalize_time = FALSE
   )
+  baselined_raw <- baseline_chromatogram(
+    improved_for_bl,
+    method = baseline_method
+  )
+  improved_normalized <- if (normalize_time) {
+    normalize_chromatograms_list(
+      improved_for_bl,
+      normalize_intensity = FALSE,
+      normalize_time = TRUE
+    )
+  } else {
+    improved_for_bl
+  }
   baselined <- normalize_chromatograms_list(
-    baseline_chromatogram(improved_normalized, method = baseline_method),
+    baselined_raw,
     normalize_intensity = normalize_intensity,
     normalize_time = normalize_time
   )
@@ -352,7 +377,7 @@ check_chromatograms_alignment <- function(
           baseline_method = baseline_method,
           improve_signal = improve_signal,
           normalize_intensity = normalize_intensity,
-          normalize_time = normalize_time
+          normalize_time = FALSE
         )
         prefix <- paste0("chromatogram_", det, "_", pol, "_")
         chromatograms_list[[paste0(prefix, "improved")]] <- res$improved
@@ -389,6 +414,7 @@ check_chromatograms_alignment <- function(
     chromatograms = chromatograms,
     chromatograms_list = chromatograms_list,
     normalize_time = normalize_time,
+    normalize_intensity = normalize_intensity,
     shift_cad = cad_shift,
     shift_pda = pda_shift,
     type = type

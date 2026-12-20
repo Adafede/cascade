@@ -30,6 +30,20 @@ lookup_microshade <- function(group, subgroup, is_other) {
 
 #' @keywords internal
 #' @noRd
+assign_microshade_colors <- function(group, subgroup, is_other) {
+  colors <- lookup_microshade(group, subgroup, is_other)
+  na_idx <- which(is.na(colors))
+  if (length(na_idx) > 0L) {
+    keys <- paste(group[na_idx], subgroup[na_idx], sep = "_")
+    uniq_keys <- unique(keys)
+    fallback <- sprintf("#00%04d", seq_along(uniq_keys))
+    colors[na_idx] <- fallback[match(keys, uniq_keys)]
+  }
+  colors
+}
+
+#' @keywords internal
+#' @noRd
 theme_pseudochromatogram <- function(time_min, time_max) {
   list(
     ggplot2::theme_bw(),
@@ -118,23 +132,13 @@ prepare_plot <- function(dataframe, organism = "species") {
     samples <- presamples
   }
 
-  is_other <- grepl("Other", samples$parents, fixed = TRUE)
-  colors <- lookup_microshade(samples$group, samples$subgroup, is_other)
-  samples[, `:=`(
-    color = colors,
-    relative = values / tot
-  )]
   data.table::setorder(samples, group, subgroup, na.last = TRUE)
-  samples[, idz := paste(group, subgroup)]
-
-  na_col <- is.na(samples$color)
-  if (any(na_col)) {
-    quickfix <- samples[na_col]
-    quickfix[, subsub := .GRP, by = c("group", "subgroup")]
-    quickfix[, color := sprintf("#00%04d", subsub)]
-    quickfix[, subsub := NULL]
-    samples <- data.table::rbindlist(list(samples[!na_col], quickfix))
-  }
+  is_other <- grepl("Other", samples$parents, fixed = TRUE)
+  samples[, `:=`(
+    color = assign_microshade_colors(group, subgroup, is_other),
+    relative = values / tot,
+    idz = group * 10000 + subgroup
+  )]
 
   samples[, ids := fct_reorder2_base(ids, group, idz, desc = FALSE)]
   samples[, color := fct_reorder2_base(color, group, idz, desc = FALSE)]
@@ -217,9 +221,12 @@ prepare_plot_2 <- function(dataframe) {
     return(dt)
   }
 
-  dt[, peak_area := peak_area / .N, by = "peak_id"]
+  has_pk <- !is.na(dt$peak_id)
+  if (any(has_pk)) {
+    dt[has_pk, peak_area := peak_area / .N, by = "peak_id"]
+  }
   dt <- normalize_plot2_classes(dt)
-  dt[, sum := sum(unique(peak_area)), by = "best_candidate_1"]
+  dt[, sum := sum(peak_area, na.rm = TRUE), by = "best_candidate_1"]
   data.table::setorder(dt, -sum, na.last = TRUE)
   dt[,
     group := as.integer(factor(
@@ -235,9 +242,10 @@ prepare_plot_2 <- function(dataframe) {
     by = "group"
   ]
 
+  data.table::setorder(dt, group, subgroup, na.last = TRUE)
   is_other <- grepl("Other", dt$best_candidate_1, fixed = TRUE)
   dt[, `:=`(
-    color = lookup_microshade(dt$group, dt$subgroup, is_other),
+    color = assign_microshade_colors(dt$group, dt$subgroup, is_other),
     name = paste(best_candidate_1, best_candidate_2, sep = " - ")
   )]
 
@@ -275,17 +283,18 @@ prepare_plot_2 <- function(dataframe) {
     color = fct_reorder2_base(color, sum, group, desc = TRUE),
     name = fct_reorder2_base(name, sum, group, desc = TRUE)
   )]
+  sb_num <- as_numeric_clean(dataframe_prep$score_biological)
   dataframe_prep[, `:=`(
     color_2 = fct_reorder2_base(
       color_2,
-      score_biological,
-      score_biological,
+      sb_num,
+      sb_num,
       desc = TRUE
     ),
     name_2 = fct_reorder2_base(
       name_2,
-      score_biological,
-      score_biological,
+      sb_num,
+      sb_num,
       desc = TRUE
     )
   )]
@@ -306,8 +315,6 @@ normalize_pseudo_plot_data <- function(
 ) {
   dt <- data.table::copy(data.table::as.data.table(dataframe))
   chrom <- data.table::copy(data.table::as.data.table(chromatogram))
-  dt[, n := .N, by = "peak_area"]
-  dt[, m := .N, by = "feature_area"]
 
   if (mode == "neg") {
     dt[, `:=`(
@@ -328,14 +335,20 @@ normalize_pseudo_plot_data <- function(
   chrom[, y_val := intensity / chrom_denom]
 
   if (nrow(dt) > 0L) {
+    x_vec <- if (level == "max") dt$peak_rt else dt$feature_rt
     raw_y <- if (level == "max") dt$peak_area else dt$feature_area
-    mult <- if (level == "max") dt$n else dt$m
-    bar_denom <- max(abs(raw_y * mult), na.rm = TRUE)
+    dt[, x_val := x_vec]
+    ok_x <- !is.na(x_vec)
+    stack_h <- if (any(ok_x)) {
+      tapply(abs(raw_y[ok_x]), x_vec[ok_x], sum, na.rm = TRUE)
+    } else {
+      numeric(0L)
+    }
+    bar_denom <- if (length(stack_h) > 0L) max(stack_h, na.rm = TRUE) else 1
     if (!is.finite(bar_denom) || bar_denom <= 0) {
       bar_denom <- 1
     }
     dt[, `:=`(
-      x_val = if (level == "max") peak_rt else feature_rt,
       y_val = raw_y / bar_denom,
       fill_val = get(fill_col)
     )]
@@ -388,6 +401,7 @@ build_pseudochromatogram_plot <- function(
 #' @param dataframe Prepared `data.table` from `prepare_plot_2()`.
 #' @param chromatogram Chromatogram `data.table` with `rtime` and `intensity`.
 #' @param level Either `"max"` (peak level) or `"min"` (feature level).
+#' @param mode Ionization mode (`"pos"` or `"neg"`).
 #' @param time_min Minimum retention time (minutes).
 #' @param time_max Maximum retention time (minutes).
 #'
@@ -398,6 +412,7 @@ plot_histograms_confident <- function(
   dataframe,
   chromatogram,
   level = "max",
+  mode = "pos",
   time_min,
   time_max
 ) {
@@ -405,7 +420,7 @@ plot_histograms_confident <- function(
     dataframe = dataframe,
     chromatogram = chromatogram,
     level = level,
-    mode = "pos",
+    mode = mode,
     fill_col = "name"
   )
   build_pseudochromatogram_plot(
@@ -543,6 +558,7 @@ plot_results_1 <- function(
   histograms_conf_maj <- plot_histograms_confident(
     df_histogram_maj_conf,
     chromatogram = chromatogram,
+    mode = mode,
     time_min = time_min,
     time_max = time_max
   )
@@ -550,6 +566,7 @@ plot_results_1 <- function(
     df_histogram_min_conf,
     level = "min",
     chromatogram = chromatogram,
+    mode = mode,
     time_min = time_min,
     time_max = time_max
   )
@@ -558,6 +575,7 @@ plot_results_1 <- function(
   histograms_unique_maj <- plot_histograms_confident(
     unique(df_histogram_maj, by = c("peak_id", "inchikey_2D")),
     chromatogram = chromatogram,
+    mode = mode,
     time_min = time_min,
     time_max = time_max
   )
@@ -565,6 +583,7 @@ plot_results_1 <- function(
     unique(df_histogram_min, by = c("peak_id", "inchikey_2D")),
     level = "min",
     chromatogram = chromatogram,
+    mode = mode,
     time_min = time_min,
     time_max = time_max
   )
@@ -573,6 +592,7 @@ plot_results_1 <- function(
   histograms_unique_conf_maj <- plot_histograms_confident(
     unique(df_histogram_maj_conf, by = c("peak_id", "inchikey_2D")),
     chromatogram = chromatogram,
+    mode = mode,
     time_min = time_min,
     time_max = time_max
   )
@@ -580,6 +600,7 @@ plot_results_1 <- function(
     unique(df_histogram_min_conf, by = c("peak_id", "inchikey_2D")),
     level = "min",
     chromatogram = chromatogram,
+    mode = mode,
     time_min = time_min,
     time_max = time_max
   )
@@ -714,6 +735,38 @@ treemaps_progress <- function(
     nrow(unique(t_dt[, list(structure)]))
   }
 
+  drop_not_classified_sub <- function(tbl) {
+    if (nrow(tbl) == 0L || !any(tbl$labels == "notClassified sub")) {
+      return(tbl)
+    }
+    drop_rows <- tbl$labels == "notClassified sub" &
+      !(tbl$ids %in% tbl$parents)
+    if (!any(drop_rows)) {
+      return(tbl)
+    }
+    dropped <- tbl[drop_rows]
+    kept <- data.table::copy(tbl[!drop_rows])
+    for (i in seq_len(nrow(dropped))) {
+      p_id <- dropped$parents[i]
+      p_val <- dropped$values[i]
+      p_sp <- dropped$species[i]
+      p_sm <- dropped$sample[i]
+      while (!is.na(p_id) && nzchar(p_id)) {
+        hit <- which(
+          kept$ids == p_id &
+            (is.na(p_sp) | kept$species == p_sp) &
+            (is.na(p_sm) | kept$sample == p_sm)
+        )
+        if (length(hit) == 0L) {
+          break
+        }
+        kept[hit, values := pmax(0, values - p_val)]
+        p_id <- kept$parents[hit[1L]]
+      }
+    }
+    kept
+  }
+
   lapply(stats::setNames(xs, xs), function(x) {
     h_dt <- data.table::as.data.table(hierarchies[[x]])
     if (x == "special") {
@@ -725,7 +778,7 @@ treemaps_progress <- function(
         } else {
           h_dt[species == sp]
         }
-        src[labels != "notClassified sub"]
+        drop_not_classified_sub(src)
       }
       if (length(sp_vals) == 0L) {
         return(
@@ -799,7 +852,7 @@ treemaps_progress <- function(
       p
     } else {
       p <- add_hierarchy_trace(
-        data = h_dt[labels != "notClassified sub"],
+        data = drop_not_classified_sub(h_dt),
         type = type
       ) |>
         plotly::layout(

@@ -167,7 +167,8 @@ generate_pseudochromatograms <- function(
     sigma = sigma,
     smoothing_width = smoothing_width,
     baseline_method = baseline_method,
-    improve_signal = improve_signal
+    improve_signal = improve_signal,
+    example_polarity = target_mode
   )
   detector <- prep$detector
   chromatograms_list <- prep$chromatograms_list

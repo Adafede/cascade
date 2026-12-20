@@ -176,7 +176,7 @@ tables_progress <- function(xs, structures_classified) {
   lapply(xs, function(x) {
     dt <- data.table::as.data.table(x)
     if (nrow(dt) > 0L) {
-      joined <- dt_left_join(dt, sc_dt)
+      joined <- dt_left_join(dt, sc_dt, by = "structure_id")
       joined[,
         structureImage := encode_smiles(
           structureSmiles,
@@ -202,17 +202,28 @@ tables_progress <- function(xs, structures_classified) {
         c(first_cols, setdiff(names(joined), first_cols))
       )
 
-      for (grp_col in c(
-        "structureLabel",
-        "chemical_class",
-        "chemical_superclass",
-        "chemical_pathway"
-      )) {
-        if (grp_col %in% names(joined)) {
-          joined[, .tmp_n := .N, by = grp_col]
-          data.table::setorder(joined, -.tmp_n, na.last = TRUE)
-          joined[, .tmp_n := NULL]
+      grp_cols <- intersect(
+        c(
+          "structureLabel",
+          "chemical_class",
+          "chemical_superclass",
+          "chemical_pathway"
+        ),
+        names(joined)
+      )
+      if (length(grp_cols) > 0L) {
+        tmp_cols <- paste0(".tmp_n_", seq_along(grp_cols))
+        for (i in seq_along(grp_cols)) {
+          gcol <- grp_cols[i]
+          joined[, (tmp_cols[i]) := .N, by = gcol]
         }
+        data.table::setorderv(
+          joined,
+          cols = rev(tmp_cols),
+          order = rep(-1L, length(tmp_cols)),
+          na.last = TRUE
+        )
+        joined[, (tmp_cols) := NULL]
       }
 
       unique(joined)
@@ -248,6 +259,13 @@ tables_progress <- function(xs, structures_classified) {
 #' @noRd
 format_gt <- function(table, title = "", subtitle = "") {
   df <- as.data.frame(table, stringsAsFactors = FALSE)
+  escape_html <- function(s) {
+    s <- gsub("&", "&amp;", s, fixed = TRUE)
+    s <- gsub("<", "&lt;", s, fixed = TRUE)
+    s <- gsub(">", "&gt;", s, fixed = TRUE)
+    s <- gsub('"', "&quot;", s, fixed = TRUE)
+    gsub("'", "&#39;", s, fixed = TRUE)
+  }
   make_wd_links <- function(vals) {
     lapply(as.character(vals), function(v) {
       if (is.na(v) || !nzchar(v)) {
@@ -258,7 +276,11 @@ format_gt <- function(table, title = "", subtitle = "") {
       } else {
         paste0("http://www.wikidata.org/entity/", v)
       }
-      gt::html(sprintf('<a href="%s">%s</a>', href, v))
+      gt::html(sprintf(
+        '<a href="%s">%s</a>',
+        escape_html(href),
+        escape_html(v)
+      ))
     })
   }
 
