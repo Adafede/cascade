@@ -19,7 +19,20 @@ process_compare_peaks(
   resample = 1,
   shift = 0.05,
   time_min = 0.5,
-  time_max = 32.5
+  time_max = 32.5,
+  polarity = NULL,
+  intensity_floor = 0.001,
+  k2 = 250,
+  k4 = 1250000,
+  sigma = 0.05,
+  smoothing_width = 8,
+  baseline_method = "peakDetection",
+  sd_max = 50,
+  max_iter = 1000,
+  noise_threshold = 0.001,
+  fit = "egh",
+  intensity_threshold = 0.1,
+  improve_signal = TRUE
 )
 }
 \arguments{
@@ -70,6 +83,49 @@ MS1 XIC extraction window. Default is \code{0.05}.}
 \item{time_min}{Lower retention time bound, in minutes. Default is \code{0.5}.}
 
 \item{time_max}{Upper retention time bound, in minutes. Default is \code{32.5}.}
+
+\item{polarity}{Optional MS1 polarity filter passed to \code{load_ms_data()}
+(\code{"pos"}, \code{"neg"}, or \code{NULL} to retain all MS1 scans). Default is \code{NULL}.}
+
+\item{intensity_floor}{When the trace minimum is \verb{<= 0}, the trace is
+offset by \code{abs(min) + intensity_floor} before filtering; baseline
+correction removes the offset. Default is \code{0.001}.}
+
+\item{k2}{Divisor of the second-derivative term in the sharpened trace
+\verb{y - (sigma / k2) y'' + (sigma / k4) y''''}, derivatives taken with
+respect to retention time in minutes. Default is \code{250}.}
+
+\item{k4}{Divisor of the fourth-derivative term (see \code{k2}). Default is
+\code{1250000}.}
+
+\item{sigma}{Dimensionless weight of both derivative terms (see \code{k2}).
+Default is \code{0.05}.}
+
+\item{smoothing_width}{Width, in grid samples, of the centered running mean
+applied before and after each differentiation. Default is \code{8}.}
+
+\item{baseline_method}{Baseline correction method passed to
+\code{\link[baseline:baseline]{baseline::baseline()}}. Default is \code{"peakDetection"}.}
+
+\item{sd_max}{Peaks whose fitted standard deviation exceeds this many grid
+samples are discarded. Default is \code{50}.}
+
+\item{max_iter}{Maximum \code{\link[stats:nlminb]{stats::nlminb()}} iterations per peak fit; \code{0} keeps
+the analytical initial estimates. Default is \code{1000}.}
+
+\item{noise_threshold}{Peak apexes with intensity \code{<=} this value, in units
+of the selected trace, are discarded. Default is \code{0.001}.}
+
+\item{fit}{Peak model: \code{"egh"} (exponential-Gaussian hybrid), \code{"gaussian"},
+or \code{"raw"} (no fit; FWHM from half-height crossings). Default is
+\code{"egh"}.}
+
+\item{intensity_threshold}{Detector points below this fraction of the
+min-max scaled peak are dropped before correlation. Default is \code{0.1}.}
+
+\item{improve_signal}{Logical; apply filtering, resampling, and sharpening.
+When \code{FALSE}, the trace is only cropped to \verb{[time_min, time_max]}.
+Default is \code{TRUE}.}
 }
 \value{
 Invisibly returns a named list with two \code{data.table} elements:

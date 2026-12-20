@@ -14,6 +14,8 @@
 #'   `"improved"`. Default is `"baselined"`.
 #' @param export_dir Directory where the output `.tsv` files are written.
 #'   Default is `"data/interim/peaks"`.
+#' @param polarity Optional MS1 polarity filter passed to `load_ms_data()`
+#'   (`"pos"`, `"neg"`, or `NULL` to retain all MS1 scans). Default is `NULL`.
 #'
 #' @return Invisibly returns a named list with two `data.table` elements:
 #'   `features_informed` and `features_not_informed`.
@@ -48,7 +50,20 @@ process_compare_peaks <- function(
   resample = 1,
   shift = 0.05,
   time_min = 0.5,
-  time_max = 32.5
+  time_max = 32.5,
+  polarity = NULL,
+  intensity_floor = 0.001,
+  k2 = 250,
+  k4 = 1250000,
+  sigma = 0.05,
+  smoothing_width = 8,
+  baseline_method = "peakDetection",
+  sd_max = 50,
+  max_iter = 1000,
+  noise_threshold = 0.001,
+  fit = "egh",
+  intensity_threshold = 0.1,
+  improve_signal = TRUE
 ) {
   prep <- prepare_detector_stage(
     file = file,
@@ -60,13 +75,24 @@ process_compare_peaks <- function(
     time_min = time_min,
     time_max = time_max,
     frequency = frequency,
-    resample = resample
+    resample = resample,
+    intensity_floor = intensity_floor,
+    k2 = k2,
+    k4 = k4,
+    sigma = sigma,
+    smoothing_width = smoothing_width,
+    baseline_method = baseline_method,
+    improve_signal = improve_signal
   )
   detector <- prep$detector
   name <- prep$name
 
   message("loading MS data")
-  ms_data <- load_ms_data(file, show_example = show_example)
+  ms_data <- load_ms_data(
+    file,
+    show_example = show_example,
+    polarity = polarity
+  )
 
   peaks_prelist <- detect_and_align_peaks(
     features = features,
@@ -76,7 +102,12 @@ process_compare_peaks <- function(
     stage = prep$stage,
     show_example = show_example,
     min_area = min_area,
-    shift = shift
+    shift = shift,
+    sd_max = sd_max,
+    max_iter = max_iter,
+    noise_threshold = noise_threshold,
+    fit = fit,
+    intensity_threshold = intensity_threshold
   )
 
   message("processing ", detector, " peaks")
@@ -86,7 +117,8 @@ process_compare_peaks <- function(
     xs = seq_len(n_groups),
     ms_data = ms_data,
     rts = peaks_prelist$list_rtr,
-    mzs = peaks_prelist$list_mzr
+    mzs = peaks_prelist$list_mzr,
+    intensity_threshold = intensity_threshold
   )
 
   message("extracting ms peaks")
