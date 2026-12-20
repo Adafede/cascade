@@ -10,7 +10,7 @@ experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](h
 [![Codecov test
 coverage](https://codecov.io/gh/adafede/cascade/graph/badge.svg)](https://app.codecov.io/gh/adafede/cascade)
 [![r-universe
-badge](https://adafede.r-universe.dev/cascade/badges/version?&color=blue&style=classic.png)](https://adafede.r-universe.dev/cascade)
+badge](https://adafede.r-universe.dev/cascade/badges/version?&color=blue&style=classic)](https://adafede.r-universe.dev/cascade)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.14515158.svg)](https://doi.org/10.5281/zenodo.14515158)
 <!-- badges: end -->
 

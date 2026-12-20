@@ -87,14 +87,11 @@ local({
   expect_equal(levels(f_ord), c("a", "b"))
 
   pred_fn <- utils::getFromNamespace("predict_response", "cascade")
-  pal_list <- utils::getFromNamespace("cascade_palettes", "cascade")
   format_gt_fn <- utils::getFromNamespace("format_gt", "cascade")
   fft_fn <- utils::getFromNamespace("filter_fft", "cascade")
   conf_fn <- utils::getFromNamespace("make_confident", "cascade")
   lj_fn <- utils::getFromNamespace("dt_left_join", "cascade")
   ij_fn <- utils::getFromNamespace("dt_inner_join", "cascade")
-  fj_fn <- utils::getFromNamespace("dt_full_join", "cascade")
-  expect_equal(length(pal_list), 3L)
   resp_val <- pred_fn(acn = c(20, 80, 90), peak_area = c(0, 100, 1000))
   expect_equal(length(resp_val), 3L)
   expect_equal(resp_val[1L], 0)
@@ -133,8 +130,6 @@ local({
   expect_equal(lj_res$v2, c(20L, 10L, NA_integer_))
   ij_res <- ij_fn(dt_a, dt_b, by = "k")
   expect_equal(ij_res$k, c("a", "b"))
-  fj_res <- fj_fn(dt_a, dt_b, by = "k")
-  expect_equal(nrow(fj_res), 3L)
 
   sample_gt_df <- data.frame(
     structureLabel = "Swertiamarin",

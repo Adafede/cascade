@@ -10,7 +10,6 @@ orange <- c("#ff7f00", "#fe9929", "#fdae6b", "#fec44f", "#feeda0")
 blue <- c("#4292c6", "#6baed6", "#9ecae1", "#c6dbef", "#eff3ff")
 green <- c("#238b45", "#41ab5d", "#74c476", "#a1d99b", "#c7e9c0")
 brown <- c("#7D3200", "#9E5C00", "#B78560", "#CAA995", "#D8C7BE")
-gray <- c("#525252", "#737373", "#969696", "#bdbdbd", "#d9d9d9")
 
 microshades <- list(
   cvd_green,
@@ -24,11 +23,5 @@ microshades <- list(
   green,
   brown
 )
-microshades_grey <- list(cvd_gray, gray)
+microshades_grey <- list(cvd_gray)
 microshades_colors <- vapply(microshades, `[`, character(1L), 1L)
-
-cascade_palettes <- list(
-  microshades = microshades,
-  microshades_grey = microshades_grey,
-  microshades_colors = microshades_colors
-)

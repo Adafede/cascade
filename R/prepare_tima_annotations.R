@@ -399,7 +399,7 @@ prepare_tima_annotations <- function(
     )
   }
   if (is.null(annotations)) {
-    annotations <- c("annotations" = tempfile())
+    annotations <- c("annotations" = NA_character_)
   }
   nms <- names(annotations)
   if (is.null(nms)) {

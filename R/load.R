@@ -216,6 +216,24 @@ get_zenodo_file <- function(
   invisible(path)
 }
 
+#' Fetch the LOTUS frozen metadata archive from Zenodo or local cache
+#'
+#' @param lotus_path Character(1) destination path.
+#'
+#' @return Invisibly returns `lotus_path`.
+#' @keywords internal
+#' @noRd
+fetch_lotus_file <- function(
+  lotus_path = "data/source/libraries/lotus.csv.gz"
+) {
+  message("Getting last LOTUS version")
+  get_zenodo_file(
+    doi = "10.5281/zenodo.5794106",
+    pattern = "frozen_metadata.csv.gz",
+    path = lotus_path
+  )
+}
+
 #' Load annotations
 #'
 #' @param file Character(1) path to a TIMA annotation TSV/CSV file.
@@ -559,33 +577,16 @@ load_ms_data <- function(file = NULL, show_example = FALSE, polarity = NULL) {
   )
 }
 
-#' Convert MSnExp or list spectral container into indexed list
+#' Validate pre-parsed spectral container
 #'
-#' @param ms_data Either a pre-parsed `list(rt, mz, intensity)` or a legacy S4
-#'   `OnDiskMSnExp`/`MSnExp` object with an `assayData` environment.
+#' @param ms_data Named list with elements `rt`, `mz`, and `intensity`.
 #'
-#' @return Named list with `rt`, `mz`, and `intensity` sorted by retention time.
+#' @return Validated named list with `rt`, `mz`, and `intensity`.
 #' @keywords internal
 #' @noRd
 parse_ms_spectra <- function(ms_data) {
   if (is.list(ms_data) && all(c("rt", "mz", "intensity") %in% names(ms_data))) {
     return(ms_data)
-  }
-  env <- attr(ms_data, "assayData")
-  if (is.environment(env)) {
-    nms <- ls(env)
-    rts <- vapply(
-      nms,
-      function(k) attr(env[[k]], "rt"),
-      numeric(1L),
-      USE.NAMES = FALSE
-    )
-    ord <- order(rts)
-    nms <- nms[ord]
-    rts <- rts[ord]
-    mzs <- lapply(nms, function(k) attr(env[[k]], "mz"))
-    ints <- lapply(nms, function(k) attr(env[[k]], "intensity"))
-    return(list(rt = rts, mz = mzs, intensity = ints))
   }
   stop("Unsupported `ms_data` object format.", call. = FALSE)
 }

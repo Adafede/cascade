@@ -71,6 +71,28 @@ validate_scalar_numeric <- function(
   invisible(val)
 }
 
+#' Validate a retention-time window pair
+#'
+#' @param time_min,time_max Numeric(1) bounds (or `NULL` when
+#'   `allow_null = TRUE`).
+#' @param allow_null Logical(1); allow `NULL` bounds.
+#'
+#' @return Invisibly returns `TRUE`.
+#' @keywords internal
+#' @noRd
+validate_time_window <- function(time_min, time_max, allow_null = FALSE) {
+  if (!allow_null || !is.null(time_min)) {
+    validate_scalar_numeric(time_min, "time_min")
+  }
+  if (!allow_null || !is.null(time_max)) {
+    validate_scalar_numeric(time_max, "time_max", allow_inf = TRUE)
+  }
+  if (!is.null(time_min) && !is.null(time_max) && time_min > time_max) {
+    stop("`time_min` must be <= `time_max`.", call. = FALSE)
+  }
+  invisible(TRUE)
+}
+
 #' Validate signal processing parameters
 #'
 #' @param fourier_components,frequency,resample,time_min,time_max Signal
@@ -102,15 +124,7 @@ validate_signal_params <- function(
   )
   validate_scalar_numeric(frequency, "frequency", min = 0, strict_min = TRUE)
   validate_scalar_numeric(resample, "resample", min = 0, strict_min = TRUE)
-  if (!is.null(time_min)) {
-    validate_scalar_numeric(time_min, "time_min")
-  }
-  if (!is.null(time_max)) {
-    validate_scalar_numeric(time_max, "time_max", allow_inf = TRUE)
-  }
-  if (!is.null(time_min) && !is.null(time_max) && time_min > time_max) {
-    stop("`time_min` must be <= `time_max`.", call. = FALSE)
-  }
+  validate_time_window(time_min, time_max, allow_null = TRUE)
   validate_scalar_numeric(intensity_floor, "intensity_floor", min = 0)
   validate_scalar_numeric(
     k2,
@@ -220,7 +234,6 @@ strip_pipe_alternatives <- function(dt) {
 #' @param by Character vector of join column names (named or unnamed), or `NULL`
 #'   for natural join.
 #' @param suffix Character(2) suffixes appended to colliding non-key columns.
-#' @param rename_coll Logical; rename colliding columns in-place on `x` and `y`.
 #'
 #' @return Named list of prepared join inputs and key metadata.
 #' @keywords internal
@@ -229,8 +242,7 @@ prepare_join_inputs <- function(
   x,
   y,
   by = NULL,
-  suffix = c(".x", ".y"),
-  rename_coll = TRUE
+  suffix = c(".x", ".y")
 ) {
   x <- data.table::copy(data.table::as.data.table(x))
   y <- data.table::copy(data.table::as.data.table(y))
@@ -246,13 +258,8 @@ prepare_join_inputs <- function(
   y_non <- setdiff(names(y), by_y)
   coll <- intersect(setdiff(x_names, by_x), y_non)
   if (length(coll) > 0L) {
-    if (rename_coll) {
-      data.table::setnames(x, coll, paste0(coll, suffix[1L]))
-      data.table::setnames(y, coll, paste0(coll, suffix[2L]))
-    } else {
-      x_names[match(coll, x_names)] <- paste0(coll, suffix[1L])
-      y_non[match(coll, y_non)] <- paste0(coll, suffix[2L])
-    }
+    data.table::setnames(x, coll, paste0(coll, suffix[1L]))
+    data.table::setnames(y, coll, paste0(coll, suffix[2L]))
   }
   list(x = x, y = y, by_x = by_x, by_y = by_y, x_names = x_names, y_non = y_non)
 }
@@ -302,33 +309,4 @@ dt_inner_join <- function(x, y, by = NULL, suffix = c(".x", ".y")) {
   ji <- prepare_join_inputs(x, y, by, suffix)
   on_vec <- stats::setNames(ji$by_y, ji$by_x)
   ji$x[ji$y, on = on_vec, allow.cartesian = TRUE, nomatch = 0L]
-}
-
-#' Order-preserving full join on data.tables
-#'
-#' @param x,y `data.table` or `data.frame` objects to join.
-#' @param by Character vector of join column names (named or unnamed), or `NULL`
-#'   for natural join.
-#' @param suffix Character(2) suffixes appended to colliding non-key columns.
-#'
-#' @return A `data.table` containing all matched and unmatched rows from `x` and
-#'   `y` without key sorting.
-#' @keywords internal
-#' @noRd
-dt_full_join <- function(x, y, by = NULL, suffix = c(".x", ".y")) {
-  ji <- prepare_join_inputs(x, y, by, suffix, rename_coll = FALSE)
-  out <- merge(
-    x = ji$x,
-    y = ji$y,
-    by.x = ji$by_x,
-    by.y = ji$by_y,
-    suffixes = suffix,
-    all.x = TRUE,
-    all.y = TRUE,
-    allow.cartesian = TRUE,
-    sort = FALSE
-  )
-  data.table::setkey(out, NULL)
-  data.table::setcolorder(out, c(ji$x_names, ji$y_non))
-  out
 }

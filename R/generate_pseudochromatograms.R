@@ -177,7 +177,7 @@ generate_pseudochromatograms <- function(
   candidates_confident <- keep_best_candidates(annotation_table)
   candidates_confident[, `:=`(
     species = organism,
-    feature_id = as.numeric(feature_id)
+    feature_id = as_numeric_clean(feature_id)
   )]
   candidates_confident <- make_confident(
     candidates_confident,

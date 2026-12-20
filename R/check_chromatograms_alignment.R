@@ -188,11 +188,7 @@ validate_alignment_args <- function(
   }
   validate_shift_arg(cad_shift, "cad_shift")
   validate_shift_arg(pda_shift, "pda_shift")
-  validate_scalar_numeric(time_min, "time_min")
-  validate_scalar_numeric(time_max, "time_max", allow_inf = TRUE)
-  if (time_min > time_max) {
-    stop("`time_min` must be <= `time_max`.", call. = FALSE)
-  }
+  validate_time_window(time_min, time_max)
   type
 }
 
@@ -214,8 +210,7 @@ process_alignment_trace <- function(
   smoothing_width,
   baseline_method,
   improve_signal,
-  normalize_intensity,
-  normalize_time
+  normalize_intensity
 ) {
   improved <- if (improve_signal) {
     improve_signal(
@@ -249,21 +244,12 @@ process_alignment_trace <- function(
     improved_for_bl,
     method = baseline_method
   )
-  improved_normalized <- if (normalize_time) {
-    normalize_chromatograms_list(
-      improved_for_bl,
-      normalize_intensity = FALSE,
-      normalize_time = TRUE
-    )
-  } else {
-    improved_for_bl
-  }
   baselined <- normalize_chromatograms_list(
     baselined_raw,
     normalize_intensity = normalize_intensity,
-    normalize_time = normalize_time
+    normalize_time = FALSE
   )
-  list(improved = improved_normalized, baselined = baselined)
+  list(improved = improved_for_bl, baselined = baselined)
 }
 
 #' Check multi-detector chromatogram alignment
@@ -376,8 +362,7 @@ check_chromatograms_alignment <- function(
           smoothing_width = smoothing_width,
           baseline_method = baseline_method,
           improve_signal = improve_signal,
-          normalize_intensity = normalize_intensity,
-          normalize_time = FALSE
+          normalize_intensity = normalize_intensity
         )
         prefix <- paste0("chromatogram_", det, "_", pol, "_")
         chromatograms_list[[paste0(prefix, "improved")]] <- res$improved

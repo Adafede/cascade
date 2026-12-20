@@ -1,6 +1,5 @@
 utils::globalVariables(
   c(
-    ".GRP",
     "acn",
     "annotation_score",
     "area",
@@ -18,7 +17,6 @@ utils::globalVariables(
     "candidate_structure_tax_npc_02sup",
     "candidate_structure_tax_npc_03cla",
     "cascade_annotations",
-    "cascade_features",
     "cascade_ms_data",
     "chemical_class",
     "chemical_pathway",

@@ -522,9 +522,9 @@ get_peaks <- function(
   chrom_list,
   lambdas = NULL,
   fit = c("egh", "gaussian", "raw"),
-  sd.max = 50, # nolint: object_name_linter.
-  max.iter = 100, # nolint: object_name_linter.
-  time.units = c("min", "s", "ms"), # nolint: object_name_linter.
+  sd.max = 50,
+  max.iter = 100,
+  time.units = c("min", "s", "ms"),
   noise_threshold = 0.001,
   collapse = FALSE,
   ...
@@ -537,7 +537,10 @@ get_peaks <- function(
     chrom_list <- list(chrom_list)
   }
   if (is.null(lambdas)) {
-    if (ncol(chrom_list[[1L]]) == 1L) {
+    if (
+      ncol(chrom_list[[1L]]) == 1L &&
+        !is.null(colnames(chrom_list[[1L]]))
+    ) {
       lambdas <- colnames(chrom_list[[1L]])
     } else {
       stop("Wavelengths (`lambdas`) must be provided.", call. = FALSE)

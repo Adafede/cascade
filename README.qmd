@@ -1,6 +1,7 @@
 ---
 format:
-  gfm: default
+  gfm:
+    default-image-extension: ""
 ---
 
 <!-- README.md is generated from README.qmd. Please edit README.qmd and render with quarto. -->

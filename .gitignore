@@ -49,14 +49,12 @@ vignettes/*_files/
 
 # Repo specific
 .agent-work/
-params/params/**
 # Ignore research materials in data/, but keep .rda package datasets
 data/interim/
 data/paper/
 data/processed/
 data/source/
 data/trees/
-https:/**
 
 /.quarto/
 docs

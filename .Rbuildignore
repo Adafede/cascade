@@ -24,7 +24,6 @@
 ^\.agents$
 ^\.claude$
 ^\.claudeignore$
-^\.dockerignore$
 ^\.gemini$
 ^\.git$
 ^\.gitattributes$
