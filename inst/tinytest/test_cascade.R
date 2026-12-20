@@ -162,6 +162,18 @@ local({
 
   p_peaks <- check_peaks_integration(show_example = TRUE)
   expect_inherits(p_peaks, "plotly")
+  pb_peaks <- plotly::plotly_build(p_peaks)
+  expect_null(pb_peaks$x$layout$yaxis2)
+  peak_marker_axes <- vapply(
+    pb_peaks$x$data[-1L],
+    function(tr) tr$yaxis %||% "y",
+    character(1L)
+  )
+  expect_true(all(peak_marker_axes == "y"))
+  expect_identical(
+    length(pb_peaks$x$data[[2L]]$x),
+    length(unique(cascade::cascade_features_informed$peak_id))
+  )
 
   res_comp <- process_compare_peaks(show_example = TRUE)
   expect_true(is.list(res_comp))

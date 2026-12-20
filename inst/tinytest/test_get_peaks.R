@@ -88,7 +88,46 @@ expect_equal(
   res_min$s1[["254"]]$FWHM * 60,
   tolerance = 1e-10
 )
-expect_identical(res_sec$s1[["254"]]$rt, res_min$s1[["254"]]$rt)
+expect_equal(
+  res_sec$s1[["254"]]$rt,
+  res_min$s1[["254"]]$rt * 60,
+  tolerance = 1e-10
+)
+expect_equal(
+  res_sec$s1[["254"]]$start,
+  res_min$s1[["254"]]$start * 60,
+  tolerance = 1e-10
+)
+expect_equal(
+  res_sec$s1[["254"]]$end,
+  res_min$s1[["254"]]$end * 60,
+  tolerance = 1e-10
+)
+expect_equal(
+  res_sec$s1[["254"]]$sd,
+  res_min$s1[["254"]]$sd * 60,
+  tolerance = 1e-10
+)
+expect_equal(
+  res_sec$s1[["254"]]$tau,
+  res_min$s1[["254"]]$tau * 60,
+  tolerance = 1e-10
+)
+expect_equal(
+  res_ms$s1[["254"]]$rt,
+  res_min$s1[["254"]]$rt * 60000,
+  tolerance = 1e-8
+)
+expect_equal(
+  res_ms$s1[["254"]]$start,
+  res_min$s1[["254"]]$start * 60000,
+  tolerance = 1e-8
+)
+expect_equal(
+  res_ms$s1[["254"]]$end,
+  res_min$s1[["254"]]$end * 60000,
+  tolerance = 1e-8
+)
 
 # 6. All smoothing types in find_peaks: gaussian, box, savgol (even & odd
 # window), mva, tmva, none
@@ -434,3 +473,62 @@ p_frac <- find_peaks_1d(y_sw, smooth_type = "box", smooth_window = 0.05)
 p_one <- find_peaks_1d(y_sw, smooth_type = "box", smooth_window = 1)
 expect_identical(nrow(p_frac), 1L)
 expect_identical(nrow(p_one), 1L)
+
+# 21. Flat-top plateaus collapse to midpoint; rising ledges are ignored
+expect_identical(
+  find_peaks_1d(c(0, 1, 5, 5, 1, 0), smooth_type = "none", bounds = FALSE),
+  3L
+)
+expect_identical(
+  find_peaks_1d(c(0, 1, 5, 5, 5, 1, 0), smooth_type = "none", bounds = FALSE),
+  4L
+)
+expect_identical(
+  find_peaks_1d(
+    c(0, 1, 5, 5, 5, 5, 1, 0),
+    smooth_type = "none",
+    bounds = FALSE
+  ),
+  4L
+)
+expect_identical(
+  find_peaks_1d(
+    c(0, 1, 5, 5, 10, 5, 0),
+    smooth_type = "none",
+    bounds = FALSE
+  ),
+  5L
+)
+fp_dbl_plat <- find_peaks_1d(
+  c(0, 5, 5, 0, 5, 5, 0),
+  smooth_type = "none",
+  bounds = TRUE
+)
+expect_identical(fp_dbl_plat$pos, c(2L, 5L))
+expect_identical(fp_dbl_plat$lower, c(1L, 4L))
+expect_identical(fp_dbl_plat$upper, c(4L, 7L))
+expect_identical(
+  find_peaks_1d(
+    c(0, 1, 5, 5, 1, 0),
+    smooth_type = "none",
+    slope_thresh = 10,
+    bounds = FALSE
+  ),
+  integer(0L)
+)
+expect_identical(
+  find_peaks_1d(
+    c(0, 1, NA, 5, 5, 1, 0),
+    smooth_type = "none",
+    bounds = FALSE
+  ),
+  integer(0L)
+)
+expect_identical(
+  find_peaks_1d(
+    c(0, 1, 5, 5, 1, 0, NA, 1, 5, 1, 0),
+    smooth_type = "none",
+    bounds = FALSE
+  ),
+  c(3L, 9L)
+)

@@ -686,3 +686,60 @@ st_in <- list(
 st_imp <- select_chromatogram_stage(st_in, stage = "improved")
 expect_equal(st_imp$df_long$intensity, c(0.5, 1.0), tolerance = 1e-12)
 expect_identical(st_imp$df_xy$intensity, c(30, 40))
+
+# time_min = NULL, time_max = NULL auto-use full [min(rtime), max(rtime)]
+t_auto <- seq(2, 6, by = 0.02)
+auto_df <- data.frame(
+  rtime = t_auto,
+  intensity = 10 + 50 * exp(-((t_auto - 4)^2) / 0.1)
+)
+imp_auto <- improve_signal(
+  auto_df,
+  frequency = 1,
+  resample = 1,
+  time_min = NULL,
+  time_max = NULL
+)
+expect_true(nrow(imp_auto) > 0L)
+expect_true(min(imp_auto$rtime) >= 2 && max(imp_auto$rtime) <= 6)
+expect_identical(
+  nrow(improve_signal(auto_df, time_min = 10, time_max = NULL)),
+  0L
+)
+expect_identical(
+  nrow(improve_signal(auto_df, time_min = NULL, time_max = 1)),
+  0L
+)
+prep_auto_raw <- preprocess_chromatograms(
+  detector = "cad",
+  list = list(auto_df),
+  name = "auto_raw",
+  time_min = NULL,
+  time_max = NULL,
+  baseline_method = "als",
+  improve_signal = FALSE
+)
+expect_identical(
+  range(prep_auto_raw$chromatograms_improved_long$rtime),
+  c(2, 6)
+)
+prep_auto_na <- preprocess_chromatograms(
+  detector = "cad",
+  list = list(data.frame(rtime = c(NA_real_, NA_real_), intensity = c(1, 2))),
+  name = "auto_na",
+  time_min = NULL,
+  time_max = NULL,
+  improve_signal = FALSE
+)
+expect_identical(nrow(prep_auto_na$chromatograms_improved_long), 0L)
+expect_error(
+  preprocess_chromatograms(
+    detector = "cad",
+    list = list(auto_df),
+    name = "bad_win",
+    time_min = 5,
+    time_max = 2,
+    improve_signal = FALSE
+  ),
+  pattern = "time_min"
+)

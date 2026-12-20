@@ -1216,7 +1216,7 @@ local({
   expect_inherits(p_asym, "plotly")
   expect_identical(load_state$calls, 3L)
 
-  # Short (<= 20 rows) "original" trace skips decimation; 1-row finite fallback
+  # Short (<= 5000 rows) "original" trace skips decimation; 1-row fallback
   t_short <- seq(1.0, 2.8, by = 0.2)
   short_chroms <- list(
     bpi = data.frame(rtime = t_short, intensity = rep(0, length(t_short))),
@@ -1236,7 +1236,56 @@ local({
     improve_signal = FALSE,
     baseline_method = "als"
   )
-  expect_inherits(plotly::plotly_build(p_short_orig), "plotly")
+  pb_short <- plotly::plotly_build(p_short_orig)
+  expect_inherits(pb_short, "plotly")
+  expect_identical(length(pb_short$x$data[[1L]]$x), length(t_short))
+  expect_null(pb_short$x$layout$yaxis2)
+  marker_axes <- vapply(
+    pb_short$x$data[-1L],
+    function(tr) tr$yaxis %||% "y",
+    character(1L)
+  )
+  expect_true(all(marker_axes == "y"))
+
+  # Trace with 500 rows (<= 5000L) is not decimated; 6000 rows is decimated
+  t_500 <- seq(0.5, 5.0, length.out = 500L)
+  chroms_500 <- list(
+    bpi = data.frame(rtime = t_500, intensity = rep(0, 500L)),
+    cad = data.frame(rtime = t_500, intensity = exp(-((t_500 - 2.5)^2) / 0.1)),
+    pda = data.frame(rtime = t_500, intensity = rep(0, 500L))
+  )
+  assign("load_chromatograms", make_const(chroms_500), envir = ca_ns)
+  pb_500 <- plotly::plotly_build(check_peaks_integration(
+    file = "flat.mzML",
+    features = feat_tmp,
+    chromatogram = "original",
+    time_min = 0.5,
+    time_max = 5.0,
+    improve_signal = FALSE,
+    baseline_method = "als"
+  ))
+  expect_identical(length(pb_500$x$data[[1L]]$x), 500L)
+
+  t_6000 <- seq(0.5, 5.0, length.out = 6000L)
+  chroms_6000 <- list(
+    bpi = data.frame(rtime = t_6000, intensity = rep(0, 6000L)),
+    cad = data.frame(
+      rtime = t_6000,
+      intensity = exp(-((t_6000 - 2.5)^2) / 0.1)
+    ),
+    pda = data.frame(rtime = t_6000, intensity = rep(0, 6000L))
+  )
+  assign("load_chromatograms", make_const(chroms_6000), envir = ca_ns)
+  pb_6000 <- plotly::plotly_build(check_peaks_integration(
+    file = "flat.mzML",
+    features = feat_tmp,
+    chromatogram = "original",
+    time_min = 0.5,
+    time_max = 5.0,
+    improve_signal = FALSE,
+    baseline_method = "als"
+  ))
+  expect_identical(length(pb_6000$x$data[[1L]]$x), 600L)
 
   one_pt_chroms <- list(
     bpi = data.frame(rtime = 2.0, intensity = 0),

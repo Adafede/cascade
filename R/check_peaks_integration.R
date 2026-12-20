@@ -23,7 +23,7 @@ plot_peak_detection <- function(df1, df2, fun) {
       data = df2,
       x = ~rt_apex,
       y = ~peak_max,
-      yaxis = "y2",
+      yaxis = "y",
       type = "scatter",
       mode = "markers",
       marker = list(color = "#ff7f00", symbol = "star"),
@@ -34,7 +34,7 @@ plot_peak_detection <- function(df1, df2, fun) {
       data = df2,
       x = ~rt_min,
       y = ~ fun(rt_min),
-      yaxis = "y2",
+      yaxis = "y",
       type = "scatter",
       mode = "markers",
       marker = list(color = "#33a02c", symbol = "triangle-right"),
@@ -45,7 +45,7 @@ plot_peak_detection <- function(df1, df2, fun) {
       data = df2,
       x = ~rt_max,
       y = ~ fun(rt_max),
-      yaxis = "y2",
+      yaxis = "y",
       type = "scatter",
       mode = "markers",
       marker = list(color = "#33a02c", symbol = "triangle-left"),
@@ -59,15 +59,6 @@ plot_peak_detection <- function(df1, df2, fun) {
         showline = FALSE,
         showticklabels = FALSE,
         showgrid = FALSE
-      ),
-      yaxis2 = list(
-        title = "",
-        zeroline = FALSE,
-        showline = FALSE,
-        showticklabels = FALSE,
-        showgrid = FALSE,
-        overlaying = "y",
-        side = "right"
       ),
       xaxis = list(
         title = "Time [min]",
@@ -228,8 +219,8 @@ check_peaks_integration <- function(
   )
 
   chromatogram_normalized <- if (chromatogram == "original") {
-    orig_dt <- chromatograms_list$chromatograms_original_long
-    if (nrow(orig_dt) > 20L) {
+    orig_dt <- data.table::copy(chromatograms_list$chromatograms_original_long)
+    if (nrow(orig_dt) > 5000L) {
       orig_dt <- orig_dt[seq_len(nrow(orig_dt)) %% 10L == 1L]
     }
     max_orig <- max(orig_dt$intensity, na.rm = TRUE)
@@ -257,6 +248,9 @@ check_peaks_integration <- function(
     )
   }
   if (nrow(peaks_normalized) > 0L) {
+    if ("peak_id" %in% names(peaks_normalized)) {
+      peaks_normalized <- unique(peaks_normalized, by = "peak_id")
+    }
     max_pmax <- max(peaks_normalized$peak_max, na.rm = TRUE)
     if (is.finite(max_pmax) && max_pmax > 0) {
       peaks_normalized[, peak_max := peak_max / max_pmax]
