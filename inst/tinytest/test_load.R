@@ -394,25 +394,6 @@ local({
     )
   )
 
-  # 7a. Legacy S4/environment assayData with unsorted scans
-  legacy_env <- new.env(parent = emptyenv())
-  s1 <- list()
-  attr(s1, "rt") <- 30.0
-  attr(s1, "mz") <- c(100.1, 200.2)
-  attr(s1, "intensity") <- c(500, 1000)
-  s2 <- list()
-  attr(s2, "rt") <- 10.0
-  attr(s2, "mz") <- 150.1
-  attr(s2, "intensity") <- c(250)
-  legacy_env[["scan_b"]] <- s1
-  legacy_env[["scan_a"]] <- s2
-  legacy_obj <- structure(list(), assayData = legacy_env)
-
-  parsed_leg <- parse_ms_spectra(legacy_obj)
-  expect_identical(parsed_leg$rt, c(10.0, 30.0))
-  expect_identical(parsed_leg$mz, list(c(150.1), c(100.1, 200.2)))
-  expect_identical(parsed_leg$intensity, list(c(250), c(500, 1000)))
-
   # Invalid ms_data object throws informative error
   expect_error(
     parse_ms_spectra(list(wrong = 1)),

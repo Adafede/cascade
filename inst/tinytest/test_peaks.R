@@ -11,7 +11,7 @@ prepare_mz <- utils::getFromNamespace("prepare_mz", "cascade")
 preprocess_peaks <- utils::getFromNamespace("preprocess_peaks", "cascade")
 transform_ms <- utils::getFromNamespace("transform_ms", "cascade")
 extract_ms_progress <- utils::getFromNamespace("extract_ms_progress", "cascade")
-extract_ms_peak <- utils::getFromNamespace("extract_ms_peak", "cascade")
+# transform_ms tested below without legacy extract_ms_peak wrapper
 compare_peaks <- utils::getFromNamespace("compare_peaks", "cascade")
 
 chrom_dt <- data.table::data.table(
@@ -188,16 +188,12 @@ raw_xic <- list(
 )
 tms <- transform_ms(raw_xic, min_intensity = 0.2)
 # Valid intensities: 10, 30, 50, 110 -> norm: 0, 0.2, 0.4, 1.0
-# Keep >= 0.2 -> intensities 0.2, 0.4, 1.0 at rtime 2, 4, 3
-# Norm rtime of (2, 4, 3) -> (0, 1, 0.5); sorted by rtime -> rtimes (0, 0.5,
-# 1), intensities (0.2, 1.0, 0.4)
-expect_equal(tms[[1L]]$rtime, c(0, 0.5, 1), tolerance = 1e-12)
+# Full finite rtime window is [2, 5]; keep >= 0.2 -> rtimes (2, 4, 3) ->
+# normalized (0, 2/3, 1/3); sorted -> rtimes (0, 1/3, 2/3), intensities
+# (0.2, 1.0, 0.4)
+expect_equal(tms[[1L]]$rtime, c(0, 1 / 3, 2 / 3), tolerance = 1e-12)
 expect_equal(tms[[1L]]$intensity, c(0.2, 1.0, 0.4), tolerance = 1e-12)
 expect_identical(nrow(tms[[2L]]), 0L)
-
-emp <- extract_ms_peak(tms)
-expect_equal(emp[[1L]]$rtime, c(0, 0.5, 1), tolerance = 1e-12)
-expect_equal(emp[[1L]]$intensity, c(0.2, 1.0, 0.4), tolerance = 1e-12)
 
 ms_synth <- list(
   rt = c(10, 20, 30, 40),

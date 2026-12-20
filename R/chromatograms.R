@@ -224,15 +224,7 @@ preprocess_chromatograms <- function(
     )
   } else {
     message("skipping signal improvement (using original chromatograms)")
-    if (!is.null(time_min)) {
-      validate_scalar_numeric(time_min, "time_min")
-    }
-    if (!is.null(time_max)) {
-      validate_scalar_numeric(time_max, "time_max", allow_inf = TRUE)
-    }
-    if (!is.null(time_min) && !is.null(time_max) && time_min > time_max) {
-      stop("`time_min` must be <= `time_max`.", call. = FALSE)
-    }
+    validate_time_window(time_min, time_max, allow_null = TRUE)
     chromatograms_improved <- lapply(chromatograms_original, function(x) {
       fin <- is.finite(x$rtime)
       if (!any(fin)) {

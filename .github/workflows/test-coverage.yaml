@@ -39,6 +39,7 @@ jobs:
           )
           pct <- covr::percent_coverage(cov)
           cat(sprintf("Package coverage: %.2f%%\n", pct))
+          print(covr::zero_coverage(cov))
           covr::to_cobertura(cov)
           stopifnot(pct >= 99.5)
         shell: Rscript {0}

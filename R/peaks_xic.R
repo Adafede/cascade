@@ -3,13 +3,11 @@
 #' @param x List of raw feature XIC lists (`intensity`, `rtime`).
 #' @param min_intensity Numeric(1) minimum normalized intensity threshold
 #'   (default `0.1`).
-#' @param preserve_window Logical(1) whether to scale `rtime` over the full
-#'   extracted window before thresholding.
 #'
 #' @return List of normalized `data.frame`s (`intensity`, `rtime`).
 #' @keywords internal
 #' @noRd
-transform_ms <- function(x, min_intensity = 0.1, preserve_window = FALSE) {
+transform_ms <- function(x, min_intensity = 0.1) {
   empty_df <- structure(
     list(intensity = numeric(0L), rtime = numeric(0L)),
     class = "data.frame",
@@ -37,24 +35,15 @@ transform_ms <- function(x, min_intensity = 0.1, preserve_window = FALSE) {
     if (max_int == min_int) {
       return(empty_df)
     }
-    if (preserve_window) {
-      min_rt <- min(rt)
-      max_rt <- max(rt)
-      if (max_rt > min_rt) {
-        rt <- (rt - min_rt) / (max_rt - min_rt)
-      }
+    min_rt <- min(rt)
+    max_rt <- max(rt)
+    if (max_rt > min_rt) {
+      rt <- (rt - min_rt) / (max_rt - min_rt)
     }
     int <- (int - min_int) / (max_int - min_int)
     keep2 <- is.finite(int) & int >= min_intensity
     int <- int[keep2]
     rt <- rt[keep2]
-    if (!preserve_window && length(rt) > 0L) {
-      min_rt <- min(rt)
-      max_rt <- max(rt)
-      if (max_rt > min_rt) {
-        rt <- (rt - min_rt) / (max_rt - min_rt)
-      }
-    }
     if (is.unsorted(rt)) {
       ord <- order(rt)
       return(new_xic_df(int[ord], rt[ord]))
@@ -116,11 +105,7 @@ extract_ms_progress <- function(
         list(intensity = numeric(0L), rtime = numeric(0L)),
         simplify = FALSE
       )
-      return(transform_ms(
-        raw_xics,
-        min_intensity = intensity_threshold,
-        preserve_window = TRUE
-      ))
+      return(transform_ms(raw_xics, min_intensity = intensity_threshold))
     }
 
     scan_idx <- (l_rt + 1L):r_rt
@@ -161,24 +146,7 @@ extract_ms_progress <- function(
     raw_xics <- lapply(seq_len(n_feat), function(f_idx) {
       list(intensity = int_mat[f_idx, ], rtime = rt_slice)
     })
-    transform_ms(
-      raw_xics,
-      min_intensity = intensity_threshold,
-      preserve_window = TRUE
-    )
-  })
-}
-
-#' Prepare extracted MS peaks for correlation comparison
-#'
-#' @param x List of normalized feature XIC `data.frame`s.
-#'
-#' @return List of `list(intensity, rtime)` pairs.
-#' @keywords internal
-#' @noRd
-extract_ms_peak <- function(x) {
-  lapply(x, function(el) {
-    list(intensity = el$intensity, rtime = el$rtime)
+    transform_ms(raw_xics, min_intensity = intensity_threshold)
   })
 }
 

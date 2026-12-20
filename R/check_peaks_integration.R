@@ -27,8 +27,7 @@ plot_peak_detection <- function(df1, df2, fun) {
       type = "scatter",
       mode = "markers",
       marker = list(color = "#ff7f00", symbol = "star"),
-      name = "detected maximum",
-      line = list(color = "#1f78b4", width = 0)
+      name = "detected maximum"
     ) |>
     plotly::add_trace(
       data = df2,
@@ -38,8 +37,7 @@ plot_peak_detection <- function(df1, df2, fun) {
       type = "scatter",
       mode = "markers",
       marker = list(color = "#33a02c", symbol = "triangle-right"),
-      name = "detected minimum (start)",
-      line = list(color = "#1f78b4", width = 0)
+      name = "detected minimum (start)"
     ) |>
     plotly::add_trace(
       data = df2,
@@ -49,8 +47,7 @@ plot_peak_detection <- function(df1, df2, fun) {
       type = "scatter",
       mode = "markers",
       marker = list(color = "#33a02c", symbol = "triangle-left"),
-      name = "detected minimum (end)",
-      line = list(color = "#1f78b4", width = 0)
+      name = "detected minimum (end)"
     ) |>
     plotly::layout(
       yaxis = list(
@@ -243,8 +240,7 @@ check_peaks_integration <- function(
       rt_apex = numeric(0),
       peak_max = numeric(0),
       rt_min = numeric(0),
-      rt_max = numeric(0),
-      intensity_max = numeric(0)
+      rt_max = numeric(0)
     )
   }
   if (nrow(peaks_normalized) > 0L) {

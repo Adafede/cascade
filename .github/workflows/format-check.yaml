@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
 
-name: format-check.yaml
+name: format-check
 
 permissions: read-all
 
@@ -24,7 +24,7 @@ jobs:
         run: air format . --check
 
       - name: Check Jarl lints
-        uses: etiennebacher/setup-jarl@v0.1.1
+        uses: etiennebacher/setup-jarl@eabf7e572f2991d165059007531b9bbe2987e39c # v0.1.1
 
       - name: Check Panache formatting and lints
         run: |
@@ -49,9 +49,9 @@ jobs:
 
       - uses: r-lib/actions/setup-r-dependencies@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05
         with:
-          extra-packages: any::lintr, any::pkgload
+          extra-packages: any::lintr, any::pkgload, any::spelling
 
-      - name: Run lintr
+      - name: Run lintr and spelling
         shell: Rscript {0}
         run: |
           pkgload::load_all(
@@ -63,5 +63,10 @@ jobs:
           lints <- lintr::lint_package()
           print(lints)
           if (length(lints) > 0L) {
+            quit(status = 1L)
+          }
+          sp <- spelling::spell_check_package(vignettes = TRUE)
+          print(sp)
+          if (nrow(sp) > 0L) {
             quit(status = 1L)
           }

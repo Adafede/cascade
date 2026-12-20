@@ -133,12 +133,11 @@ pat_res <- process_alignment_trace_fn(
   smoothing_width = 3,
   baseline_method = "irls",
   improve_signal = FALSE,
-  normalize_intensity = FALSE,
-  normalize_time = TRUE
+  normalize_intensity = FALSE
 )
 expect_equal(max(pat_res$improved$intensity), 100, tolerance = 1e-12)
-expect_equal(max(pat_res$improved$rtime), 1, tolerance = 1e-12)
-expect_equal(max(pat_res$baselined$rtime), 1, tolerance = 1e-12)
+expect_equal(max(pat_res$improved$rtime), 20, tolerance = 1e-12)
+expect_equal(max(pat_res$baselined$rtime), 20, tolerance = 1e-12)
 
 check_chroms_fn <- utils::getFromNamespace("check_chromatograms", "cascade")
 p_align <- check_chroms_fn(
@@ -471,11 +470,10 @@ expect_error(
   pattern = "Missing required feature column"
 )
 
-# transform_ms handles NA rtime with preserve_window = TRUE and Inf intensity
+# transform_ms handles NA rtime and Inf intensity
 trans_ms_fn <- utils::getFromNamespace("transform_ms", "cascade")
 tm_out <- trans_ms_fn(
-  list(list(rtime = c(1, NA, 3, 4), intensity = c(0, 5, 10, Inf))),
-  preserve_window = TRUE
+  list(list(rtime = c(1, NA, 3, 4), intensity = c(0, 5, 10, Inf)))
 )
 expect_true(all(is.finite(tm_out[[1L]]$rtime)))
 expect_true(all(is.finite(tm_out[[1L]]$intensity)))
@@ -620,21 +618,25 @@ unlink(mzml_sq)
 
 # treemaps_progress preserves parent-child total when dropping notClassified sub
 tm_prog_fn <- utils::getFromNamespace("treemaps_progress", "cascade")
-prep_hier_fn <- utils::getFromNamespace("prepare_hierarchy", "cascade")
 lit_nc <- data.table::data.table(
   taxa = c("Q1", "Q2"),
   taxaLabels = c("Sp a", "Sp a"),
   references = c("R1", "R2"),
   referencesLabels = c("Ref1", "Ref2"),
   chemical_pathway = c("Terpenoids", "Terpenoids"),
-  chemical_superclass = c(NA_character_, NA_character_),
-  chemical_class = c("OtherClass", NA_character_)
+  chemical_superclass = c("notClassified", "notClassified"),
+  chemical_class = c("OtherClass", "notClassified")
 )
 h_nc <- prep_lit_fn(lit_nc)
+expect_true(any(h_nc$labels == "notClassified sub"))
 tm_nc <- tm_prog_fn("t1", hierarchies = list(t1 = h_nc), show_title = FALSE)
 tm_df <- plotly::plotly_build(tm_nc$t1)$x$data[[1L]]
-parent_idx <- which(tm_df$ids == "Terpenoids-Terpenoids notClassified")
-child_idx <- which(tm_df$parents == "Terpenoids-Terpenoids notClassified")
+expect_false(any(tm_df$labels == "notClassified sub"))
+parent_idx <- which(tm_df$ids == "Terpenoids-notClassified")
+child_idx <- which(tm_df$parents == "Terpenoids-notClassified")
+expect_identical(length(parent_idx), 1L)
+expect_identical(length(child_idx), 1L)
+expect_equal(tm_df$values[parent_idx], 1, tolerance = 1e-12)
 expect_equal(
   tm_df$values[parent_idx],
   sum(tm_df$values[child_idx]),

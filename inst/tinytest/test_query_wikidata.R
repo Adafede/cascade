@@ -389,55 +389,6 @@ local({
   expect_true(grepl(">= 1950 )", qp_def$Swertia, fixed = TRUE))
   expect_true(grepl("<= 2025 )", qp_def$Swertia, fixed = TRUE))
   expect_true(grepl("LIMIT 500$", qp_def$Swertia))
-
-  # 5b. Custom query_url from local file
-  tmpl_file <- tempfile(fileext = ".sparql")
-  on.exit(unlink(tmpl_file), add = TRUE)
-  writeLines(
-    c(
-      paste0(
-        "SELECT * WHERE { ?x wdt:P171* wd:Q158572 . ",
-        "FILTER(YEAR(?d) >= 0 && YEAR(?d) <= 9999 ) }"
-      ),
-      "LIMIT 1000000"
-    ),
-    tmpl_file
-  )
-  qp_url <- queries_progress(
-    list(Test = "Q99999"),
-    start = "2000",
-    end = "2020",
-    limit = "10",
-    query_url = tmpl_file
-  )
-  expect_true(grepl("wd:Q99999", qp_url$Test, fixed = TRUE))
-  expect_true(grepl(">= 2000 ", qp_url$Test, fixed = TRUE))
-  expect_true(grepl("<= 2020 ", qp_url$Test, fixed = TRUE))
-  expect_true(grepl("LIMIT 10$", qp_url$Test))
-
-  # 5c. Failing query_url throws informative error without readLines warnings
-  expect_silent(
-    expect_error(
-      queries_progress(
-        list(Test = "Q1"),
-        query_url = "/nonexistent/path/to/query.sparql"
-      ),
-      pattern = "Failed to fetch SPARQL query from"
-    )
-  )
-
-  # 5d. Legacy 4-part query construction
-  qp_leg <- queries_progress(
-    list(A = "Q123"),
-    start = "1990",
-    end = "2010",
-    limit = "25",
-    query_part_1 = "P1:",
-    query_part_2 = ":P2:",
-    query_part_3 = ":P3:",
-    query_part_4 = ":P4"
-  )
-  expect_identical(qp_leg$A, "P1:Q123:P2:1990:P3:2010:P4\nLIMIT 25")
 })
 
 sc_mock <- data.table::data.table(
@@ -588,64 +539,6 @@ local({
   expect_error(
     query_wikidata("SELECT * WHERE {}", fallback = FALSE),
     pattern = "Rate limited \\(HTTP 429\\)"
-  )
-
-  make_fetch <- function(status, txt) {
-    force(status)
-    force(txt)
-    function(url, handle = NULL) {
-      list(status_code = status, content = charToRaw(txt))
-    }
-  }
-  assign(
-    "curl_fetch_memory",
-    make_fetch(
-      200L,
-      paste0(
-        "SELECT * WHERE { ?x wd:Q158572 . ",
-        "FILTER(YEAR(?d) >= 0 && YEAR(?d) <= 9999 ) }\nLIMIT 1000000"
-      )
-    ),
-    envir = curl_ns
-  )
-  expect_silent(
-    qp_http <- queries_progress(
-      list(Swertia = "Q158572"),
-      start = "2000",
-      end = "2020",
-      limit = "50",
-      query_url = "https://example.org/query.sparql"
-    )
-  )
-  expect_true(grepl("wd:Q158572", qp_http$Swertia, fixed = TRUE))
-  expect_true(grepl("LIMIT 50$", qp_http$Swertia))
-
-  assign(
-    "curl_fetch_memory",
-    make_fetch(429L, "Too Many Requests"),
-    envir = curl_ns
-  )
-  expect_silent(
-    expect_error(
-      queries_progress(
-        list(Swertia = "Q158572"),
-        query_url = "https://example.org/query.sparql"
-      ),
-      pattern = "HTTP status: 429"
-    )
-  )
-
-  assign(
-    "curl_fetch_memory",
-    function(url, handle = NULL) stop("simulated network failure"),
-    envir = curl_ns
-  )
-  expect_error(
-    queries_progress(
-      list(Swertia = "Q158572"),
-      query_url = "https://example.org/query.sparql"
-    ),
-    pattern = "Failed to fetch SPARQL query.*simulated network failure"
   )
 
   # configure_sparql_handle retains Accept and User-Agent headers on POST

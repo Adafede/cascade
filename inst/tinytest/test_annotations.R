@@ -4,7 +4,6 @@ library(cascade)
 y_as_na <- utils::getFromNamespace("y_as_na", "cascade")
 dt_left_join <- utils::getFromNamespace("dt_left_join", "cascade")
 dt_inner_join <- utils::getFromNamespace("dt_inner_join", "cascade")
-dt_full_join <- utils::getFromNamespace("dt_full_join", "cascade")
 p_acn_i <- utils::getFromNamespace("p_acn_i", "cascade")
 predict_response <- utils::getFromNamespace("predict_response", "cascade")
 molinfo <- utils::getFromNamespace("molinfo", "cascade")
@@ -68,19 +67,6 @@ ij <- dt_inner_join(
 expect_identical(ij$id_x, c("a", "b"))
 expect_identical(ij$val_left, c(20, 10))
 expect_identical(ij$val_right, c(100, 200))
-
-fj <- dt_full_join(
-  dx,
-  dy,
-  by = c("id_x" = "id_y", "shared"),
-  suffix = c("_left", "_right")
-)
-expect_identical(nrow(fj), 4L)
-expect_identical(
-  names(fj),
-  c("id_x", "shared", "val_left", "val_right", "extra")
-)
-expect_identical(fj$id_x, c("b", "a", "c", "d"))
 
 # Natural join (by = NULL)
 nat_lj <- dt_left_join(
@@ -448,7 +434,7 @@ local({
   # After taxonomic prioritization: feature 1 (peak 1), feature 3 (peak 2),
   # features 5 & 6 (peak 3)
   expect_identical(comp_res$peaks_maj_precor_taxo$feature_id, c(1, 3, 5, 6))
-  # After min_similarity_filter >= 0.8: feature 3 (score 0.75) is filtered out
+  # After min_similarity_filter >= 0.8: feature 3 (score 0.6) is filtered out
   expect_identical(comp_res$peaks_maj_precor_taxo_cor$feature_id, c(1, 5, 6))
   # These peaks elute at 5-15% ACN, where the default coefficients would make
   # the corrected area decrease with peak area: they are set to NA

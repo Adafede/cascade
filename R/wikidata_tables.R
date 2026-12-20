@@ -1,46 +1,3 @@
-#' Fetch a SPARQL query template from a remote URL or local file
-#'
-#' @param query_url Character(1) URL (`http://`/`https://`) or local file path.
-#'
-#' @return Character(1) query template string.
-#' @keywords internal
-#' @noRd
-fetch_query_template <- function(query_url) {
-  if (grepl("^https?://", query_url, ignore.case = TRUE)) {
-    resp <- tryCatch(
-      curl::curl_fetch_memory(query_url),
-      error = function(e) {
-        stop(
-          "Failed to fetch SPARQL query from: ",
-          query_url,
-          "\nError: ",
-          conditionMessage(e),
-          call. = FALSE
-        )
-      }
-    )
-    if (resp$status_code >= 400L) {
-      stop(
-        "Failed to fetch SPARQL query from: ",
-        query_url,
-        "\nHTTP status: ",
-        resp$status_code,
-        call. = FALSE
-      )
-    }
-    return(rawToChar(resp$content))
-  }
-  if (!file.exists(query_url)) {
-    stop(
-      "Failed to fetch SPARQL query from: ",
-      query_url,
-      "\nError: File does not exist.",
-      call. = FALSE
-    )
-  }
-  paste(readLines(query_url, warn = FALSE), collapse = "\n")
-}
-
 #' Build default Wikidata chemotaxonomic SPARQL query template
 #'
 #' @keywords internal
@@ -90,11 +47,6 @@ default_wikidata_template <- function(start, end) {
 #' @param start Start year for publication date filter (character).
 #' @param end End year for publication date filter (character).
 #' @param limit Maximum number of results per query (character).
-#' @param query_url Optional URL or file path to a SPARQL query template.
-#' @param query_part_1 Optional legacy query prefix.
-#' @param query_part_2 Optional legacy query segment 2.
-#' @param query_part_3 Optional legacy query segment 3.
-#' @param query_part_4 Optional legacy query suffix.
 #'
 #' @return A named list of SPARQL query strings.
 #' @keywords internal
@@ -103,39 +55,9 @@ queries_progress <- function(
   xs,
   start = "0",
   end = "9999",
-  limit = "1000000",
-  query_url = NULL,
-  query_part_1 = NULL,
-  query_part_2 = NULL,
-  query_part_3 = NULL,
-  query_part_4 = NULL
+  limit = "1000000"
 ) {
-  if (
-    !is.null(query_part_1) &&
-      !is.null(query_part_2) &&
-      !is.null(query_part_3) &&
-      !is.null(query_part_4)
-  ) {
-    return(lapply(xs, function(x) {
-      paste0(
-        query_part_1,
-        x,
-        query_part_2,
-        start,
-        query_part_3,
-        end,
-        query_part_4,
-        "\nLIMIT ",
-        limit
-      )
-    }))
-  }
-
-  query_template <- if (!is.null(query_url)) {
-    fetch_query_template(query_url)
-  } else {
-    default_wikidata_template(start, end)
-  }
+  query_template <- default_wikidata_template(start, end)
 
   lapply(xs, function(taxon_qid) {
     q <- gsub("Q158572", taxon_qid, query_template, fixed = TRUE)
@@ -274,7 +196,7 @@ format_gt <- function(table, title = "", subtitle = "") {
       href <- if (grepl("^https?://", v)) {
         v
       } else {
-        paste0("http://www.wikidata.org/entity/", v)
+        paste0("https://www.wikidata.org/entity/", v)
       }
       gt::html(sprintf(
         '<a href="%s">%s</a>',

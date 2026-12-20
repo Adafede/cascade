@@ -121,8 +121,7 @@ process_compare_peaks <- function(
     intensity_threshold = intensity_threshold
   )
 
-  message("extracting ms peaks")
-  list_ms_peaks <- lapply(list_ms_chromatograms, extract_ms_peak)
+  list_ms_peaks <- list_ms_chromatograms
 
   message("comparing peaks")
   list_comparison_score <- lapply(

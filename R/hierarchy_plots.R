@@ -1,3 +1,33 @@
+#' Reorder factor levels by two variables
+#'
+#' Base R replacement for `forcats::fct_reorder2`.
+#'
+#' @param f Factor or character vector.
+#' @param x First sorting vector.
+#' @param y Second sorting vector.
+#' @param desc Logical; sort in descending order (default `TRUE`).
+#'
+#' @return A factor with reordered levels.
+#' @keywords internal
+#' @noRd
+fct_reorder2_base <- function(f, x, y, desc = TRUE) {
+  f <- as.factor(f)
+  idx <- split(seq_along(f), f, drop = FALSE)
+  last_i <- vapply(
+    idx,
+    function(i) {
+      if (length(i) == 0L) {
+        return(NA_integer_)
+      }
+      ord <- order(x[i], y[i], na.last = FALSE)
+      i[ord[length(ord)]]
+    },
+    integer(1L)
+  )
+  keys <- y[last_i]
+  factor(f, levels = levels(f)[order(keys, decreasing = desc, na.last = TRUE)])
+}
+
 #' @keywords internal
 #' @noRd
 lookup_microshade <- function(group, subgroup, is_other) {

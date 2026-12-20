@@ -5,12 +5,7 @@
 load_lotus_classified <- function(
   lotus_path = "data/source/libraries/lotus.csv.gz"
 ) {
-  message("Getting last LOTUS version")
-  get_zenodo_file(
-    doi = "10.5281/zenodo.5794106",
-    pattern = "frozen_metadata.csv.gz",
-    path = lotus_path
-  )
+  fetch_lotus_file(lotus_path)
 
   message("Loading LOTUS classified structures")
   structures_classified <- fread_gz(
