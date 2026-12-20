@@ -648,6 +648,16 @@ flat_b <- baseline_chromatogram(
 )
 expect_identical(flat_b$intensity, c(0, 0, 0, 0))
 
+# baseline_chromatogram copies data.table input without mutating caller
+dt_bl_rt <- seq(0, 10, length.out = 50L)
+dt_bl_int <- 10 + 50 * exp(-((dt_bl_rt - 5)^2) / 0.5)
+dt_bl_in <- data.table::data.table(rtime = dt_bl_rt, intensity = dt_bl_int)
+dt_bl_orig <- data.table::copy(dt_bl_in$intensity)
+dt_bl_out <- baseline_chromatogram(dt_bl_in, method = "als")
+expect_identical(dt_bl_in$intensity, dt_bl_orig)
+expect_true(data.table::is.data.table(dt_bl_out))
+expect_false(isTRUE(all.equal(dt_bl_out$intensity, dt_bl_orig)))
+
 load_detector_chromatogram <- utils::getFromNamespace(
   "load_detector_chromatogram",
   "cascade"

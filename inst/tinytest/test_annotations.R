@@ -859,3 +859,102 @@ expect_error(
   apply_acn_correction(acn_custom_in, acn_hold = -0.5),
   pattern = "acn_hold"
 )
+
+# eval_acn_response: non-finite / overflowing log_resp returns NA with warning
+ovf_res <- NULL
+expect_warning(
+  ovf_res <- predict_response(
+    acn = 50,
+    peak_area = 100,
+    p1q1 = 0,
+    p1q2 = 0,
+    p1q3 = 0,
+    p2q1 = 0,
+    p2q2 = 0,
+    p2q3 = 0.002,
+    p3q1 = 0,
+    p3q2 = 0,
+    p3q3 = 0
+  ),
+  pattern = "out of numerical range"
+)
+expect_identical(ovf_res, NA_real_)
+
+# filter_tima_candidates: missing optional columns in piped and non-piped modes
+dt_piped_no_bio_peaks <- data.table::data.table(
+  score_initial = "0.8|0.9",
+  score_chemical = "0.8|0.9",
+  score_final = "0.7|0.95",
+  candidate_count_similarity_peaks_matched = "5|6",
+  candidate_library = "gnps|gnps"
+)
+expect_identical(
+  nrow(filter_tima_candidates(
+    dt_piped_no_bio_peaks,
+    predicted_classes = FALSE,
+    min_score_initial = 0.5,
+    min_score_biological = 0,
+    min_score_chemical = 0.5,
+    min_score_final = 0.5,
+    min_matched_peaks_absolute = 1L,
+    min_matched_peaks_percentage = 0,
+    min_peaks = 0L,
+    libraries = "gnps"
+  )),
+  0L
+)
+
+dt_piped_no_peaks <- data.table::copy(dt_piped_no_bio_peaks)
+dt_piped_no_peaks[, score_biological := "0.8|0.9"]
+res_piped_no_peaks <- filter_tima_candidates(
+  dt_piped_no_peaks,
+  predicted_classes = FALSE,
+  min_score_initial = 0.5,
+  min_score_biological = 0.5,
+  min_score_chemical = 0.5,
+  min_score_final = 0.5,
+  min_matched_peaks_absolute = 1L,
+  min_matched_peaks_percentage = 0,
+  min_peaks = 0L,
+  libraries = "gnps"
+)
+expect_identical(nrow(res_piped_no_peaks), 1L)
+expect_identical(res_piped_no_peaks$score_final, "0.95")
+expect_identical(
+  nrow(filter_tima_candidates(
+    dt_piped_no_peaks,
+    predicted_classes = FALSE,
+    min_score_initial = 0.5,
+    min_score_biological = 0.5,
+    min_score_chemical = 0.5,
+    min_score_final = 0.5,
+    min_matched_peaks_absolute = 1L,
+    min_matched_peaks_percentage = 0,
+    min_peaks = 1L,
+    libraries = "gnps"
+  )),
+  0L
+)
+
+dt_scalar_no_bio_peaks <- data.table::data.table(
+  score_initial = 0.8,
+  score_chemical = 0.8,
+  score_final = 0.7,
+  candidate_count_similarity_peaks_matched = 5,
+  candidate_library = "gnps"
+)
+expect_identical(
+  nrow(filter_tima_candidates(
+    dt_scalar_no_bio_peaks,
+    predicted_classes = FALSE,
+    min_score_initial = 0.5,
+    min_score_biological = 0,
+    min_score_chemical = 0.5,
+    min_score_final = 0.5,
+    min_matched_peaks_absolute = 1L,
+    min_matched_peaks_percentage = 0,
+    min_peaks = 0L,
+    libraries = "gnps"
+  )),
+  0L
+)
