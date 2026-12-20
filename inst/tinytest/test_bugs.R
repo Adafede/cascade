@@ -606,7 +606,10 @@ writeLines(
     "<mzML>",
     "<spectrumList></spectrumList>",
     "<chromatogram id='CAD1'>",
-    "<cvParam accession='MS:1000595' name='time array' unitAccession='UO:0000010' unitName='second'/>",
+    paste0(
+      "<cvParam accession='MS:1000595' name='time array' ",
+      "unitAccession='UO:0000010' unitName='second'/>"
+    ),
     "</chromatogram>",
     "</mzML>"
   ),
@@ -637,3 +640,119 @@ expect_equal(
   sum(tm_df$values[child_idx]),
   tolerance = 1e-12
 )
+
+# process_compare_peaks exposes and forwards tuning and polarity options
+local({
+  ca_ns <- asNamespace("cascade")
+  fn_names <- c(
+    "prepare_detector_stage",
+    "load_ms_data",
+    "detect_and_align_peaks",
+    "extract_ms_progress"
+  )
+  orig_fns <- stats::setNames(
+    lapply(fn_names, get, envir = ca_ns),
+    fn_names
+  )
+  for (nm in fn_names) {
+    unlockBinding(nm, ca_ns)
+  }
+  on.exit(
+    {
+      for (nm in fn_names) {
+        assign(nm, orig_fns[[nm]], envir = ca_ns)
+        lockBinding(nm, ca_ns)
+      }
+    },
+    add = TRUE
+  )
+
+  captured <- new.env(parent = emptyenv())
+  assign(
+    "prepare_detector_stage",
+    function(...) {
+      captured$prep <- list(...)
+      list(detector = "cad", name = "mock.mzML", stage = list())
+    },
+    envir = ca_ns
+  )
+  assign(
+    "load_ms_data",
+    function(...) {
+      captured$ms <- list(...)
+      list(rt = numeric(0), mz = list(), intensity = list())
+    },
+    envir = ca_ns
+  )
+  assign(
+    "detect_and_align_peaks",
+    function(...) {
+      captured$peaks <- list(...)
+      list(
+        list_df_features_with_peaks_long = list(),
+        df_features_without_peaks = data.table::data.table(
+          id = character(0),
+          peak_id = integer(0),
+          rt_min = numeric(0),
+          rt_apex = numeric(0),
+          rt_max = numeric(0),
+          integral = numeric(0),
+          feature_id = integer(0),
+          rt = numeric(0),
+          mz = numeric(0),
+          area = numeric(0)
+        ),
+        list_rtr = list(),
+        list_mzr = list()
+      )
+    },
+    envir = ca_ns
+  )
+  assign(
+    "extract_ms_progress",
+    function(...) {
+      captured$xic <- list(...)
+      list()
+    },
+    envir = ca_ns
+  )
+
+  exp_dir <- tempfile("cascade_fwd_")
+  on.exit(unlink(exp_dir, recursive = TRUE), add = TRUE)
+
+  res_fwd <- process_compare_peaks(
+    file = "mock.mzML",
+    features = "mock.csv",
+    export_dir = exp_dir,
+    polarity = "neg",
+    intensity_floor = 0.01,
+    k2 = 100,
+    k4 = 500000,
+    sigma = 0.1,
+    smoothing_width = 4,
+    baseline_method = "als",
+    sd_max = 25,
+    max_iter = 250,
+    noise_threshold = 0.02,
+    fit = "gaussian",
+    intensity_threshold = 0.25,
+    improve_signal = FALSE
+  )
+  expect_identical(nrow(res_fwd$features_informed), 0L)
+  expect_identical(nrow(res_fwd$features_not_informed), 0L)
+
+  expect_identical(captured$prep$intensity_floor, 0.01)
+  expect_identical(captured$prep$k2, 100)
+  expect_identical(captured$prep$k4, 500000)
+  expect_identical(captured$prep$sigma, 0.1)
+  expect_identical(captured$prep$smoothing_width, 4)
+  expect_identical(captured$prep$baseline_method, "als")
+  expect_identical(captured$prep$improve_signal, FALSE)
+  expect_identical(captured$ms$polarity, "neg")
+  expect_identical(captured$peaks$sd_max, 25)
+  expect_identical(captured$peaks$max_iter, 250)
+  expect_identical(captured$peaks$noise_threshold, 0.02)
+  expect_identical(captured$peaks$fit, "gaussian")
+  expect_identical(captured$peaks$intensity_threshold, 0.25)
+  expect_identical(captured$xic$intensity_threshold, 0.25)
+})
