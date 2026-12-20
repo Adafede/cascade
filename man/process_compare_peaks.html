@@ -363,7 +363,20 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   resample = 1,
   shift = 0.05,
   time_min = 0.5,
-  time_max = 32.5
+  time_max = 32.5,
+  polarity = NULL,
+  intensity_floor = 0.001,
+  k2 = 250,
+  k4 = 1250000,
+  sigma = 0.05,
+  smoothing_width = 8,
+  baseline_method = "peakDetection",
+  sd_max = 50,
+  max_iter = 1000,
+  noise_threshold = 0.001,
+  fit = "egh",
+  intensity_threshold = 0.1,
+  improve_signal = TRUE
 )
 </code></pre>
 </section>
@@ -488,6 +501,110 @@ Lower retention time bound, in minutes. Default is <code>0.5</code>.
 </td>
 <td>
 Upper retention time bound, in minutes. Default is <code>32.5</code>.
+</td>
+</tr>
+<tr>
+<td style="white-space: collapse; font-family: monospace; vertical-align: top">
+<code id="polarity">polarity</code>
+</td>
+<td>
+Optional MS1 polarity filter passed to <code>load_ms_data()</code> (<code>“pos”</code>, <code>“neg”</code>, or <code>NULL</code> to retain all MS1 scans). Default is <code>NULL</code>.
+</td>
+</tr>
+<tr>
+<td style="white-space: collapse; font-family: monospace; vertical-align: top">
+<code id="intensity_floor">intensity_floor</code>
+</td>
+<td>
+When the trace minimum is <code style="white-space: pre;">&lt;= 0</code>, the trace is offset by <code>abs(min) + intensity_floor</code> before filtering; baseline correction removes the offset. Default is <code>0.001</code>.
+</td>
+</tr>
+<tr>
+<td style="white-space: collapse; font-family: monospace; vertical-align: top">
+<code id="k2">k2</code>
+</td>
+<td>
+Divisor of the second-derivative term in the sharpened trace <code style="white-space: pre;">y - (sigma / k2) y’’ + (sigma / k4) y’’’’</code>, derivatives taken with respect to retention time in minutes. Default is <code>250</code>.
+</td>
+</tr>
+<tr>
+<td style="white-space: collapse; font-family: monospace; vertical-align: top">
+<code id="k4">k4</code>
+</td>
+<td>
+Divisor of the fourth-derivative term (see <code>k2</code>). Default is <code>1250000</code>.
+</td>
+</tr>
+<tr>
+<td style="white-space: collapse; font-family: monospace; vertical-align: top">
+<code id="sigma">sigma</code>
+</td>
+<td>
+Dimensionless weight of both derivative terms (see <code>k2</code>). Default is <code>0.05</code>.
+</td>
+</tr>
+<tr>
+<td style="white-space: collapse; font-family: monospace; vertical-align: top">
+<code id="smoothing_width">smoothing_width</code>
+</td>
+<td>
+Width, in grid samples, of the centered running mean applied before and after each differentiation. Default is <code>8</code>.
+</td>
+</tr>
+<tr>
+<td style="white-space: collapse; font-family: monospace; vertical-align: top">
+<code id="baseline_method">baseline_method</code>
+</td>
+<td>
+Baseline correction method passed to <code>baseline::baseline()</code>. Default is <code>“peakDetection”</code>.
+</td>
+</tr>
+<tr>
+<td style="white-space: collapse; font-family: monospace; vertical-align: top">
+<code id="sd_max">sd_max</code>
+</td>
+<td>
+Peaks whose fitted standard deviation exceeds this many grid samples are discarded. Default is <code>50</code>.
+</td>
+</tr>
+<tr>
+<td style="white-space: collapse; font-family: monospace; vertical-align: top">
+<code id="max_iter">max_iter</code>
+</td>
+<td>
+Maximum <code>stats::nlminb()</code> iterations per peak fit; <code>0</code> keeps the analytical initial estimates. Default is <code>1000</code>.
+</td>
+</tr>
+<tr>
+<td style="white-space: collapse; font-family: monospace; vertical-align: top">
+<code id="noise_threshold">noise_threshold</code>
+</td>
+<td>
+Peak apexes with intensity <code>&lt;=</code> this value, in units of the selected trace, are discarded. Default is <code>0.001</code>.
+</td>
+</tr>
+<tr>
+<td style="white-space: collapse; font-family: monospace; vertical-align: top">
+<code id="fit">fit</code>
+</td>
+<td>
+Peak model: <code>“egh”</code> (exponential-Gaussian hybrid), <code>“gaussian”</code>, or <code>“raw”</code> (no fit; FWHM from half-height crossings). Default is <code>“egh”</code>.
+</td>
+</tr>
+<tr>
+<td style="white-space: collapse; font-family: monospace; vertical-align: top">
+<code id="intensity_threshold">intensity_threshold</code>
+</td>
+<td>
+Detector points below this fraction of the min-max scaled peak are dropped before correlation. Default is <code>0.1</code>.
+</td>
+</tr>
+<tr>
+<td style="white-space: collapse; font-family: monospace; vertical-align: top">
+<code id="improve_signal">improve_signal</code>
+</td>
+<td>
+Logical; apply filtering, resampling, and sharpening. When <code>FALSE</code>, the trace is only cropped to <code style="white-space: pre;">[time_min, time_max]</code>. Default is <code>TRUE</code>.
 </td>
 </tr>
 </tbody></table>
