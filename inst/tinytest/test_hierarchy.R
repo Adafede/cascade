@@ -660,6 +660,23 @@ np_flat <- normalize_pseudo_plot_data(
 expect_identical(np_flat$chrom$y_val, c(0, 0))
 expect_identical(np_flat$dt$y_val, 0)
 
+na_rt_dt <- data.table::data.table(
+  peak_rt = NA_real_,
+  feature_rt = NA_real_,
+  peak_area = 10,
+  feature_area = 10,
+  best_candidate_1 = "PathA"
+)
+np_na_rt <- normalize_pseudo_plot_data(
+  na_rt_dt,
+  flat_chrom,
+  fill_col = "best_candidate_1",
+  level = "max",
+  mode = "pos"
+)
+expect_true(all(is.finite(np_na_rt$dt$y_val)))
+expect_equal(np_na_rt$dt$y_val, 10, tolerance = 1e-12)
+
 # Mutation-killing assertions: notConfident dedup ordering, literature
 # rescale=FALSE, and fractional weights in (0, 1)
 nc_dup_dt <- data.table::data.table(

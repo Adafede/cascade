@@ -684,4 +684,24 @@ local({
     detect_units(compact_mzml),
     c(c1 = "second", c2 = "minute")
   )
+
+  # Chunk (> 4096 lines) without <chromatogram is skipped before unit parsing
+  padded_mzml <- file.path(work_dir, "padded.mzML")
+  writeLines(
+    c(
+      rep("<!-- header padding -->", 4100L),
+      "<mzML><run><chromatogramList count=\"1\">",
+      "<chromatogram id=\"c1\"><cvParam accession=\"MS:1000595\" ",
+      "unitAccession=\"UO:0000010\"/></chromatogram>",
+      "</chromatogramList></run></mzML>"
+    ),
+    padded_mzml
+  )
+  expect_identical(detect_units(padded_mzml), c(c1 = "second"))
+
+  # load_chromatograms() returns empty named list when no headers match
+  expect_identical(
+    load_chromatograms(mzml_file, headers = c(missing = "NO_SUCH_CHROM")),
+    stats::setNames(list(), character(0L))
+  )
 })

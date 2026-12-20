@@ -31,9 +31,6 @@ find_peaks_1d <- function(
     smooth_type,
     savgol = {
       sw <- as.integer(round(smooth_window))
-      if (sw < 1L) {
-        sw <- 1L
-      }
       if ((sw %% 2L) == 0L) {
         sw <- sw + 1L
       }

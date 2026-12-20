@@ -532,3 +532,9 @@ expect_identical(
   ),
   c(3L, 9L)
 )
+
+# 22. savgol with smooth_window = 1 (fc == 0L) falls back to raw diff(y)
+expect_identical(
+  find_peaks_1d(y_sw, smooth_type = "savgol", smooth_window = 1),
+  find_peaks_1d(y_sw, smooth_type = "none")
+)
