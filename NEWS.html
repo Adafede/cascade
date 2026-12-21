@@ -2,7 +2,7 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
 
 <meta charset="utf-8">
-<meta name="generator" content="quarto-1.11.9">
+<meta name="generator" content="quarto-1.11.10">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
@@ -44,7 +44,7 @@ ul.task-list li input[type="checkbox"] {
 <script src="site_libs/quarto-html/tippy.umd.min.js"></script>
 <script src="site_libs/quarto-html/anchor.min.js"></script>
 <link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
-<link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-c93025ad43199b37c97217bfed81a3d5.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
 <link href="site_libs/bootstrap/bootstrap-4a6bee8f9ad5c68fe546d1c20e31a29a.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
@@ -359,6 +359,12 @@ window.Quarto = {
 <li><code>predict_response()</code> (used by <code>correct_acn = TRUE</code>) now returns <code>NA_real_</code> with a warning wherever <code>2 * p1 + p2 &lt;= 0</code>, where the inverse model would make the corrected response decrease with peak area. With the default coefficients this covers every ACN below about 71%, so most CAD peaks get <code>NA</code> areas when <code>correct_acn = TRUE</code>; previously they got reversed values.</li>
 <li><code>fread_gz()</code> now defers session-cache registration until decompression and <code>data.table::fread()</code> succeed, removing incomplete temporary files if read or decompression fails.</li>
 <li>Replaced <code>missing(lambdas)</code> in <code>get_peaks()</code> with explicit <code>lambdas = NULL</code> handling and simplified internal helpers across <code>predict_response()</code>, <code>get_peaks()</code>, <code>query_wikidata()</code>, <code>load.R</code>, and <code>check_chromatograms_alignment()</code>.</li>
+<li>Built named fill palettes deterministically in <code>plot_histograms_confident()</code>, <code>plot_histograms_taxo()</code>, and <code>plot_histograms_litt()</code>, included <code>sample</code> and <code>mode</code> in <code>prepare_plot_2()</code> deduplication and peak-area splitting, selected level-2 hierarchy rows structurally, switched <code>assign_microshade_colors()</code> overflow fallback to <code>grDevices::hcl.colors()</code>, and replaced <code>xlim()</code> with <code>coord_cartesian(xlim = ...)</code> in <code>theme_pseudochromatogram()</code>.</li>
+<li>Coerced <code>structure_exact_mass</code> and <code>structure_xlogp</code> via <code>as_numeric_clean()</code> in <code>make_chromatographiable()</code>, guarded short/<code>NA</code> peak vectors in <code>find_peaks_1d()</code> and <code>fit_single_peak()</code>, and guarded non-finite <code>rtime</code> in <code>peaks_progress()</code> and <code>process_alignment_trace()</code>.</li>
+<li>Interpolated peak apex marker y-positions onto the plotted chromatogram trace in <code>check_peaks_integration()</code> while retaining fitted peak heights in hover text.</li>
+<li>Validated Wikidata QIDs and integer strings in <code>queries_progress()</code>, gated <code>query_wikidata()</code> CSV-to-TSV retries to format/parse errors, restricted the legacy character-<code>timeout</code> shim to MIME-like values, and unescaped standard TSV escape sequences in a single pass.</li>
+<li>Respected explicit <code>file_negative</code> inputs when <code>show_example = TRUE</code> in <code>generate_tables()</code>, short-circuited empty <code>enrich_tables_with_lotus()</code> tables, filtered LOTUS by target InChIKeys before <code>unique()</code>, and fixed trailing-pipe handling in <code>split_pipe_column()</code>.</li>
+<li>Allowed <code>export_dir = NULL</code> in <code>process_compare_peaks()</code>, avoided mutating caller-owned <code>peaks_prelist</code>, sorted chromatograms once before <code>findInterval()</code> slicing in <code>preprocess_peaks()</code>, added <code>as_dt_copy()</code> and centralized <code>.default_headers()</code> / <code>.default_lotus_path()</code>, moved <code>molinfo()</code> to <code>R/wikidata_tables.R</code> and <code>drop_not_classified_sub()</code> to <code>R/hierarchy.R</code>, and split <code>R/hierarchy_plots.R</code> into <code>R/plot_hierarchies.R</code> and <code>R/plot_pseudochromatograms.R</code>.</li>
 </ul>
 </section>
 <section id="performance-testing" class="level2">
