@@ -29,9 +29,9 @@ Full tarball build & check (~10-15 min):
 
 ## Repo Map
 
-- `R/`: 26 modules in `Collate` order (`data.table` + base R +
+- `R/`: 27 modules in `Collate` order (`data.table` + base R +
   `mzR`/`baseline`/`curl`/`ggplot2`/`gt`/`plotly`).
-- `inst/tinytest/`: 10 offline test files (1,193 checks); isolate temp dirs and
+- `inst/tinytest/`: 10 offline test files (1,249 checks); isolate temp dirs and
   `R_USER_CACHE_DIR` with mocked `curl::curl_download`.
 - `inst/scripts/`: 6 example scripts; live Wikidata/Zenodo scripts require
   `interactive()` or `CASCADE_RUN_LIVE=true`.
