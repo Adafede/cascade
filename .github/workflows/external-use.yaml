@@ -59,6 +59,6 @@ jobs:
           cascade::check_chromatograms_alignment(show_example = TRUE)
           cascade::check_peaks_integration(show_example = TRUE)
           cascade::process_compare_peaks(show_example = TRUE, export_dir = tempdir())
-          cascade::generate_pseudochromatograms(show_example = TRUE, export_dir = tempdir())
+          cascade::generate_pseudochromatograms(show_example = TRUE)
           cascade::prepare_tima_annotations(show_example = TRUE) |>
             cascade::plot_tima()
