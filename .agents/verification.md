@@ -67,7 +67,7 @@
 
 ## Definition of Done
 
-- All 1,193 offline `tinytest` assertions pass with 0 unexpected warnings and no
+- All 1,249 offline `tinytest` assertions pass with 0 unexpected warnings and no
   modification to user cache directories or working tree files.
 - `air format . --check`, `jarl check .`, `panache format --check .`,
   `panache lint .`, `lintr::lint_package()`, and
