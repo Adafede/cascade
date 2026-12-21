@@ -7,7 +7,7 @@
 #' @keywords internal
 #' @noRd
 keep_best_candidates <- function(df) {
-  dt <- data.table::copy(data.table::as.data.table(df))
+  dt <- as_dt_copy(df)
   strip_pipe_alternatives(dt)
 
   if (nrow(dt) > 0L && anyDuplicated(dt$feature_id) > 0L) {
@@ -91,7 +91,7 @@ keep_best_candidates <- function(df) {
 #' @keywords internal
 #' @noRd
 make_confident <- function(df, score) {
-  dt <- data.table::copy(data.table::as.data.table(df))
+  dt <- as_dt_copy(df)
   sf <- as_numeric_clean(dt$score_final)
   na_sf <- is.na(sf)
   low_sf <- !na_sf & sf < score
@@ -124,7 +124,7 @@ make_confident <- function(df, score) {
 #' @keywords internal
 #' @noRd
 make_other <- function(dataframe, value = "peak_area") {
-  dt <- data.table::copy(data.table::as.data.table(dataframe))
+  dt <- as_dt_copy(dataframe)
   if (nrow(dt) == 0L) {
     return(dt)
   }
@@ -138,8 +138,12 @@ make_other <- function(dataframe, value = "peak_area") {
     dt[, best_candidate_2 := as.character(best_candidate_2)]
   }
 
-  sup_totals <- dt[,
-    list(new = sum(get(value), na.rm = TRUE)),
+  sup_totals <- data.table::data.table(
+    best_candidate_1 = dt$best_candidate_1,
+    best_candidate_2 = dt$best_candidate_2,
+    .y_val = dt[[value]]
+  )[,
+    list(new = sum(.y_val, na.rm = TRUE)),
     by = c("best_candidate_1", "best_candidate_2")
   ]
   data.table::setorder(sup_totals, -new, best_candidate_2, na.last = TRUE)
@@ -179,7 +183,7 @@ no_other <- function(dataframe) {
 #' @noRd
 make_no_stereo <- function(df) {
   message("Keeping no stereo structures only")
-  dt <- data.table::copy(data.table::as.data.table(df))
+  dt <- as_dt_copy(df)
   non_struct_cols <- names(dt)[!grepl("structure", names(dt), fixed = TRUE)]
   dedup_cols <- intersect(
     c(
@@ -217,11 +221,15 @@ make_chromatographiable <- function(
 ) {
   message("Keeping chromatographiable structures only")
   dt <- data.table::as.data.table(df)
+  mass <- as_numeric_clean(dt$structure_exact_mass)
+  logp <- as_numeric_clean(dt$structure_xlogp)
   dt[
-    structure_exact_mass >= mass_min &
-      structure_exact_mass <= mass_max &
-      structure_xlogp >= logp_min &
-      structure_xlogp <= logp_max
+    !is.na(mass) &
+      mass >= mass_min &
+      mass <= mass_max &
+      !is.na(logp) &
+      logp >= logp_min &
+      logp <= logp_max
   ]
 }
 
@@ -319,17 +327,17 @@ prepare_comparison <- function(
   dvol = 0.5
 ) {
   target_mode <- mode
-  peaks_compared <- data.table::copy(data.table::as.data.table(
+  peaks_compared <- as_dt_copy(
     load_features_informed(features_informed, show_example = show_example)
-  ))
+  )
   peaks_compared[, mode := target_mode]
 
-  peaks_outside <- data.table::copy(data.table::as.data.table(
+  peaks_outside <- as_dt_copy(
     load_features_not_informed(
       features_not_informed,
       show_example = show_example
     )
-  ))
+  )
   peaks_outside[, mode := target_mode]
 
   num_cols <- c(
@@ -359,7 +367,7 @@ prepare_comparison <- function(
   )
 
   message("joining compared peaks and candidates")
-  cand_dt <- data.table::copy(data.table::as.data.table(candidates_confident))
+  cand_dt <- as_dt_copy(candidates_confident)
   cand_dt[, feature_id := as_numeric_clean(feature_id)]
 
   join_candidates <- function(df) {

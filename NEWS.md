@@ -18,6 +18,34 @@
   handling and simplified internal helpers across `predict_response()`,
   `get_peaks()`, `query_wikidata()`, `load.R`, and
   `check_chromatograms_alignment()`.
+- Built named fill palettes deterministically in `plot_histograms_confident()`,
+  `plot_histograms_taxo()`, and `plot_histograms_litt()`, included `sample` and
+  `mode` in `prepare_plot_2()` deduplication and peak-area splitting, selected
+  level-2 hierarchy rows structurally, switched `assign_microshade_colors()`
+  overflow fallback to `grDevices::hcl.colors()`, and replaced `xlim()` with
+  `coord_cartesian(xlim = ...)` in `theme_pseudochromatogram()`.
+- Coerced `structure_exact_mass` and `structure_xlogp` via `as_numeric_clean()`
+  in `make_chromatographiable()`, guarded short/`NA` peak vectors in
+  `find_peaks_1d()` and `fit_single_peak()`, and guarded non-finite `rtime` in
+  `peaks_progress()` and `process_alignment_trace()`.
+- Interpolated peak apex marker y-positions onto the plotted chromatogram trace
+  in `check_peaks_integration()` while retaining fitted peak heights in hover
+  text.
+- Validated Wikidata QIDs and integer strings in `queries_progress()`, gated
+  `query_wikidata()` CSV-to-TSV retries to format/parse errors, restricted the
+  legacy character-`timeout` shim to MIME-like values, and unescaped standard
+  TSV escape sequences in a single pass.
+- Respected explicit `file_negative` inputs when `show_example = TRUE` in
+  `generate_tables()`, short-circuited empty `enrich_tables_with_lotus()`
+  tables, filtered LOTUS by target InChIKeys before `unique()`, and fixed
+  trailing-pipe handling in `split_pipe_column()`.
+- Allowed `export_dir = NULL` in `process_compare_peaks()`, avoided mutating
+  caller-owned `peaks_prelist`, sorted chromatograms once before
+  `findInterval()` slicing in `preprocess_peaks()`, added `as_dt_copy()` and
+  centralized `.default_headers()` / `.default_lotus_path()`, moved `molinfo()`
+  to `R/wikidata_tables.R` and `drop_not_classified_sub()` to `R/hierarchy.R`,
+  and split `R/hierarchy_plots.R` into `R/plot_hierarchies.R` and
+  `R/plot_pseudochromatograms.R`.
 
 ## Performance & testing
 

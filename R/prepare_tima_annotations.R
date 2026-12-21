@@ -65,7 +65,12 @@ eval_tima_candidate_filter <- function(
 #' @keywords internal
 #' @noRd
 split_pipe_column <- function(col_vec) {
-  sp <- strsplit(as.character(col_vec), "|", fixed = TRUE)
+  s <- as.character(col_vec)
+  trailing <- !is.na(s) & endsWith(s, "|")
+  if (any(trailing)) {
+    s[trailing] <- paste0(s[trailing], "|")
+  }
+  sp <- strsplit(s, "|", fixed = TRUE)
   empty_el <- lengths(sp) == 0L
   if (any(empty_el)) {
     sp[empty_el] <- list("")
@@ -128,9 +133,7 @@ select_pipe_candidates <- function(dt, keep_rows, keep_pos) {
           function(i) {
             el <- sp[[i]]
             p <- pos_sub[i]
-            if (length(el) == 1L) {
-              el[1L]
-            } else if (p <= length(el)) {
+            if (p <= length(el)) {
               el[p]
             } else {
               NA_character_
@@ -336,8 +339,9 @@ filter_tima_candidates <- function(
 #'
 #' @export
 #'
-#' @param annotations Named character vector of annotation file paths (optional
-#'   when `show_example = TRUE`).
+#' @param annotations Named character vector of annotation file paths or named
+#'   list of annotation `data.frame` objects (optional when
+#'   `show_example = TRUE`).
 #' @param predicted_classes Logical; use Sirius/CANOPUS predicted NPClassifier
 #'   classes instead of candidate structure classes. Default is `FALSE`.
 #' @param min_score_initial Minimum initial spectral similarity score. Default
@@ -419,7 +423,7 @@ prepare_tima_annotations <- function(
     Map(
       function(x, name) {
         dt <- if (is.data.frame(x)) {
-          data.table::copy(data.table::as.data.table(x))
+          as_dt_copy(x)
         } else {
           load_annotations(x, show_example = show_example)
         }

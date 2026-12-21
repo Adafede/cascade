@@ -34,7 +34,7 @@ empty_literature_hierarchy <- function() {
 #' @keywords internal
 #' @noRd
 normalize_hierarchy_input <- function(dataframe, type) {
-  dt_in <- data.table::copy(data.table::as.data.table(dataframe))
+  dt_in <- as_dt_copy(dataframe)
   if (nrow(dt_in) == 0L) {
     return(dt_in)
   }
@@ -162,6 +162,9 @@ normalize_hierarchy_input <- function(dataframe, type) {
 #' @param rescale Logical; whether to rescale values to sum to `1` per sample
 #'   and species.
 #'
+#' @param max_pathways Integer(1) maximum top-level non-`"Other"` pathways
+#'   retained before folding overflow into `"Other"` (default `10L`).
+#'
 #' @return A `data.table` with hierarchical `parents`, `ids`, `labels`,
 #'   `sample`, `species`, and `values`.
 #' @keywords internal
@@ -170,7 +173,8 @@ prepare_hierarchy <- function(
   dataframe,
   type = "analysis",
   detector = "ms",
-  rescale = FALSE
+  rescale = FALSE,
+  max_pathways = 10L
 ) {
   stopifnot(
     "'type' must be either 'analysis' or 'literature'" = type %in%
@@ -185,7 +189,7 @@ prepare_hierarchy <- function(
   )
   collapsed <- collapse_hierarchy_overflow(
     weighted,
-    max_pathways = length(microshades),
+    max_pathways = max_pathways,
     max_superclasses = 4L
   )
   rollup_hierarchy_tree(
@@ -304,7 +308,7 @@ weight_hierarchy_records <- function(dt, type, detector = "ms") {
 #' @noRd
 collapse_hierarchy_overflow <- function(
   weighted_dt,
-  max_pathways = length(microshades),
+  max_pathways = 10L,
   max_superclasses = 4L
 ) {
   empty_c <- data.table::data.table(
@@ -466,10 +470,50 @@ rollup_hierarchy_tree <- function(collapsed_dt, rescale = FALSE) {
   final_table[, list(parents, ids, labels, sample, species, values)]
 }
 
+#' Drop leaf "notClassified sub" hierarchy nodes and subtract from ancestors
+#'
+#' @param tbl Hierarchy `data.table` with `parents`, `ids`, `labels`,
+#'   `species`, `sample`, and `values`.
+#'
+#' @return Updated hierarchy `data.table` preserving parent-child totals.
+#' @keywords internal
+#' @noRd
+drop_not_classified_sub <- function(tbl) {
+  if (nrow(tbl) == 0L || !any(tbl$labels == "notClassified sub")) {
+    return(tbl)
+  }
+  drop_rows <- tbl$labels == "notClassified sub" &
+    !(tbl$ids %in% tbl$parents)
+  if (!any(drop_rows)) {
+    return(tbl)
+  }
+  dropped <- tbl[drop_rows]
+  kept <- data.table::copy(tbl[!drop_rows])
+  for (i in seq_len(nrow(dropped))) {
+    p_id <- dropped$parents[i]
+    p_val <- dropped$values[i]
+    p_sp <- dropped$species[i]
+    p_sm <- dropped$sample[i]
+    while (!is.na(p_id) && nzchar(p_id)) {
+      hit <- which(
+        kept$ids == p_id &
+          (is.na(p_sp) | kept$species == p_sp) &
+          (is.na(p_sm) | kept$sample == p_sm)
+      )
+      if (length(hit) == 0L) {
+        break
+      }
+      kept[hit, values := pmax(0, values - p_val)]
+      p_id <- kept$parents[hit[1L]]
+    }
+  }
+  kept
+}
+
 #' @keywords internal
 #' @noRd
 prepare_literature_hierarchy <- function(dt, full_species_name = TRUE) {
-  dt <- data.table::copy(data.table::as.data.table(dt))
+  dt <- as_dt_copy(dt)
   dt[, `:=`(
     best_candidate_1 = chemical_pathway,
     best_candidate_2 = chemical_superclass,
@@ -502,10 +546,10 @@ prepare_literature_hierarchy <- function(dt, full_species_name = TRUE) {
 hierarchies_progress <- function(xs, comparison = NULL) {
   has_multiword_comp <- !is.null(comparison) &&
     !all(is.na(comparison)) &&
-    all(grepl("\\W+", comparison))
+    all(grepl("[[:space:]]", comparison))
 
   lapply(xs, function(x) {
-    dt <- data.table::copy(data.table::as.data.table(x))
+    dt <- as_dt_copy(x)
     if (nrow(dt) != 0L) {
       prepare_literature_hierarchy(dt, full_species_name = has_multiword_comp)
     } else {
@@ -523,7 +567,7 @@ hierarchies_progress <- function(xs, comparison = NULL) {
 #' @noRd
 hierarchies_grouped_progress <- function(xs) {
   lapply(xs, function(x) {
-    dt <- data.table::copy(data.table::as.data.table(x))
+    dt <- as_dt_copy(x)
     if (nrow(dt) != 0L) {
       non_var_taxa <- unique(dt[
         !grepl("var. ", taxaLabels, fixed = TRUE),

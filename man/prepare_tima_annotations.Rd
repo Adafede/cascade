@@ -19,8 +19,9 @@ prepare_tima_annotations(
 )
 }
 \arguments{
-\item{annotations}{Named character vector of annotation file paths (optional
-when \code{show_example = TRUE}).}
+\item{annotations}{Named character vector of annotation file paths or named
+list of annotation \code{data.frame} objects (optional when
+\code{show_example = TRUE}).}
 
 \item{predicted_classes}{Logical; use Sirius/CANOPUS predicted NPClassifier
 classes instead of candidate structure classes. Default is \code{FALSE}.}

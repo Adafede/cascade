@@ -62,7 +62,8 @@ check_chromatograms <- function(
   normalize_intensity = TRUE,
   shift_cad = 0,
   shift_pda = 0,
-  type = "improved"
+  type = "improved",
+  is_normalized = FALSE
 ) {
   valid_chroms <- c(
     "bpi_pos",
@@ -140,7 +141,7 @@ check_chromatograms <- function(
           chromato = chrom_data,
           shift = sp$shift,
           normalize_time = normalize_time,
-          normalize_intensity = normalize_intensity,
+          normalize_intensity = normalize_intensity && !is_normalized,
           name = sp$name,
           color = sp$color,
           polarity = sp$polarity
@@ -210,7 +211,8 @@ process_alignment_trace <- function(
   smoothing_width,
   baseline_method,
   improve_signal,
-  normalize_intensity
+  normalize_intensity,
+  type = "baselined"
 ) {
   improved <- if (improve_signal) {
     improve_signal(
@@ -227,7 +229,8 @@ process_alignment_trace <- function(
       smoothing_width = smoothing_width
     )
   } else {
-    sel <- chromatogram_df$rtime >= time_min &
+    sel <- is.finite(chromatogram_df$rtime) &
+      chromatogram_df$rtime >= time_min &
       chromatogram_df$rtime <= time_max
     data.frame(
       rtime = chromatogram_df$rtime[sel],
@@ -235,21 +238,25 @@ process_alignment_trace <- function(
     )
   }
 
-  improved_for_bl <- normalize_chromatograms_list(
+  improved_norm <- normalize_chromatograms_list(
     improved,
     normalize_intensity = normalize_intensity,
     normalize_time = FALSE
   )
-  baselined_raw <- baseline_chromatogram(
-    improved_for_bl,
-    method = baseline_method
-  )
-  baselined <- normalize_chromatograms_list(
-    baselined_raw,
-    normalize_intensity = normalize_intensity,
-    normalize_time = FALSE
-  )
-  list(improved = improved_for_bl, baselined = baselined)
+  baselined <- if (identical(type, "baselined")) {
+    baselined_raw <- baseline_chromatogram(
+      improved_norm,
+      method = baseline_method
+    )
+    normalize_chromatograms_list(
+      baselined_raw,
+      normalize_intensity = normalize_intensity,
+      normalize_time = FALSE
+    )
+  } else {
+    NULL
+  }
+  list(improved = improved_norm, baselined = baselined)
 }
 
 #' Check multi-detector chromatogram alignment
@@ -297,11 +304,7 @@ check_chromatograms_alignment <- function(
   frequency = 1,
   resample = 1,
   chromatograms = c("bpi_pos", "cad_pos", "pda_pos"),
-  headers = c(
-    "bpi" = "BasePeak_0",
-    "pda" = "PDA#1_TotalAbsorbance_0",
-    "cad" = "UV#1_CAD_1_0"
-  ),
+  headers = .default_headers(),
   type = "baselined",
   normalize_intensity = TRUE,
   normalize_time = FALSE,
@@ -362,11 +365,14 @@ check_chromatograms_alignment <- function(
           smoothing_width = smoothing_width,
           baseline_method = baseline_method,
           improve_signal = improve_signal,
-          normalize_intensity = normalize_intensity
+          normalize_intensity = normalize_intensity,
+          type = type
         )
         prefix <- paste0("chromatogram_", det, "_", pol, "_")
         chromatograms_list[[paste0(prefix, "improved")]] <- res$improved
-        chromatograms_list[[paste0(prefix, "baselined")]] <- res$baselined
+        if (!is.null(res$baselined)) {
+          chromatograms_list[[paste0(prefix, "baselined")]] <- res$baselined
+        }
       }
     }
   }
@@ -402,6 +408,7 @@ check_chromatograms_alignment <- function(
     normalize_intensity = normalize_intensity,
     shift_cad = cad_shift,
     shift_pda = pda_shift,
-    type = type
+    type = type,
+    is_normalized = TRUE
   )
 }

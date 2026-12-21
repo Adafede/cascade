@@ -9,6 +9,7 @@
 #' @keywords internal
 #' @noRd
 plot_peak_detection <- function(df1, df2, fun) {
+  has_raw_max <- "peak_max_raw" %in% names(df2)
   plotly::plot_ly(df1) |>
     plotly::add_trace(
       data = df1,
@@ -23,6 +24,16 @@ plot_peak_detection <- function(df1, df2, fun) {
       data = df2,
       x = ~rt_apex,
       y = ~peak_max,
+      text = if (has_raw_max) {
+        ~ sprintf(
+          "RT: %.2f min<br>Fitted peak height: %.4g",
+          rt_apex,
+          peak_max_raw
+        )
+      } else {
+        NULL
+      },
+      hoverinfo = if (has_raw_max) "text" else NULL,
       yaxis = "y",
       type = "scatter",
       mode = "markers",
@@ -71,7 +82,8 @@ plot_peak_detection <- function(df1, df2, fun) {
 #' Detects, fits (via Exponential-Gaussian Hybrid or Gaussian nonlinear least
 #' squares), and trapezoidally integrates peaks in a detector chromatogram (CAD,
 #' BPI, or PDA), links them to MS features, and returns an interactive `plotly`
-#' visualization showing the signal, detected peak maxima, and start/end
+#' visualization showing the signal, detected peak maxima (positioned on the
+#' plotted trace with fitted peak heights in hover text), and start/end
 #' integration bounds.
 #'
 #' @export
@@ -150,11 +162,7 @@ check_peaks_integration <- function(
   features = NULL,
   detector = "cad",
   chromatogram = "baselined",
-  headers = c(
-    "bpi" = "BasePeak_0",
-    "pda" = "PDA#1_TotalAbsorbance_0",
-    "cad" = "UV#1_CAD_1_0"
-  ),
+  headers = .default_headers(),
   min_area = 0.005,
   min_intensity = 1E4,
   shift = 0.05,
@@ -243,16 +251,6 @@ check_peaks_integration <- function(
       rt_max = numeric(0)
     )
   }
-  if (nrow(peaks_normalized) > 0L) {
-    if ("peak_id" %in% names(peaks_normalized)) {
-      peaks_normalized <- unique(peaks_normalized, by = "peak_id")
-    }
-    max_pmax <- max(peaks_normalized$peak_max, na.rm = TRUE)
-    if (is.finite(max_pmax) && max_pmax > 0) {
-      peaks_normalized[, peak_max := peak_max / max_pmax]
-    }
-  }
-
   fin_norm <- is.finite(chromatogram_normalized$rtime) &
     is.finite(chromatogram_normalized$intensity)
   approx_f <- if (
@@ -261,10 +259,19 @@ check_peaks_integration <- function(
     stats::approxfun(
       x = chromatogram_normalized$rtime[fin_norm],
       y = chromatogram_normalized$intensity[fin_norm],
-      rule = 2
+      rule = 2,
+      ties = mean
     )
   } else {
     function(x) rep(NA_real_, length(x))
+  }
+
+  if (nrow(peaks_normalized) > 0L) {
+    if ("peak_id" %in% names(peaks_normalized)) {
+      peaks_normalized <- unique(peaks_normalized, by = "peak_id")
+    }
+    peaks_normalized[, peak_max_raw := peak_max]
+    peaks_normalized[, peak_max := approx_f(rt_apex)]
   }
 
   plot_peak_detection(

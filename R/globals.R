@@ -21,6 +21,7 @@ utils::globalVariables(
     "chemical_class",
     "chemical_pathway",
     "chemical_superclass",
+    "col",
     "color",
     "color_2",
     "comparison_score",
@@ -61,6 +62,7 @@ utils::globalVariables(
     "l2",
     "l3",
     "l4",
+    "lbl",
     "lvl",
     "mz",
     "name",
@@ -73,6 +75,7 @@ utils::globalVariables(
     "peak_area",
     "peak_id",
     "peak_max",
+    "peak_max_raw",
     "peak_rt",
     "peak_rt_apex",
     "peak_rt_max",
@@ -107,6 +110,7 @@ utils::globalVariables(
     "structureImage",
     "structureSmiles",
     "subgroup",
+    "subgroup_area",
     "sum_2",
     "superclass",
     "taxa",
@@ -119,6 +123,7 @@ utils::globalVariables(
     "valuez",
     "weight",
     "x_val",
-    "y_val"
+    "y_val",
+    ".y_val"
   )
 )

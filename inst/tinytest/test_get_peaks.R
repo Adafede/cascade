@@ -438,7 +438,7 @@ expect_error(
   pattern = "could not be found"
 )
 
-# 20. Mutation-killing assertions: non-unit time step tau scaling, 4-pt EGH,
+# 20. Boundary assertions: non-unit time step tau scaling, 4-pt EGH,
 # remove_bad_peaks boundary, and find_peaks_1d smooth_window boundary
 t_step <- seq(0, 20, by = 0.2)
 y_asym <- 10 * exp(-((t_step - 10)^2) / (2 * 0.8^2 + 0.5 * (t_step - 10)))

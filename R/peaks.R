@@ -19,7 +19,7 @@ peaks_progress <- function(
   noise_threshold = 0.001,
   fit = "egh"
 ) {
-  sel <- df_xy$rtime >= 0
+  sel <- is.finite(df_xy$rtime) & df_xy$rtime >= 0
   mat <- matrix(
     df_xy$intensity[sel],
     ncol = 1L,
@@ -83,8 +83,8 @@ trapz_integral <- function(rt, int) {
 #' @keywords internal
 #' @noRd
 join_peaks <- function(chromatograms, peaks, min_area) {
-  peaks_dt <- data.table::copy(data.table::as.data.table(peaks))
-  chrom_dt <- data.table::copy(data.table::as.data.table(chromatograms))
+  peaks_dt <- as_dt_copy(peaks)
+  chrom_dt <- as_dt_copy(chromatograms)
   if ("id" %in% names(peaks_dt) && "id" %in% names(chrom_dt)) {
     data.table::setkey(peaks_dt, id, rt_min, rt_max)
     data.table::setkey(chrom_dt, id, rt_1, rt_2)
@@ -280,6 +280,10 @@ preprocess_peaks <- function(
   intensity_threshold = 0.1
 ) {
   message("preprocessing ", detector, " peaks")
+  fin_ord <- is.finite(df_xy$rtime)
+  if (is.unsorted(df_xy$rtime[fin_ord])) {
+    df_xy <- df_xy[order(df_xy$rtime, na.last = TRUE), , drop = FALSE]
+  }
   peaks <- peaks_progress(
     df_xy = df_xy,
     sd_max = sd_max,
@@ -339,12 +343,24 @@ preprocess_peaks <- function(
   }
 
   message("normalizing chromato")
-  list_chromato_with_peak <- lapply(
-    list_feat_with_pks_long,
-    normalize_chromato,
-    df_xy = df_xy,
-    intensity_threshold = intensity_threshold
-  )
+  fin_xy <- is.finite(df_xy$rtime)
+  xy_rt <- df_xy$rtime[fin_xy]
+  xy_int <- df_xy$intensity[fin_xy]
+  empty_slice <- list(rtime = numeric(0L), intensity = numeric(0L))
+  list_chromato_with_peak <- lapply(list_feat_with_pks_long, function(x) {
+    l_idx <- findInterval(x$rt_min[1L], xy_rt, left.open = TRUE) + 1L
+    r_idx <- findInterval(x$rt_max[1L], xy_rt)
+    slice_xy <- if (l_idx <= r_idx) {
+      list(rtime = xy_rt[l_idx:r_idx], intensity = xy_int[l_idx:r_idx])
+    } else {
+      empty_slice
+    }
+    normalize_chromato(
+      x,
+      df_xy = slice_xy,
+      intensity_threshold = intensity_threshold
+    )
+  })
 
   message("preparing peaks chromato")
   list_chromato_peaks <- lapply(list_chromato_with_peak, prepare_peaks)

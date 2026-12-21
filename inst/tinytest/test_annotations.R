@@ -498,7 +498,7 @@ expect_identical(as_numeric_clean(factor(c("10", "bad"))), c(10, NA_real_))
 expect_identical(as_numeric_clean(character(0L)), numeric(0L))
 
 # make_other() keeps top 4 distinct superclasses without duplicating shared
-# classes (F20)
+# classes
 mo_multi <- data.table::data.table(
   smiles_2D = paste0("S", 1:7),
   inchikey_2D = paste0("IK", 1:7),
@@ -532,7 +532,7 @@ expect_identical(
 )
 expect_error(make_other(mo_multi, value = "missing_col"), pattern = "not found")
 
-# predict_response() warns and returns NA_real_ at the ~70.9% ACN pole (F24)
+# predict_response() warns and returns NA_real_ at the ~70.9% ACN pole
 acn_pole <- (0.00142 + sqrt(0.00142^2 + 4 * 0.00004 * 0.10061)) / 0.00008
 expect_warning(
   pole_val <- predict_response(
@@ -736,7 +736,6 @@ expect_identical(
 )
 
 # predict_response: empty acn error, scalar broadcasts for acn & peak_area
-predict_response <- utils::getFromNamespace("predict_response", "cascade")
 expect_error(
   predict_response(acn = numeric(0L), peak_area = 10),
   pattern = "must not be empty"
@@ -759,7 +758,6 @@ expect_equal(
 )
 
 # make_other() converts factor columns; apply_acn_correction() handles 0 rows
-make_other <- utils::getFromNamespace("make_other", "cascade")
 apply_acn_correction <- utils::getFromNamespace(
   "apply_acn_correction",
   "cascade"

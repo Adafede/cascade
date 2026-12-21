@@ -149,7 +149,7 @@ resolve_zenodo_download_url <- function(record_id, doi, pattern, timeout_s) {
 get_zenodo_file <- function(
   doi = "10.5281/zenodo.5794106",
   pattern = "frozen_metadata.csv.gz",
-  path = "data/source/libraries/lotus.csv.gz",
+  path = .default_lotus_path(),
   timeout_s = 300L
 ) {
   if (file.exists(path) && file.size(path) > 0) {
@@ -224,7 +224,7 @@ get_zenodo_file <- function(
 #' @keywords internal
 #' @noRd
 fetch_lotus_file <- function(
-  lotus_path = "data/source/libraries/lotus.csv.gz"
+  lotus_path = .default_lotus_path()
 ) {
   message("Getting last LOTUS version")
   get_zenodo_file(
@@ -388,11 +388,7 @@ detect_mzml_chrom_time_units <- function(file) {
 #' @noRd
 load_chromatograms <- function(
   file = NULL,
-  headers = c(
-    "bpi" = "BasePeak_0",
-    "pda" = "PDA#1_TotalAbsorbance_0",
-    "cad" = "UV#1_CAD_1_0"
-  ),
+  headers = .default_headers(),
   show_example = FALSE,
   example_polarity = "pos"
 ) {
