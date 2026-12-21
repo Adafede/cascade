@@ -55,7 +55,7 @@ transform_ms <- function(x, min_intensity = 0.1) {
 #' Extract MS1 XICs across all peaks using binary search on sorted spectra
 #'
 #' @param xs Integer vector of peak indices.
-#' @param ms_data Spectral data object (`list(rt, mz, intensity)` or `MSnExp`).
+#' @param ms_data Spectral data list with elements `rt`, `mz`, and `intensity`.
 #' @param rts List of retention time window matrices (`rtmin`, `rtmax`).
 #' @param mzs List of lists of m/z window matrices (`mzmin`, `mzmax`).
 #'
@@ -189,29 +189,32 @@ compare_peaks <- function(x, list_ms_peaks, peaks_prelist) {
   chrom_pk <- peaks_prelist$list_chromato_peaks[[x]]
   x_rt <- chrom_pk$rtime
   x_int <- chrom_pk$intensity
+  ok_x <- is.finite(x_rt) & is.finite(x_int)
+  xr <- x_rt[ok_x]
+  xi <- x_int[ok_x]
+  ux <- sort(unique(xr))
+  if (length(ux) < 2L) {
+    return(as.list(numeric(length(ms_pks))))
+  }
+  x_step <- mean(diff(ux))
+  x_min <- ux[1L]
+  x_max <- ux[length(ux)]
 
   lapply(seq_along(ms_pks), function(z) {
     y_pk <- ms_pks[[z]]
     y_rt <- y_pk$rtime
     y_int <- y_pk$intensity
-    ok_x <- is.finite(x_rt) & is.finite(x_int)
     ok_y <- is.finite(y_rt) & is.finite(y_int)
-    xr <- x_rt[ok_x]
-    xi <- x_int[ok_x]
     yr <- y_rt[ok_y]
     yi <- y_int[ok_y]
-    if (length(unique(yr)) < 2L || length(unique(xr)) < 2L) {
+    uy <- sort(unique(yr))
+    if (length(uy) < 2L) {
       return(0)
     }
     if (length(xr) != length(yr) || !all(xr == yr)) {
-      tol <- min(
-        mean(diff(sort(unique(xr)))),
-        mean(diff(sort(unique(yr))))
-      )
-      x_min <- min(xr)
-      x_max <- max(xr)
-      y_min <- min(yr)
-      y_max <- max(yr)
+      tol <- min(x_step, mean(diff(uy)))
+      y_min <- uy[1L]
+      y_max <- uy[length(uy)]
       if (abs(x_min - y_min) <= tol && abs(x_max - y_max) <= tol) {
         aligned_int <- stats::approx(
           xr,

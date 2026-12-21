@@ -17,20 +17,22 @@ prepare_table_inputs <- function(
 
   if (has_pos) {
     message("... positive mode")
-    pos_dt <- if (show_example) {
-      data.table::copy(load_features_informed(show_example = TRUE))
-    } else {
-      data.table::copy(load_features_informed(file_positive))
-    }
+    pos_dt <- unique(as_dt_copy(
+      if (show_example) {
+        load_features_informed(show_example = TRUE)
+      } else {
+        load_features_informed(file_positive)
+      }
+    ))
     pos_dt[, mode := "pos"]
     peak_parts <- c(peak_parts, list(pos_dt))
   }
   if (has_neg) {
     message("... negative mode")
-    neg_dt <- unique(load_features_informed(
+    neg_dt <- unique(as_dt_copy(load_features_informed(
       file_negative,
-      show_example = show_example
-    ))
+      show_example = FALSE
+    )))
     neg_dt[, mode := "neg"]
     peak_parts <- c(peak_parts, list(neg_dt))
   }
@@ -176,8 +178,27 @@ consolidate_peaks_nms <- function(table_joined, rt_tolerance = 0.05) {
 #' @noRd
 enrich_tables_with_lotus <- function(
   table_medium,
-  lotus_path = "data/source/libraries/lotus.csv.gz"
+  lotus_path = .default_lotus_path()
 ) {
+  if (nrow(table_medium) == 0L) {
+    return(data.table::data.table(
+      `Peak ID` = integer(0L),
+      `Peak RT [min]` = numeric(0L),
+      `Peak Area [%]` = numeric(0L),
+      `Feature ID` = numeric(0L),
+      `Feature RT [min]` = numeric(0L),
+      `Feature m/z` = numeric(0L),
+      Structure = character(0L),
+      `InChIKey no stereo` = character(0L),
+      `Annotation Score` = character(0L),
+      `Chemical Pathway` = character(0L),
+      `Chemical Superclass` = character(0L),
+      `Chemical Class` = character(0L),
+      `Closest Organism with Structure Reported` = character(0L),
+      `Reference(s)` = character(0L)
+    ))
+  }
+
   fetch_lotus_file(lotus_path)
 
   message("Loading LOTUS classified structures")
@@ -195,15 +216,14 @@ enrich_tables_with_lotus <- function(
     "organism_taxonomy_10varietas",
     "reference_doi"
   )
-  lotus <- unique(fread_gz(
+  lotus <- fread_gz(
     file = lotus_path,
     select = lotus_cols,
     colClasses = "character"
-  ))
-
+  )
   lotus[, inchikey_connectivity_layer := sub("-.*", "", structure_inchikey)]
   target_iks <- unique(table_medium$inchikey_connectivity_layer)
-  lotus_sub <- lotus[inchikey_connectivity_layer %in% target_iks]
+  lotus_sub <- unique(lotus[inchikey_connectivity_layer %in% target_iks])
 
   tax_cols <- lotus_cols[2:11]
   if (nrow(lotus_sub) > 0L) {

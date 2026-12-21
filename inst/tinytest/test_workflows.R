@@ -200,7 +200,7 @@ local({
     2L
   )
 
-  # D5 regression tests:
+  # Pipe-delimited candidate filtering regressions:
   # 1) Pipe-delimited feature where rank-1 fails score_initial and rank-2 passes
   #    must promote rank-2 instead of dropping the feature.
   # 2) min_matched_peaks_absolute and min_matched_peaks_percentage use AND.
@@ -570,7 +570,7 @@ local({
       pattern = "At least one of"
     )
 
-    # Multi-mode collision + distinct peak areas + rt_tolerance (F22, F23)
+    # Multi-mode collision, distinct peak areas, and rt_tolerance
     ann_neg_tsv <- file.path(wf_dir, "ann_neg.tsv")
     pos_mm_tsv <- file.path(wf_dir, "pos_mm.tsv")
     neg_mm_tsv <- file.path(wf_dir, "neg_mm.tsv")

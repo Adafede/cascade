@@ -97,17 +97,14 @@ alt_out <- filter_fft_fn(c(1, 5, -1, -5), components = 0.01)
 expect_equal(mean(alt_out), 0, tolerance = 1e-12)
 expect_true(sum(alt_out^2) < sum(c(1, 5, -1, -5)^2))
 
-# --- Phase 2 hostile-audit regression & invariant tests ---
+# Regression tests: alignment, TIMA sorting, pseudochromatogram stacking,
+# polarity forwarding, and multi-group ordering.
 
-# B1 + H1: process_alignment_trace() avoids double normalize_time;
+# process_alignment_trace() avoids double normalize_time;
 # check_chromatograms_alignment() applies shift in minutes before time
 # normalization and forwards normalize_intensity = FALSE.
 process_alignment_trace_fn <- utils::getFromNamespace(
   "process_alignment_trace",
-  "cascade"
-)
-check_chrom_align_fn <- utils::getFromNamespace(
-  "check_chromatograms_alignment",
   "cascade"
 )
 rt_seq <- seq(0, 20, by = 0.05)
@@ -159,7 +156,7 @@ expect_true(abs(cad_apex_norm - bpi_apex_norm) * 20 < 0.05)
 expect_equal(max(pb$x$data[[1L]]$y), 100, tolerance = 1e-12)
 expect_equal(max(pb$x$data[[2L]]$y), 100, tolerance = 1e-12)
 
-# B2: prepare_tima_annotations() sorts score_final numerically (not as char)
+# prepare_tima_annotations() sorts score_final numerically (not as char)
 prep_tima_fn <- utils::getFromNamespace("prepare_tima_annotations", "cascade")
 tima_dup <- data.table::data.table(
   feature_id = rep(1L, 5L),
@@ -228,7 +225,7 @@ expect_identical(
   0L
 )
 
-# B3: prepare_plot_2() skips peak_area split for NA peak_id, sums equal areas
+# prepare_plot_2() skips peak_area split for NA peak_id, sums equal areas
 # without unique(), sorts score_biological numerically, handles >10 pathways
 prepare_plot_2_fn <- utils::getFromNamespace("prepare_plot_2", "cascade")
 plot_hist_conf_fn <- utils::getFromNamespace(
@@ -294,7 +291,7 @@ p11 <- plot_hist_conf_fn(
 gb11 <- ggplot2::ggplot_build(p11)
 expect_true(all(gb11$data[[2L]]$y <= 0))
 
-# B4: normalize_pseudo_plot_data() groups stack heights by x_val
+# normalize_pseudo_plot_data() groups stack heights by x_val
 norm_pseudo_fn <- utils::getFromNamespace(
   "normalize_pseudo_plot_data",
   "cascade"
@@ -329,7 +326,7 @@ np_stacked <- norm_pseudo_fn(
 )
 expect_equal(np_stacked$dt$y_val, c(0.5, 0.5, 0.5), tolerance = 1e-12)
 
-# H5: load_detector_chromatogram() forwards example_polarity
+# load_detector_chromatogram() forwards example_polarity
 load_det_fn <- utils::getFromNamespace("load_detector_chromatogram", "cascade")
 det_pos <- load_det_fn(
   NULL,
@@ -347,15 +344,16 @@ det_neg <- load_det_fn(
 )
 expect_false(identical(det_pos$cad$intensity, det_neg$cad$intensity))
 
-# H9: prepare_plot() orders >10 groups numerically with Other last
+# prepare_plot() orders >10 groups numerically with Other last
 prepare_plot_fn <- utils::getFromNamespace("prepare_plot", "cascade")
+p12_roots <- c(paste0("P", 1:11), "Other")
 ph_12 <- data.table::data.table(
-  parents = c(paste0("P", 1:11), "Other"),
-  ids = c(paste0("P", 1:11, "-S"), "Other-S"),
-  labels = c(paste0("S", 1:11), "O"),
-  sample = rep("s1", 12L),
-  species = rep("sp1", 12L),
-  values = c(seq(12, 2), 1)
+  parents = c(rep("", 12L), p12_roots),
+  ids = c(p12_roots, paste0(p12_roots, "-S")),
+  labels = c(p12_roots, paste0("S", 1:11), "O"),
+  sample = rep("s1", 24L),
+  species = rep("sp1", 24L),
+  values = c(seq(12, 2), 1, seq(12, 2), 1)
 )
 pp_12 <- prepare_plot_fn(ph_12)
 lvls_12 <- levels(pp_12$ids)
@@ -581,40 +579,44 @@ expect_false(grepl("<script>", rendered_html, fixed = TRUE))
 expect_true(grepl("&lt;script&gt;", rendered_html, fixed = TRUE))
 
 # materialize_cached_file replaces dangling symlink cleanly
-mat_fn <- utils::getFromNamespace("materialize_cached_file", "cascade")
-td_link <- tempfile("link_test_")
-dir.create(td_link)
-src_f <- file.path(td_link, "src.txt")
-writeLines("hello", src_f)
-dest_l <- file.path(td_link, "dest.txt")
-file.symlink(file.path(td_link, "missing_target"), dest_l)
-mat_fn(src_f, dest_l)
-expect_true(file.exists(dest_l))
-expect_identical(readLines(dest_l), "hello")
-unlink(td_link, recursive = TRUE)
+local({
+  mat_fn <- utils::getFromNamespace("materialize_cached_file", "cascade")
+  td_link <- tempfile("link_test_")
+  on.exit(unlink(td_link, recursive = TRUE), add = TRUE)
+  dir.create(td_link)
+  src_f <- file.path(td_link, "src.txt")
+  writeLines("hello", src_f)
+  dest_l <- file.path(td_link, "dest.txt")
+  file.symlink(file.path(td_link, "missing_target"), dest_l)
+  mat_fn(src_f, dest_l)
+  expect_true(file.exists(dest_l))
+  expect_identical(readLines(dest_l), "hello")
+})
 
 # detect_mzml_chrom_time_units supports single-quoted attributes
-det_units_fn <- utils::getFromNamespace(
-  "detect_mzml_chrom_time_units",
-  "cascade"
-)
-mzml_sq <- tempfile(fileext = ".mzML")
-writeLines(
-  c(
-    "<mzML>",
-    "<spectrumList></spectrumList>",
-    "<chromatogram id='CAD1'>",
-    paste0(
-      "<cvParam accession='MS:1000595' name='time array' ",
-      "unitAccession='UO:0000010' unitName='second'/>"
+local({
+  det_units_fn <- utils::getFromNamespace(
+    "detect_mzml_chrom_time_units",
+    "cascade"
+  )
+  mzml_sq <- tempfile(fileext = ".mzML")
+  on.exit(unlink(mzml_sq), add = TRUE)
+  writeLines(
+    c(
+      "<mzML>",
+      "<spectrumList></spectrumList>",
+      "<chromatogram id='CAD1'>",
+      paste0(
+        "<cvParam accession='MS:1000595' name='time array' ",
+        "unitAccession='UO:0000010' unitName='second'/>"
+      ),
+      "</chromatogram>",
+      "</mzML>"
     ),
-    "</chromatogram>",
-    "</mzML>"
-  ),
-  mzml_sq
-)
-expect_identical(det_units_fn(mzml_sq), c(CAD1 = "second"))
-unlink(mzml_sq)
+    mzml_sq
+  )
+  expect_identical(det_units_fn(mzml_sq), c(CAD1 = "second"))
+})
 
 # treemaps_progress preserves parent-child total when dropping notClassified sub
 tm_prog_fn <- utils::getFromNamespace("treemaps_progress", "cascade")
@@ -757,4 +759,270 @@ local({
   expect_identical(captured$peaks$fit, "gaussian")
   expect_identical(captured$peaks$intensity_threshold, 0.25)
   expect_identical(captured$xic$intensity_threshold, 0.25)
+})
+
+# Targeted regression tests for palette alignment, multi-sample/mode dedup,
+# hyphenated pathways, character coercion, short/NA peak traces, NA rtime,
+# trailing pipe handling, empty LOTUS short-circuit, and non-mutating scoring.
+local({
+  # 1. Named palette order and shared-hex safety in plot_histograms_confident()
+  pp2_multi_in <- data.table::data.table(
+    sample = c("S1", "S1", "S2", "S2"),
+    mode = c("pos", "neg", "pos", "pos"),
+    species = rep("Sp", 4L),
+    peak_id = c(1L, 1L, 1L, 1L),
+    peak_rt_apex = c(1, 2, 3, 4),
+    peak_area = c(10, 20, 40, 40),
+    feature_id = 1:4,
+    feature_area = rep(10, 4L),
+    rt = c(1, 2, 3, 4),
+    mz = 100 + 1:4,
+    comparison_score = rep(0.9, 4L),
+    smiles_2D = paste0("C", 1:4),
+    inchikey_2D = c("IK1", "IK1", "IK2", "IK3"),
+    score_biological = c(0.95, 0.85, 0.65, 0.1),
+    score_chemical = rep(0.5, 4L),
+    score_final = rep(0.5, 4L),
+    best_candidate_organism = rep("Sp", 4L),
+    best_candidate_1 = c("Alpha", "Alpha", "Beta", "Beta"),
+    best_candidate_2 = c("Sub1", "Sub1", "SubA", "SubB"),
+    best_candidate_3 = c("C1", "C1", "C2", "C3")
+  )
+  pp2_multi <- prepare_plot_2_fn(pp2_multi_in)
+  expect_identical(nrow(pp2_multi), 4L)
+  expect_equal(pp2_multi[sample == "S1" & peak_rt == 1]$peak_area, 10)
+  expect_equal(pp2_multi[sample == "S1" & peak_rt == 2]$peak_area, 20)
+  expect_equal(pp2_multi[sample == "S2"]$peak_area, c(20, 20))
+  # Force a shared hex color across two distinct legend labels
+  pp2_shared <- data.table::copy(pp2_multi)
+  pp2_shared[, color := factor(rep("#123456", nrow(pp2_shared)))]
+  p_shared <- plot_hist_conf_fn(
+    pp2_shared,
+    chromatogram = data.table::data.table(rtime = c(0, 5), intensity = c(0, 1)),
+    time_min = 0,
+    time_max = 5
+  )
+  gb_shared <- ggplot2::ggplot_build(p_shared)
+  expect_true(all(gb_shared$data[[2L]]$fill == "#123456"))
+  expect_identical(
+    length(unique(p_shared$scales$get_scales("fill")$palette.cache)),
+    0L
+  )
+
+  # 2. Structural level-2 selection with hyphenated pathway names
+  ph_hyph <- data.table::data.table(
+    parents = c("", "", "Polyketide-derived", "Polyketide-derived-Sub"),
+    ids = c(
+      "Polyketide-derived",
+      "Other",
+      "Polyketide-derived-Sub",
+      "Polyketide-derived-Sub :: Leaf"
+    ),
+    labels = c("Polyketide-derived", "Other", "Sub", "Leaf"),
+    sample = rep("s1", 4L),
+    species = rep("sp1", 4L),
+    values = c(10, 0, 10, 10)
+  )
+  pp_hyph <- prepare_plot_fn(ph_hyph)
+  expect_identical(nrow(pp_hyph), 1L)
+  expect_identical(as.character(pp_hyph$parents), "Polyketide-derived")
+  expect_identical(as.character(pp_hyph$ids), "Polyketide-derived-Sub")
+
+  # 3. make_chromatographiable() coerces character mass/XLogP cleanly
+  mc_fn <- utils::getFromNamespace("make_chromatographiable", "cascade")
+  mc_df <- data.table::data.table(
+    structure_id = c("A", "B", "C"),
+    structure_exact_mass = c("250.5", "not_a_number", "2000"),
+    structure_xlogp = c("2.1", "1.0", "2.0")
+  )
+  mc_out <- mc_fn(mc_df)
+  expect_identical(mc_out$structure_id, "A")
+
+  # 4. Short (< 3) and NA peak vectors in find_peaks_1d() and fit_single_peak()
+  expect_identical(
+    nrow(find_peaks_1d_fn(c(1, 2), bounds = TRUE)),
+    0L
+  )
+  expect_identical(find_peaks_1d_fn(c(1, 2), bounds = FALSE), integer(0L))
+  na_peak_y <- c(0, 1, NA_real_, 1, 0)
+  expect_identical(
+    find_peaks_1d_fn(na_peak_y, smooth_type = "none", bounds = FALSE),
+    integer(0L)
+  )
+  fit_single_fn <- utils::getFromNamespace("fit_single_peak", "cascade")
+  fit_na_raw <- fit_single_fn(c(2, 1, 3), c(NA, NA, NA), "raw", 10)
+  expect_identical(length(fit_na_raw), 7L)
+  expect_true(all(is.na(fit_na_raw)))
+  fit_na_g <- fit_single_fn(c(2, 1, 3), c(NA, NA, NA), "gaussian", 10)
+  expect_identical(length(fit_na_g), 8L)
+  expect_true(all(is.na(fit_na_g)))
+  fit_na_e <- fit_single_fn(c(2, 1, 3), c(NA, NA, NA), "egh", 10)
+  expect_identical(length(fit_na_e), 9L)
+  expect_true(all(is.na(fit_na_e)))
+
+  # 5. NA rtime in peaks_progress() and process_alignment_trace()
+  pp_na_rt_fn <- utils::getFromNamespace("peaks_progress", "cascade")
+  rt_na_df <- data.frame(
+    rtime = c(NA_real_, -1, 1, 2, 3, 4, 5),
+    intensity = c(100, 100, 0, 1, 10, 1, 0)
+  )
+  pk_na_rt <- pp_na_rt_fn(rt_na_df, fit = "raw")
+  expect_true(all(is.finite(pk_na_rt$rt_apex)))
+
+  pat_na <- process_alignment_trace_fn(
+    chromatogram_df = rt_na_df,
+    time_min = 0,
+    time_max = 6,
+    fourier_components = 0.5,
+    frequency = 1,
+    resample = 1,
+    intensity_floor = 0,
+    k2 = 250,
+    k4 = 1250000,
+    sigma = 0,
+    smoothing_width = 3,
+    baseline_method = "irls",
+    improve_signal = FALSE,
+    normalize_intensity = TRUE,
+    type = "improved"
+  )
+  expect_true(all(is.finite(pat_na$improved$rtime)))
+  expect_null(pat_na$baselined)
+
+  # 6. Trailing-pipe "foo|" returns "" (not "foo") for keep_pos >= 2L
+  split_pipe_fn <- utils::getFromNamespace("split_pipe_column", "cascade")
+  sel_pipe_fn <- utils::getFromNamespace("select_pipe_candidates", "cascade")
+  expect_identical(split_pipe_fn("foo|")[[1L]], c("foo", ""))
+  dt_tp <- data.table::data.table(a = "foo|", b = "1|2")
+  res_tp <- sel_pipe_fn(dt_tp, keep_rows = 1L, keep_pos = 2L)
+  expect_identical(res_tp$a, "")
+  expect_identical(res_tp$b, "2")
+
+  # 7. generate_tables() respects explicit file_negative with show_example=TRUE
+  # and enrich_tables_with_lotus() returns typed 0-row schema without fetch
+  enrich_fn <- utils::getFromNamespace("enrich_tables_with_lotus", "cascade")
+  empty_med <- data.table::data.table(
+    peak_id = integer(0L),
+    peak_rt = numeric(0L),
+    peak_area = numeric(0L),
+    feature_id = numeric(0L),
+    feature_rt = numeric(0L),
+    feature_mz = numeric(0L),
+    smiles_no_stereo = character(0L),
+    best_candidate_1 = character(0L),
+    best_candidate_2 = character(0L),
+    best_candidate_3 = character(0L),
+    score_final = numeric(0L),
+    best_candidate_organism = character(0L),
+    inchikey_connectivity_layer = character(0L)
+  )
+  enr_empty <- enrich_fn(empty_med, lotus_path = "/nonexistent/lotus.csv.gz")
+  expect_identical(nrow(enr_empty), 0L)
+  expect_identical(ncol(enr_empty), 14L)
+
+  tmp_neg_dir <- tempfile("cascade_neg_ex_")
+  on.exit(unlink(tmp_neg_dir, recursive = TRUE), add = TRUE)
+  dir.create(tmp_neg_dir, recursive = TRUE)
+  neg_f <- file.path(tmp_neg_dir, "neg.tsv")
+  data.table::fwrite(
+    data.table::data.table(
+      sample = "neg_sample",
+      peak_id = 999L,
+      peak_rt_min = 1.0,
+      peak_rt_apex = 1.5,
+      peak_rt_max = 2.0,
+      peak_area = 50,
+      feature_id = 123456L,
+      feature_rt = 1.5,
+      feature_mz = 300.1,
+      feature_area = 1000,
+      comparison_score = 0.9
+    ),
+    neg_f,
+    sep = "\t"
+  )
+  pti_fn <- utils::getFromNamespace("prepare_table_inputs", "cascade")
+  pti_res <- pti_fn(
+    annotations = NULL,
+    annotations_negative = NULL,
+    file_positive = NULL,
+    file_negative = neg_f,
+    min_confidence = 0,
+    show_example = TRUE
+  )
+  expect_identical(sum(pti_res$mode == "neg"), 0L)
+  expect_true(sum(pti_res$mode == "pos") > 0L)
+
+  # 8. process_compare_peaks(export_dir = NULL) and non-mutation of prelist
+  score_fn <- utils::getFromNamespace("score_peak_features", "cascade")
+  prelist_orig <- list(
+    list_df_features_with_peaks_long = list(
+      data.table::data.table(
+        id = "s1",
+        peak_id = 1L,
+        rt_min = 1.0,
+        rt_apex = 1.5,
+        rt_max = 2.0,
+        integral = 10,
+        feature_id = 1L,
+        rt = 1.5,
+        mz = 200,
+        area = 100
+      )
+    ),
+    list_chromato_peaks = list(list(rtime = c(1, 2), intensity = c(0, 1))),
+    list_rtr = list(cbind(rtmin = 60, rtmax = 120)),
+    list_mzr = list(list(cbind(mzmin = 199, mzmax = 201))),
+    df_features_without_peaks = data.table::data.table(
+      id = "s1",
+      peak_id = NA_integer_,
+      rt_min = NA_real_,
+      rt_apex = NA_real_,
+      rt_max = NA_real_,
+      integral = NA_real_,
+      feature_id = 2L,
+      rt = 5.0,
+      mz = 300,
+      area = 50
+    )
+  )
+  scored_out <- score_fn(
+    ms_data = list(
+      rt = c(60, 120),
+      mz = list(c(200), c(200)),
+      intensity = list(c(1), c(10))
+    ),
+    peaks_prelist = prelist_orig,
+    intensity_threshold = 0
+  )
+  expect_false(
+    "comparison_score" %in%
+      names(prelist_orig$list_df_features_with_peaks_long[[1L]])
+  )
+  expect_false(
+    "comparison_score" %in% names(prelist_orig$df_features_without_peaks)
+  )
+  expect_identical(nrow(scored_out$features_informed), 1L)
+  expect_identical(nrow(scored_out$features_not_informed), 1L)
+
+  res_no_exp <- process_compare_peaks(show_example = TRUE, export_dir = NULL)
+  expect_identical(nrow(res_no_exp$features_informed), 4078L)
+  expect_identical(nrow(res_no_exp$features_not_informed), 667L)
+
+  # 9. check_peaks_integration() apex markers sit on plotted trace
+  p_chk <- check_peaks_integration(show_example = TRUE)
+  pb_chk <- plotly::plotly_build(p_chk)
+  sig_x <- pb_chk$x$data[[1L]]$x
+  sig_y <- pb_chk$x$data[[1L]]$y
+  mk_x <- pb_chk$x$data[[2L]]$x
+  mk_y <- pb_chk$x$data[[2L]]$y
+  expected_mk_y <- stats::approx(
+    sig_x,
+    sig_y,
+    xout = mk_x,
+    rule = 2,
+    ties = mean
+  )$y
+  expect_equal(as.numeric(mk_y), expected_mk_y, tolerance = 1e-12)
+  expect_true(all(grepl("Fitted peak height:", pb_chk$x$data[[2L]]$text)))
 })

@@ -64,13 +64,30 @@ expect_identical(
 expect_identical(runmean_center(c(2, 4, 6), 10L), c(3, 4, 5))
 
 # Property: affine linearity of centered running mean
-set.seed(42L)
-x_rand <- rnorm(30L)
-expect_equal(
-  runmean_center(3.5 * x_rand - 7, 5L),
-  3.5 * runmean_center(x_rand, 5L) - 7,
-  tolerance = 1e-12
-)
+local({
+  old_seed <- if (exists(".Random.seed", envir = .GlobalEnv)) {
+    get(".Random.seed", envir = .GlobalEnv)
+  } else {
+    NULL
+  }
+  on.exit(
+    if (is.null(old_seed)) {
+      if (exists(".Random.seed", envir = .GlobalEnv)) {
+        rm(".Random.seed", envir = .GlobalEnv)
+      }
+    } else {
+      assign(".Random.seed", old_seed, envir = .GlobalEnv)
+    },
+    add = TRUE
+  )
+  set.seed(42L)
+  x_rand <- rnorm(30L)
+  expect_equal(
+    runmean_center(3.5 * x_rand - 7, 5L),
+    3.5 * runmean_center(x_rand, 5L) - 7,
+    tolerance = 1e-12
+  )
+})
 
 expect_identical(deriv_fn(c(1, 3, 4), c(2, 8, 6)), c(3, -2))
 expect_identical(middle_pts(c(1, 5, 6)), c(3, 5.5))
@@ -563,10 +580,6 @@ expect_identical(
 )
 
 # extract_chromatogram() named header mapping and unnamed positional mapping
-extract_chromatogram <- utils::getFromNamespace(
-  "extract_chromatogram",
-  "cascade"
-)
 df_c1 <- data.frame(rtime = c(1, 2), intensity = c(10, 20))
 df_c2 <- data.frame(rtime = c(1, 2), intensity = c(30, 40))
 ext_hdr <- extract_chromatogram(
@@ -628,7 +641,7 @@ expect_identical(
   0L
 )
 
-# Mutation-killing assertions for signal/chromatogram boundaries & defaults
+# Signal and chromatogram boundary & default assertions
 expect_identical(runmean_center(1:5, k = 1L), as.numeric(1:5))
 expect_identical(runmean_center(numeric(0L), k = 3L), numeric(0L))
 

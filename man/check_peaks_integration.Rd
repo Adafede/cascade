@@ -9,7 +9,7 @@ check_peaks_integration(
   features = NULL,
   detector = "cad",
   chromatogram = "baselined",
-  headers = c(bpi = "BasePeak_0", pda = "PDA#1_TotalAbsorbance_0", cad = "UV#1_CAD_1_0"),
+  headers = .default_headers(),
   min_area = 0.005,
   min_intensity = 10000,
   shift = 0.05,
@@ -127,7 +127,8 @@ boundaries.
 Detects, fits (via Exponential-Gaussian Hybrid or Gaussian nonlinear least
 squares), and trapezoidally integrates peaks in a detector chromatogram (CAD,
 BPI, or PDA), links them to MS features, and returns an interactive \code{plotly}
-visualization showing the signal, detected peak maxima, and start/end
+visualization showing the signal, detected peak maxima (positioned on the
+plotted trace with fitted peak heights in hover text), and start/end
 integration bounds.
 }
 \examples{

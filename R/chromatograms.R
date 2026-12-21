@@ -382,11 +382,7 @@ prepare_detector_stage <- function(
   file = NULL,
   detector = "cad",
   stage = "baselined",
-  headers = c(
-    "bpi" = "BasePeak_0",
-    "pda" = "PDA#1_TotalAbsorbance_0",
-    "cad" = "UV#1_CAD_1_0"
-  ),
+  headers = .default_headers(),
   show_example = FALSE,
   fourier_components = 0.01,
   time_min = 0.5,

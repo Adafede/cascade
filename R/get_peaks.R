@@ -24,6 +24,16 @@ find_peaks_1d <- function(
     smooth_type,
     c("gaussian", "box", "savgol", "mva", "tmva", "none")
   )
+  if (length(y) < 3L) {
+    if (!bounds) {
+      return(integer(0L))
+    }
+    return(data.frame(
+      pos = integer(0L),
+      lower = integer(0L),
+      upper = integer(0L)
+    ))
+  }
   if (smooth_window < 1) {
     smooth_window <- max(length(y) * smooth_window, 1)
   }
@@ -72,16 +82,6 @@ find_peaks_1d <- function(
   )
 
   nd <- length(d)
-  if (nd < 2L) {
-    if (!bounds) {
-      return(integer(0L))
-    }
-    return(data.frame(
-      pos = integer(0L),
-      lower = integer(0L),
-      upper = integer(0L)
-    ))
-  }
   sd <- sign(d)
   sharp <- which(sd[1:(nd - 1L)] > 0 & sd[2:nd] < 0)
   p_sharp <- sharp + 1L
@@ -121,7 +121,7 @@ find_peaks_1d <- function(
   }
 
   p12 <- sort(c(p_sharp, p_plat))
-  p <- p12[y[p12] > noise_threshold]
+  p <- p12[!is.na(y[p12]) & y[p12] > noise_threshold]
   if (!bounds) {
     return(p)
   }
@@ -364,6 +364,41 @@ fit_single_peak <- function(row_pos, y, fit, max_iter) {
   valid_obs <- !is.na(y_pk)
   x_obs <- peak_loc[valid_obs]
   y_obs <- y_pk[valid_obs]
+  if (length(y_obs) == 0L) {
+    return(switch(
+      fit,
+      "raw" = c(
+        rt = NA_real_,
+        start = NA_real_,
+        end = NA_real_,
+        sd = NA_real_,
+        FWHM = NA_real_,
+        height = NA_real_,
+        area = NA_real_
+      ),
+      "gaussian" = c(
+        rt = NA_real_,
+        start = NA_real_,
+        end = NA_real_,
+        sd = NA_real_,
+        FWHM = NA_real_,
+        height = NA_real_,
+        area = NA_real_,
+        r.squared = NA_real_
+      ),
+      "egh" = c(
+        rt = NA_real_,
+        start = NA_real_,
+        end = NA_real_,
+        sd = NA_real_,
+        tau = NA_real_,
+        FWHM = NA_real_,
+        height = NA_real_,
+        area = NA_real_,
+        r.squared = NA_real_
+      )
+    ))
+  }
   apex_obs <- which.max(y_obs)
 
   hh <- estimate_half_height_bounds(x_obs, y_obs, apex_obs, row_pos)

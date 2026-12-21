@@ -161,18 +161,19 @@ pp_empty <- prepare_plot(
 expect_identical(nrow(pp_empty), 0L)
 
 # 7 subgroups under 1 parent (exceeds 5 shades in microshades palette ->
-# triggers #00%04d fallback)
+# triggers hcl.colors overflow fallback)
 overflow_h <- data.table::data.table(
-  parents = rep("Terpenoids", 7L),
-  ids = paste0("Terpenoids-Sub", 1:7),
-  labels = paste0("Sub", 1:7),
-  values = seq(70, 10, by = -10),
-  sample = rep("s1", 7L),
-  species = rep("Swertia", 7L)
+  parents = c("", rep("Terpenoids", 7L)),
+  ids = c("Terpenoids", paste0("Terpenoids-Sub", 1:7)),
+  labels = c("Terpenoids", paste0("Sub", 1:7)),
+  values = c(sum(seq(70, 10, by = -10)), seq(70, 10, by = -10)),
+  sample = rep("s1", 8L),
+  species = rep("Swertia", 8L)
 )
 pp_over <- prepare_plot(overflow_h)
 expect_identical(nrow(pp_over), 7L)
-expect_true(any(grepl("^#00000", as.character(pp_over$color))))
+expect_true(all(grepl("^#[0-9A-Fa-f]{6}$", as.character(pp_over$color))))
+expect_identical(length(unique(as.character(pp_over$color))), 7L)
 
 # Plot with xlab = FALSE
 p_litt_no_xlab <- plot_histograms_litt(pp_over, label = "Sample", xlab = FALSE)
@@ -319,17 +320,20 @@ expect_true(666 %in% pp_other$group)
 expect_true(all(nzchar(as.character(pp_other$color))))
 
 # prepare_plot with >10 non-"Other" parents and >5 subgroups under "Other"
-# exercises NA_character_ palette overflow guards (#0000xx quickfix)
+# exercises hcl.colors overflow fallback
+ov_parents <- c(paste0("P", 1:11), "Other")
 pp_overflow_dt <- data.table::data.table(
-  parents = c(paste0("P", 1:11), rep("Other", 6L)),
-  ids = c(paste0("I", 1:11), paste0("O", 1:6)),
-  labels = c(paste0("L", 1:11), paste0("OL", 1:6)),
-  values = as.numeric(17:1),
-  sample = rep("s1", 17L),
-  species = rep("Swertia", 17L)
+  parents = c(rep("", 12L), paste0("P", 1:11), rep("Other", 6L)),
+  ids = c(ov_parents, paste0("I", 1:11), paste0("O", 1:6)),
+  labels = c(ov_parents, paste0("L", 1:11), paste0("OL", 1:6)),
+  values = c(as.numeric(17:7), sum(1:6), as.numeric(17:1)),
+  sample = rep("s1", 29L),
+  species = rep("Swertia", 29L)
 )
 pp_overflow <- prepare_plot(pp_overflow_dt)
-expect_true(any(grepl("^#0000", as.character(pp_overflow$color))))
+expect_identical(nrow(pp_overflow), 17L)
+expect_true(all(grepl("^#[0-9A-Fa-f]{6}$", as.character(pp_overflow$color))))
+expect_identical(length(unique(as.character(pp_overflow$color))), 17L)
 
 # Empty 0-row input to prepare_hierarchy(type = "analysis")
 ph_empty <- prepare_hierarchy(many_pathways_dt[0L], type = "analysis")
@@ -361,8 +365,8 @@ pr2_empty <- plot_results_2(list(
 expect_inherits(pr2_empty$sunburst_signal_based_duo, "plotly")
 expect_inherits(pr2_empty$sunburst_conf_signal_based_duo, "plotly")
 
-# 4-level hierarchy with rescale = TRUE has root sum == 1 (F21) and keeps tied
-# superclasses (F19)
+# 4-level hierarchy with rescale = TRUE has root sum == 1 and keeps tied
+# superclasses
 four_lvl_dt <- data.table::data.table(
   id = rep("s1", 6L),
   sample = rep("s1", 6L),
@@ -391,7 +395,7 @@ ph_4lvl <- prepare_hierarchy(
 expect_equal(sum(ph_4lvl[parents == ""]$values), 1.0, tolerance = 1e-12)
 expect_identical(nrow(ph_4lvl[parents == "Terpenoids"]), 5L)
 
-# >10 real pathways roll overflow pathways up into "Other" root (F19)
+# >10 real pathways roll overflow pathways up into "Other" root
 twelve_pw_dt <- data.table::data.table(
   id = rep("s1", 12L),
   sample = rep("s1", 12L),
@@ -420,7 +424,7 @@ ph_12pw <- prepare_hierarchy(
 expect_true("Other" %in% ph_12pw[parents == ""]$ids)
 expect_equal(sum(ph_12pw[parents == ""]$values), 1.0, tolerance = 1e-12)
 
-# Programmatic plotly branchvalues = "total" invariant verifier & D3 tests
+# Programmatic plotly branchvalues = "total" invariant verifier and CAD tests
 expect_valid_hierarchy_tree <- function(h, rescaled = FALSE) {
   expect_true(nrow(h) > 0L)
   keys <- unique(h[, list(sample, species)])
@@ -450,7 +454,7 @@ expect_valid_hierarchy_tree(ph_4lvl, rescaled = TRUE)
 expect_valid_hierarchy_tree(ph_12pw, rescaled = TRUE)
 expect_valid_hierarchy_tree(hp_multi$Swertia, rescaled = FALSE)
 
-# CAD peak-area splitting (D3): 1 peak (area = 100) with 4 correlated
+# CAD peak-area splitting: 1 peak (area = 100) with 4 correlated
 # features (3 in Pathway A, 1 in Pathway B, including two identical intensities)
 # attributes 75 to Pathway A and 25 to Pathway B, total root = 100.
 cad_split_dt <- data.table::data.table(
@@ -677,7 +681,7 @@ np_na_rt <- normalize_pseudo_plot_data(
 expect_true(all(is.finite(np_na_rt$dt$y_val)))
 expect_equal(np_na_rt$dt$y_val, 10, tolerance = 1e-12)
 
-# Mutation-killing assertions: notConfident dedup ordering, literature
+# Edge-case assertions: notConfident dedup ordering, literature
 # rescale=FALSE, and fractional weights in (0, 1)
 nc_dup_dt <- data.table::data.table(
   id = c("s1", "s1"),
@@ -783,3 +787,27 @@ h_empty_comp <- build_ids_h(
 )
 expect_identical(nrow(h_empty_comp$special), 1L)
 expect_true(all(is.na(h_empty_comp$special$species)))
+
+# drop_not_classified_sub() keeps non-leaf nodes and drops orphan leaves
+drop_nc_sub <- utils::getFromNamespace("drop_not_classified_sub", "cascade")
+nc_parent_tbl <- data.table::data.table(
+  parents = c("", "nc_parent"),
+  ids = c("nc_parent", "child_a"),
+  labels = c("notClassified sub", "ClassA"),
+  species = c("Swertia", "Swertia"),
+  sample = c("s1", "s1"),
+  values = c(5, 5)
+)
+expect_identical(drop_nc_sub(nc_parent_tbl), nc_parent_tbl)
+
+nc_orphan_tbl <- data.table::data.table(
+  parents = c("missing_parent", ""),
+  ids = c("nc_leaf", "root_a"),
+  labels = c("notClassified sub", "PathA"),
+  species = c("Swertia", "Swertia"),
+  sample = c("s1", "s1"),
+  values = c(2, 10)
+)
+nc_orphan_out <- drop_nc_sub(nc_orphan_tbl)
+expect_identical(nc_orphan_out$ids, "root_a")
+expect_identical(nc_orphan_out$values, 10)

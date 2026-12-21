@@ -238,6 +238,60 @@ local({
     pattern = "Network unreachable"
   )
 
+  # 2f. Non-MIME character timeout is rejected instead of mapped to Accept
+  expect_error(
+    query_wikidata(
+      "SELECT * WHERE {}",
+      timeout = "not-a-mime",
+      fallback = FALSE
+    ),
+    pattern = "`timeout` must be a single positive numeric value"
+  )
+
+  # 2g. Network/429 errors do not trigger a redundant TSV retry on same endpoint
+  state$err_calls <- 0L
+  assign(
+    "curl_download",
+    function(url, destfile, quiet = TRUE, mode = "wb", handle = NULL) {
+      state$err_calls <- state$err_calls + 1L
+      stop("HTTP error 429 Too Many Requests")
+    },
+    envir = curl_ns
+  )
+  expect_error(
+    query_wikidata("SELECT ?x WHERE {}", fallback = FALSE),
+    pattern = "Rate limited"
+  )
+  expect_identical(state$err_calls, 1L)
+
+  # 2h. TSV escape sequences (\\, \t, \n, \r, \") unescape in a single pass
+  state$call_idx <- 0L
+  assign(
+    "curl_download",
+    function(url, destfile, quiet = TRUE, mode = "wb", handle = NULL) {
+      state$call_idx <- state$call_idx + 1L
+      if (state$call_idx == 1L) {
+        writeLines("<html>Error</html>", destfile)
+      } else {
+        esc_row <- paste0(
+          "<http://www.wikidata.org/entity/Q1>\t",
+          '"a\\\\nb\\nc\\td\\re\\"f"@en'
+        )
+        writeLines(
+          c("?taxon\t?label", esc_row),
+          destfile
+        )
+      }
+      invisible(destfile)
+    },
+    envir = curl_ns
+  )
+  res_tsv_esc <- query_wikidata(
+    "SELECT ?taxon ?label WHERE {}",
+    fallback = FALSE
+  )
+  expect_identical(res_tsv_esc$label, "a\\nb\nc\td\re\"f")
+
   expect_error(
     taxon_name_to_qid(123),
     pattern = "`taxon_name` must be a single non-missing character string"
@@ -312,24 +366,32 @@ local({
   expect_identical(taxon_name_to_qid("NonExistentTaxon"), character(0L))
 
   # Backslashes and quotes in taxon names are escaped in the SPARQL literal
-  query_store <- new.env()
-  orig_qw <- get("query_wikidata", envir = asNamespace("cascade"))
-  make_capture <- function(store) {
-    force(store)
-    function(sparql_query, ...) {
-      store$q <- sparql_query
-      data.frame(taxon = character(0L))
+  local({
+    query_store <- new.env(parent = emptyenv())
+    cas_ns <- asNamespace("cascade")
+    orig_qw <- get("query_wikidata", envir = cas_ns)
+    make_capture <- function(store) {
+      force(store)
+      function(sparql_query, ...) {
+        store$q <- sparql_query
+        data.frame(taxon = character(0L))
+      }
     }
-  }
-  unlockBinding("query_wikidata", asNamespace("cascade"))
-  assign(
-    "query_wikidata",
-    make_capture(query_store),
-    envir = asNamespace("cascade")
-  )
-  taxon_name_to_qid('a\\" } #')
-  assign("query_wikidata", orig_qw, envir = asNamespace("cascade"))
-  expect_true(grepl('wdt:P225 "a\\\\\\" } #"', query_store$q, fixed = TRUE))
+    unlockBinding("query_wikidata", cas_ns)
+    on.exit(
+      {
+        if (bindingIsLocked("query_wikidata", cas_ns)) {
+          unlockBinding("query_wikidata", cas_ns)
+        }
+        assign("query_wikidata", orig_qw, envir = cas_ns)
+        lockBinding("query_wikidata", cas_ns)
+      },
+      add = TRUE
+    )
+    assign("query_wikidata", make_capture(query_store), envir = cas_ns)
+    taxon_name_to_qid('a\\" } #')
+    expect_true(grepl('wdt:P225 "a\\\\\\" } #"', query_store$q, fixed = TRUE))
+  })
 
   assign(
     "curl_download",
@@ -389,6 +451,24 @@ local({
   expect_true(grepl(">= 1950 )", qp_def$Swertia, fixed = TRUE))
   expect_true(grepl("<= 2025 )", qp_def$Swertia, fixed = TRUE))
   expect_true(grepl("LIMIT 500$", qp_def$Swertia))
+
+  # 5c. Reject malformed QIDs and integer string arguments
+  expect_error(
+    queries_progress(list(Bad = "Q158572; DROP")),
+    pattern = "taxon_qid"
+  )
+  expect_error(
+    queries_progress(list(Swertia = "Q158572"), start = "1950) || (1==1"),
+    pattern = "`start`"
+  )
+  expect_error(
+    queries_progress(list(Swertia = "Q158572"), end = "-5"),
+    pattern = "`end`"
+  )
+  expect_error(
+    queries_progress(list(Swertia = "Q158572"), limit = "100 UNION"),
+    pattern = "`limit`"
+  )
 })
 
 sc_mock <- data.table::data.table(

@@ -259,7 +259,7 @@ apply_acn_correction <- function(
     stop("`acn_start` must be <= `acn_end`.", call. = FALSE)
   }
   validate_scalar_numeric(acn_hold, "acn_hold", min = 0)
-  out <- data.table::copy(data.table::as.data.table(dt))
+  out <- as_dt_copy(dt)
   if (nrow(out) == 0L) {
     return(out)
   }

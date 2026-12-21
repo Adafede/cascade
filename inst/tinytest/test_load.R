@@ -488,7 +488,7 @@ local({
     list(rt = numeric(0L), mz = list(), intensity = list())
   )
 
-  # 7d. mzML chromatogram time-array unit conversion (F28) & polarity (F29)
+  # 7d. mzML chromatogram time-array unit conversion and polarity filtering
   # 64-bit floats: c(60, 120) -> AAAAAAAATkAAAAAAAABeQA==
   # 64-bit floats: c(1, 2) -> AAAAAAAA8D8AAAAAAAAAQA==
   # 64-bit floats: 100 -> AAAAAAAAWUA=, 10 -> AAAAAAAAJEA=

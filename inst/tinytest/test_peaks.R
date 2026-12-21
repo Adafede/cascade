@@ -353,7 +353,7 @@ pp_flat <- preprocess_peaks(
 expect_identical(length(pp_flat$list_df_features_with_peaks_long), 0L)
 expect_identical(nrow(pp_flat$df_features_without_peaks), 1L)
 
-# Shifted feature-to-peak overlap join (D2): narrow peak in [4.6, 5.4] with
+# Shifted feature-to-peak overlap join: narrow peak in [4.6, 5.4] with
 # shift = 2.0 shifts the MS overlap window to [6.6, 7.4], matching [6.8, 7.2]
 # and excluding unshifted [4.8, 5.2]
 y_narrow <- ifelse(
@@ -447,7 +447,7 @@ expect_identical(safe_cor(c(1, NA_real_), c(2, 3)), 0)
 expect_identical(safe_cor(c(1e308, -1e308, 0), c(1e308, -1e308, 1)), 0)
 expect_equal(safe_cor(c(1, 2), c(1, 2)), 1, tolerance = 1e-12)
 
-# Mutation-killing assertions: 1-pt trapz, 1-pt prepare_peaks, empty
+# Boundary assertions: 1-pt trapz, 1-pt prepare_peaks, empty
 # normalize_chromato, and empty compare_peaks
 expect_identical(trapz_integral(1, 5), 0)
 expect_identical(trapz_integral(numeric(0L), numeric(0L)), 0)
@@ -459,7 +459,6 @@ nc_empty <- normalize_chromato(
 )
 expect_identical(nrow(nc_empty), 0L)
 expect_identical(attr(nc_empty, "rt_bounds"), numeric(0L))
-compare_peaks <- utils::getFromNamespace("compare_peaks", "cascade")
 expect_identical(
   compare_peaks(
     1L,
@@ -468,3 +467,95 @@ expect_identical(
   ),
   list()
 )
+
+# extract_ms_progress() filters NA rtime scans and handles partial/all-NA m/z
+ms_na_list <- list(
+  rt = c(NA_real_, 60, 62, 64),
+  mz = list(
+    c(100),
+    c(NA_real_, 150.0, 200.0),
+    c(NA_real_, NA_real_),
+    c(150.0, 200.0)
+  ),
+  intensity = list(c(10), c(5, 40, 20), c(1, 2), c(80, 10))
+)
+ext_na <- extract_ms_progress(
+  1L,
+  ms_data = ms_na_list,
+  rts = list(matrix(c(55, 65), nrow = 1L)),
+  mzs = list(list(matrix(c(149.9, 150.1), nrow = 1L))),
+  intensity_threshold = 0
+)
+expect_equal(ext_na[[1L]][[1L]]$rtime, c(0, 1), tolerance = 1e-12)
+expect_equal(ext_na[[1L]][[1L]]$intensity, c(0, 1), tolerance = 1e-12)
+
+# preprocess_peaks() handles unsorted df_xy and empty slice guard
+pp_df_xy_unsorted <- df_xy_synth[rev(seq_len(nrow(df_xy_synth))), ]
+pp_unsorted <- preprocess_peaks(
+  detector = "cad",
+  df_features = feat_ov,
+  df_long = df_long_synth,
+  df_xy = pp_df_xy_unsorted,
+  shift = 0,
+  min_area = 0.01,
+  fit = "gaussian"
+)
+expect_identical(
+  pp_unsorted$list_chromato_peaks,
+  pp_ov$list_chromato_peaks
+)
+expect_identical(
+  pp_unsorted$list_df_features_with_peaks_long,
+  pp_ov$list_df_features_with_peaks_long
+)
+
+local({
+  orig <- utils::getFromNamespace("peaks_progress", "cascade")
+  ns <- asNamespace("cascade")
+  unlockBinding("peaks_progress", ns)
+  on.exit(
+    {
+      assign("peaks_progress", orig, envir = ns)
+      lockBinding("peaks_progress", ns)
+    },
+    add = TRUE
+  )
+  assign(
+    "peaks_progress",
+    function(...) {
+      data.table::data.table(
+        peak_id = 1L,
+        peak_max = 1.0,
+        rt_apex = 99.5,
+        rt_min = 99.0,
+        rt_max = 100.0
+      )
+    },
+    envir = ns
+  )
+  pp_gap_long_out <- data.table::data.table(
+    id = c("s1", "s1"),
+    rt_1 = c(99.0, 100.0),
+    rt_2 = c(99.0, 100.0),
+    intensity = c(1.0, 1.0)
+  )
+  pp_gap_feat_out <- data.table::data.table(
+    id = "s1",
+    feature_id = 1L,
+    mz = 200.0,
+    rt = 99.5,
+    intensity = 100,
+    rt_1 = 99.0,
+    rt_2 = 100.0
+  )
+  data.table::setkey(pp_gap_feat_out, rt_1, rt_2)
+  res_empty <- preprocess_peaks(
+    detector = "cad",
+    df_features = pp_gap_feat_out,
+    df_long = pp_gap_long_out,
+    df_xy = df_xy_synth,
+    shift = 0,
+    min_area = 0
+  )
+  expect_identical(length(res_empty$list_chromato_peaks[[1L]]$rtime), 0L)
+})

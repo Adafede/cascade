@@ -129,13 +129,33 @@ configure_sparql_handle <- function(
 #' @keywords internal
 #' @noRd
 clean_sparql_tsv_literals <- function(dt) {
+  unescape_tsv <- function(v) {
+    esc_idx <- which(!is.na(v) & grepl("\\", v, fixed = TRUE))
+    if (length(esc_idx) == 0L) {
+      return(v)
+    }
+    esc_map <- c(
+      '\\"' = '"',
+      "\\t" = "\t",
+      "\\n" = "\n",
+      "\\r" = "\r",
+      "\\\\" = "\\"
+    )
+    hits <- gregexpr('\\\\["tnr\\\\]', v[esc_idx])
+    regmatches(v[esc_idx], hits) <- lapply(
+      regmatches(v[esc_idx], hits),
+      function(toks) unname(esc_map[toks])
+    )
+    v
+  }
+
   data.table::setnames(dt, sub("^\\?", "", names(dt)))
   if (nrow(dt) > 0L) {
     for (j in which(vapply(dt, is.character, logical(1L)))) {
       v <- dt[[j]]
       v <- sub("^<(.+)>$", "\\1", v)
       v <- sub('^"(.*)"(@[a-zA-Z0-9-]+|\\^\\^<[^>]+>)?$', "\\1", v)
-      v <- gsub('\\"', '"', v, fixed = TRUE)
+      v <- unescape_tsv(v)
       data.table::set(dt, j = j, value = v)
     }
   }
@@ -225,7 +245,32 @@ format_endpoint_error <- function(err) {
   }
 }
 
+#' Test whether an endpoint error is a parse/format error warranting TSV retry
+#'
+#' @keywords internal
+#' @noRd
+is_sparql_format_error <- function(err) {
+  msg <- conditionMessage(err)
+  grepl(
+    paste(
+      "non-tabular response",
+      "empty response",
+      "fread",
+      "parse",
+      "format",
+      "column",
+      "quote",
+      sep = "|"
+    ),
+    msg,
+    ignore.case = TRUE
+  )
+}
+
 #' Execute a SPARQL query against one endpoint with CSV->TSV retry
+#'
+#' Retries with TSV only on parse, format, empty, or non-tabular responses;
+#' rate-limit (HTTP 429), timeout, and network errors propagate directly.
 #'
 #' @keywords internal
 #' @noRd
@@ -255,6 +300,9 @@ execute_sparql_endpoint <- function(
       use_post = use_post
     ),
     error = function(e) {
+      if (!is_sparql_format_error(e)) {
+        stop(e)
+      }
       message(
         "CSV attempt failed on ",
         ep,
@@ -281,7 +329,13 @@ execute_sparql_endpoint <- function(
 #' @keywords internal
 #' @noRd
 normalize_legacy_query_args <- function(timeout, headers, fallback) {
-  if (is.character(timeout) && length(timeout) == 1L && is.null(headers)) {
+  if (
+    is.character(timeout) &&
+      length(timeout) == 1L &&
+      !is.na(timeout) &&
+      grepl("/", timeout, fixed = TRUE) &&
+      is.null(headers)
+  ) {
     headers <- timeout
     timeout <- 3600L
   }

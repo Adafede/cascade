@@ -9,14 +9,14 @@ unit, regression, and offline integration testing. Test files live in
   | File                                  | Scope                                                                                                                                                                                                                                                |
   | ---                                   | ---                                                                                                                                                                                                                                                  |
   | `inst/tinytest/test_cascade.R`        | End-to-end integration tests across the exported workflow functions using bundled examples and offline fixtures                                                                                                                                      |
-  | `inst/tinytest/test_bugs.R`           | Regression tests for edge-case bugs in `compare_peaks()` and `get_peaks()`                                                                                                                                                                           |
+  | `inst/tinytest/test_bugs.R`           | Regression tests for edge-case bugs across peak detection, alignment, plots, tables, and SPARQL handling                                                                                                                                             |
   | `inst/tinytest/test_signal.R`         | Signal processing (`runmean_center`, `deriv`, `second_der`, `filter_fft`, `signal_sharpening`, `improve_signal`, `baseline_chromatogram`, `normalize_chromatograms_list`, `extract_chromatogram`, `preprocess_chromatograms`)                        |
   | `inst/tinytest/test_peaks.R`          | Peak integration, RT/m/z window preparation, MS1 XIC extraction, and `compare_peaks()`                                                                                                                                                               |
-  | `inst/tinytest/test_get_peaks.R`      | Chromatographic peak detection (`find_peaks`, Gaussian/EGH/raw fitting, smoothing kernels, `sd.max`, time unit scaling)                                                                                                                              |
+  | `inst/tinytest/test_get_peaks.R`      | Chromatographic peak detection (`find_peaks_1d`, Gaussian/EGH/raw fitting, smoothing kernels, `sd.max`, time unit scaling)                                                                                                                           |
   | `inst/tinytest/test_load.R`           | Data loaders and cache management (`check_export_dir`, `fread_gz`, `get_zenodo_file`, `load_annotations`, `load_chromatograms`, `load_features*`, `load_ms_data`, `parse_ms_spectra`)                                                                |
   | `inst/tinytest/test_query_wikidata.R` | SPARQL client (`query_wikidata`), HTTP GET/POST, TSV quote/header handling, QLever failover, `queries_progress()`, `tables_progress()`, `format_gt()`, `molinfo()`, and `taxon_name_to_qid()`                                                        |
   | `inst/tinytest/test_annotations.R`    | Order-preserving `data.table` joins (`dt_left_join`, `dt_inner_join`), `keep_best_candidates()`, `make_confident()`, `make_other()`, `no_other()`, `make_no_stereo()`, `make_chromatographiable()`, and `prepare_comparison()`                       |
-  | `inst/tinytest/test_hierarchy.R`      | Taxonomic/chemical hierarchy builders (`fct_reorder2_base`, `dense_rank_base`, `prepare_hierarchy`, `hierarchies_progress`, `hierarchies_grouped_progress`, `prepare_plot`, `prepare_plot_2`, `plot_results_2`, `treemaps_progress`)                 |
+  | `inst/tinytest/test_hierarchy.R`      | Taxonomic/chemical hierarchy builders (`fct_reorder2_base`, `prepare_hierarchy`, `drop_not_classified_sub`, `hierarchies_progress`, `hierarchies_grouped_progress`, `prepare_plot`, `prepare_plot_2`, `plot_results_2`, `treemaps_progress`)         |
   | `inst/tinytest/test_workflows.R`      | High-level workflow branches (`check_chromatograms_alignment`, `check_peaks_integration`, `process_compare_peaks`, `generate_pseudochromatograms`, `generate_tables`, `generate_ids`, `prepare_tima_annotations`, `plot_tima`) with offline fixtures |
 
 All tests run offline: network download tests isolate `R_USER_CACHE_DIR` in a
@@ -78,7 +78,7 @@ older installed library:
 ```r
 pkgload::load_all(".", export_all = FALSE, helpers = FALSE, quiet = TRUE)
 stopifnot(length(lintr::lint_package()) == 0L)
-stopifnot(nrow(spelling::spell_check_package()) == 0L)
+stopifnot(nrow(spelling::spell_check_package(vignettes = TRUE)) == 0L)
 ```
 
 ## Measuring Test Coverage

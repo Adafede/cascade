@@ -3,7 +3,7 @@
 #' @keywords internal
 #' @noRd
 load_lotus_classified <- function(
-  lotus_path = "data/source/libraries/lotus.csv.gz"
+  lotus_path = .default_lotus_path()
 ) {
   fetch_lotus_file(lotus_path)
 
@@ -89,7 +89,7 @@ build_ids_hierarchies <- function(tables, comparison = NULL) {
   message("... combining")
   if (length(hierarchies_grouped) > 0L) {
     names(hierarchies_grouped) <- ifelse(
-      grepl("\\W+", names(hierarchies_grouped)),
+      grepl("[[:space:]]", names(hierarchies_grouped)),
       names(hierarchies_grouped),
       paste(names(hierarchies_grouped), "grouped", sep = "_")
     )
@@ -111,7 +111,7 @@ build_ids_hierarchies <- function(tables, comparison = NULL) {
       )
       prepare_literature_hierarchy(
         spec_dt,
-        full_species_name = all(grepl("\\W+", comparison))
+        full_species_name = all(grepl("[[:space:]]", comparison))
       )
     } else {
       empty_literature_hierarchy()

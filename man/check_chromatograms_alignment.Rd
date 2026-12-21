@@ -15,7 +15,7 @@ check_chromatograms_alignment(
   frequency = 1,
   resample = 1,
   chromatograms = c("bpi_pos", "cad_pos", "pda_pos"),
-  headers = c(bpi = "BasePeak_0", pda = "PDA#1_TotalAbsorbance_0", cad = "UV#1_CAD_1_0"),
+  headers = .default_headers(),
   type = "baselined",
   normalize_intensity = TRUE,
   normalize_time = FALSE,

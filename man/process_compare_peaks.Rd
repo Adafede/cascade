@@ -9,7 +9,7 @@ process_compare_peaks(
   features = NULL,
   type = "baselined",
   detector = "cad",
-  headers = c(bpi = "BasePeak_0", pda = "PDA#1_TotalAbsorbance_0", cad = "UV#1_CAD_1_0"),
+  headers = .default_headers(),
   export_dir = "data/interim/peaks",
   show_example = FALSE,
   fourier_components = 0.01,
@@ -50,8 +50,8 @@ process_compare_peaks(
 \item{headers}{Named character vector mapping detector types (\code{"bpi"},
 \code{"pda"}, \code{"cad"}) to \code{.mzML} chromatogram IDs.}
 
-\item{export_dir}{Directory where the output \code{.tsv} files are written.
-Default is \code{"data/interim/peaks"}.}
+\item{export_dir}{Directory where the output \code{.tsv} files are written, or
+\code{NULL} to skip writing files. Default is \code{"data/interim/peaks"}.}
 
 \item{show_example}{Logical; use the bundled example data. Default is
 \code{FALSE}.}
@@ -136,8 +136,8 @@ Extracts MS1 ion chromatograms (XICs) for all features falling within
 detected and trapezoidally integrated chromatographic peaks (e.g., CAD, PDA,
 or BPI), computes window-preserving interpolated Pearson correlation
 similarity scores between each feature's XIC profile and the corresponding
-detector peak profile, and exports both peak-informed and non-informed
-feature tables as TSV files.
+detector peak profile, and optionally exports both peak-informed and
+non-informed feature tables as TSV files.
 }
 \examples{
 \donttest{

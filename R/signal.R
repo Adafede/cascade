@@ -236,16 +236,17 @@ estimate_rt_shift <- function(
   }
   grid <- seq(t_min, t_max, by = grid_step)
   ng <- length(grid)
-  y_ref <- stats::approx(ref_rt, ref_int, xout = grid, rule = 2)$y
-  y_tgt <- stats::approx(tgt_rt, tgt_int, xout = grid, rule = 2)$y
+  y_ref <- stats::approx(ref_rt, ref_int, xout = grid, rule = 2, ties = mean)$y
+  y_tgt <- stats::approx(tgt_rt, tgt_int, xout = grid, rule = 2, ties = mean)$y
   y_ref <- y_ref - mean(y_ref, na.rm = TRUE)
   y_tgt <- y_tgt - mean(y_tgt, na.rm = TRUE)
   if (stats::sd(y_ref) == 0 || stats::sd(y_tgt) == 0) {
     return(0)
   }
-  n_pad <- 2L * ng
-  f_ref <- stats::fft(c(y_ref, rep(0, ng)))
-  f_tgt <- stats::fft(c(y_tgt, rep(0, ng)))
+  n_pad <- stats::nextn(2L * ng)
+  pad_len <- n_pad - ng
+  f_ref <- stats::fft(c(y_ref, rep(0, pad_len)))
+  f_tgt <- stats::fft(c(y_tgt, rep(0, pad_len)))
   xc <- Re(stats::fft(f_ref * Conj(f_tgt), inverse = TRUE)) / n_pad
   max_lag <- min(ng - 1L, max(1L, as.integer(round(max_shift / grid_step))))
   pos_lags <- seq.int(0L, max_lag)
@@ -330,7 +331,8 @@ improve_signal <- function(
   f <- stats::approxfun(
     x = rtime_valid,
     y = intensity_fourier,
-    rule = 2
+    rule = 2,
+    ties = mean
   )
 
   time <- seq(
