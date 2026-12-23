@@ -278,7 +278,7 @@ build_pseudochromatogram_plot <- function(
   legend_title,
   time_min,
   time_max,
-  legend_guide = ggplot2::waiver()
+  legend_guide = "legend"
 ) {
   ggplot2::ggplot() +
     ggplot2::geom_line(
