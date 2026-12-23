@@ -2,6 +2,31 @@
 
 ## Breaking changes
 
+- `sd_max` is now in seconds instead of grid samples. At the default 1 Hz grid
+  the two are equal, so default results are unchanged; with
+  `improve_signal = FALSE` or the `"original"` stage (native detector sampling)
+  real peaks are no longer discarded.
+- The `"original"` stage is cropped to `[time_min, time_max]` like the other
+  stages.
+- `generate_tables()` gains `min_similarity_filter = 0.8`: a feature annotates
+  its peak only when its XIC correlates with it. Peaks without such a feature
+  are left out; previously each peak took its best-scored annotation whatever
+  the correlation.
+- Chemical classes are no longer truncated to the first alternative. A
+  multi-class label (`"A or B"`) is kept whole, and candidates tied at the top
+  rank contribute all of their classes; the structure is still the first of
+  the tied candidates.
+- The `peaks_maj` treemap and the confident sunburst of
+  `generate_pseudochromatograms()` split each peak's area across all of its
+  correlated features before dropping those without a confident annotation, so
+  a confident feature no longer takes the whole peak.
+
+## New features
+
+- `generate_pseudochromatograms()` gains `taxonomic_tiers`, the biological
+  score bounds of the "Already reported in" tiers, for TIMA runs with
+  non-default weights.
+
 - `generate_pseudochromatograms()` no longer accepts `shift`; it was ignored.
 
 ## Bug fixes
