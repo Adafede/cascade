@@ -3,7 +3,7 @@
 ## Where to check first
 
 1. Read the package overview in [README.md](../README.md) and the vignettes at
-   <https://adafede.github.io/cascade/articles/>.
+   <https://adafede.github.io/cascade/>.
 2. Check open and closed issues at <https://github.com/adafede/cascade/issues>
    to see whether the problem has already been reported or fixed.
 
