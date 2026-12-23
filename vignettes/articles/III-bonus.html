@@ -386,10 +386,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </header>
 
 
-<p>This vignette describes some additional bonus helper functions. A lot of it is based on previous work done in the frame of the <a href="https://doi.org/10.7554/eLife.70780">LOTUS initiative</a>.</p>
+<p><code>generate_ids()</code> summarizes which compounds have been reported in given taxa, using the <a href="https://doi.org/10.7554/eLife.70780">LOTUS initiative</a> data on Wikidata. It needs network access. The counts are reported structure-organism pairs, not amounts: a class is large when it has been studied a lot.</p>
 <section id="quick-overview-of-the-literature" class="level2">
 <h2 class="anchored" data-anchor-id="quick-overview-of-the-literature">Quick overview of the literature</h2>
-<p>To check (and eventually compare to your own results) what is known in the literature about different organisms:</p>
+<p><code>no_stereo = TRUE</code> counts stereoisomers as one structure, and <code>filter_ms_conditions = TRUE</code> keeps structures in the mass (50 to 1500 Da) and lipophilicity (XLogP -1 to 6) range of a typical LC-MS run:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>bonus_plots_list <span class="ot">&lt;-</span> <span class="fu">generate_ids</span>(</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">taxa =</span> <span class="fu">c</span>(<span class="st">"Swertia"</span>, <span class="st">"Kopsia"</span>, <span class="st">"Ginkgo"</span>),</span>
@@ -438,8 +438,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </div>
 </div>
-<p>We hope you enjoyed using <strong>CASCADE</strong> and are pleased to hear from you!</p>
-<p>For any remark or suggestion, please <a href="https://github.com/adafede/cascade/issues">file an issue</a> or feel free to contact us directly.</p>
+<p>For remarks or suggestions, please <a href="https://github.com/adafede/cascade/issues">file an issue</a>.</p>
 
 
 </section>

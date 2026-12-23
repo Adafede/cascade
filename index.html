@@ -326,6 +326,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <li><a href="#input-requirements" id="toc-input-requirements" class="nav-link" data-scroll-target="#input-requirements">Input Requirements</a></li>
   <li><a href="#installation" id="toc-installation" class="nav-link" data-scroll-target="#installation">Installation</a></li>
   <li><a href="#quickstart" id="toc-quickstart" class="nav-link" data-scroll-target="#quickstart">Quickstart</a></li>
+  <li><a href="#reading-the-results" id="toc-reading-the-results" class="nav-link" data-scroll-target="#reading-the-results">Reading the Results</a></li>
   <li><a href="#scope-and-limitations" id="toc-scope-and-limitations" class="nav-link" data-scroll-target="#scope-and-limitations">Scope and Limitations</a></li>
   <li><a href="#citations-and-dependencies" id="toc-citations-and-dependencies" class="nav-link" data-scroll-target="#citations-and-dependencies">Citations and Dependencies</a></li>
   </ul></li>
@@ -400,6 +401,15 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a><span class="fu">prepare_tima_annotations</span>(<span class="at">show_example =</span> <span class="cn">TRUE</span>) <span class="sc">|&gt;</span></span>
 <span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">plot_tima</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>Further step-by-step examples are available in the <a href="https://adafede.github.io/cascade/vignettes/cascade.html">get started vignette</a>.</p>
+</section>
+<section id="reading-the-results" class="level2">
+<h2 class="anchored" data-anchor-id="reading-the-results">Reading the Results</h2>
+<ul>
+<li>Peak areas are semi-quantitative: relative areas on the detector trace, not concentrations.</li>
+<li>A feature is attributed to a detector peak when its MS1 ion chromatogram correlates with the peak shape (<code>comparison_score</code>, at least <code>0.8</code> by default). Several features can match one peak; its area is then split equally among them.</li>
+<li>Annotations come from TIMA and are putative. Those scoring below <code>min_confidence</code>, or with different structures tied at the top rank, are reported as not confident rather than as a structure.</li>
+<li><code>generate_tables()</code> lists only peaks with a correlated feature, and its <code>Peak Area [%]</code> is relative to the listed peaks.</li>
+</ul>
 </section>
 <section id="scope-and-limitations" class="level2">
 <h2 class="anchored" data-anchor-id="scope-and-limitations">Scope and Limitations</h2>
