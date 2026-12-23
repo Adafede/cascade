@@ -241,6 +241,9 @@ p_taxo_neg <- plot_histograms_taxo(
   time_max = 6
 )
 expect_inherits(p_taxo_neg, "ggplot")
+expect_true(
+  "Species" %in% ggplot2::get_guide_data(p_taxo_neg, "fill")$.label
+)
 
 h_swertia <- hp_multi$Swertia
 h_gentiana <- data.table::copy(h_swertia)

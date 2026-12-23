@@ -32,6 +32,8 @@
 
 ## Bug fixes
 
+- The taxonomic occurrence pseudochromatograms show their "Already reported
+  in" legend again.
 - A truncated or corrupt `.gz` input (for example an interrupted copy of the
   LOTUS snapshot) is now an error; it was previously read as a shorter table
   without any message.

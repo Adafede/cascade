@@ -121,6 +121,8 @@ plots_list$plots_1$histograms_unique_conf_maj
 ```{r}
 #| label: unique-minor
 #| warning: false
+#| fig-width: 12
+#| fig-height: 10
 #| dev: svglite
 
 plots_list$plots_1$histograms_unique_conf_min
