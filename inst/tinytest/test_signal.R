@@ -194,6 +194,20 @@ expect_equal(
   0.06,
   tolerance = 1e-12
 )
+df_shift_late <- data.frame(
+  rtime = t_shift_grid + 0.06,
+  intensity = y_shift_ref
+)
+expect_equal(
+  estimate_rt_shift(
+    df_shift_ref,
+    df_shift_late,
+    max_shift = 0.2,
+    grid_step = 0.01
+  ),
+  -0.06,
+  tolerance = 1e-12
+)
 expect_identical(
   estimate_rt_shift(
     data.frame(rtime = c(1, 2), intensity = c(5, 5)),

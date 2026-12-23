@@ -759,6 +759,10 @@ sel_out <- select_pipe_candidates(
   keep_pos = c(3L, 1L)
 )
 expect_identical(sel_out$smiles, c("CCO", "CCC"))
+expect_identical(
+  select_pipe_candidates(sel_dt, keep_rows = 1L, keep_pos = 1L)$smiles,
+  "C=C"
+)
 expect_identical(sel_out$formula, c(NA_character_, "C3H8"))
 
 # filter_tima_candidates: 0-row early return
