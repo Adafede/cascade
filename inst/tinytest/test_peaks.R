@@ -559,3 +559,10 @@ local({
   )
   expect_identical(length(res_empty$list_chromato_peaks[[1L]]$rtime), 0L)
 })
+
+# `sd_max` is in seconds: a 6 s wide peak sampled at 20 Hz is kept.
+rt_20hz <- seq(0, 4, by = 1 / 1200)
+pk_20hz <- peaks_progress(
+  data.frame(rtime = rt_20hz, intensity = stats::dnorm(rt_20hz, 2, 0.1))
+)
+expect_equal(pk_20hz$rt_apex, 2, tolerance = 1e-3)

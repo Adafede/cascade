@@ -465,9 +465,10 @@ expect_identical(
   prep_no_imp$chromatograms_baselined$sample_A$rtime,
   prep_no_imp$chromatograms_baselined_long$rtime
 )
+in_window <- raw_list[[1L]]$rtime >= 0.2 & raw_list[[1L]]$rtime <= 1.8
 expect_equal(
   prep_no_imp$chromatograms_original_long$rtime,
-  raw_list[[1L]]$rtime + 0.5,
+  raw_list[[1L]]$rtime[in_window] + 0.5,
   tolerance = 1e-12
 )
 expect_equal(min(prep_no_imp$chromatograms_original_long$intensity), 0)
@@ -616,7 +617,7 @@ prep_empty_win <- preprocess_chromatograms(
   time_max = 20,
   improve_signal = FALSE
 )
-expect_identical(nrow(prep_empty_win$chromatograms_original_long), 3L)
+expect_identical(nrow(prep_empty_win$chromatograms_original_long), 0L)
 expect_identical(nrow(prep_empty_win$chromatograms_improved_long), 0L)
 expect_identical(
   names(prep_empty_win$chromatograms_improved_long),

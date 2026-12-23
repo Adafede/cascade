@@ -133,8 +133,8 @@ plot_peak_detection <- function(df1, df2, fun) {
 #'   applied before and after each differentiation. Default is `8`.
 #' @param baseline_method Baseline correction method passed to
 #'   [baseline::baseline()]. Default is `"peakDetection"`.
-#' @param sd_max Peaks whose fitted standard deviation exceeds this many grid
-#'   samples are discarded. Default is `50`.
+#' @param sd_max Peaks whose fitted standard deviation exceeds this many
+#'   seconds are discarded. Default is `50`.
 #' @param max_iter Maximum [stats::nlminb()] iterations per peak fit; `0` keeps
 #'   the analytical initial estimates. Default is `1000`.
 #' @param noise_threshold Peak apexes with intensity `<=` this value, in units
