@@ -30,31 +30,8 @@ synthetic inputs when it depends on custom files) along with `sessionInfo()`.
 
 ## Running checks locally
 
-- Run the full offline test suite against your working tree without installing:
-
-  ```r
-  pkgload::load_all(".", export_all = FALSE, helpers = FALSE, quiet = TRUE)
-  res <- tinytest::run_test_dir("inst/tinytest")
-  stopifnot(all(as.logical(res)))
-  ```
-
-- Run formatting, lint, and spelling checks:
-
-  ```bash
-  air format . --check
-  jarl check .
-  panache format --check .
-  panache lint .
-  ```
-
-  ```r
-  pkgload::load_all(".", export_all = FALSE, helpers = FALSE, quiet = TRUE)
-  stopifnot(length(lintr::lint_package()) == 0L)
-  stopifnot(nrow(spelling::spell_check_package()) == 0L)
-  ```
-
-  See [TESTING.md](../TESTING.md) for single-file test execution and
-  `R CMD check` instructions.
+[TESTING.md](../TESTING.md) lists the commands for tests, linting, spelling,
+formatting, `R CMD check`, and coverage.
 
 ## Documentation and style
 
@@ -62,9 +39,7 @@ synthetic inputs when it depends on custom files) along with `sessionInfo()`.
   `NAMESPACE` by hand, then regenerate help pages with `roxygen2::roxygenise()`.
 - Format R code with `air format .` and keep lines within 80 characters.
 - Document user-facing changes in `NEWS.md`.
-- Write unit and regression tests in `inst/tinytest/` using `tinytest`. Keep
-  tests offline and isolated inside `local({ ... })` with temporary
-  cache/working directories.
+- Add tests in `inst/tinytest/`; keep them offline.
 
 ## Code of Conduct
 
