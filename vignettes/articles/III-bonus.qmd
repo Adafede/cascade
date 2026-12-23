@@ -42,9 +42,8 @@ knitr::opts_knit$set(root.dir = tempdir())
 
 `generate_ids()` summarizes which compounds have been reported in given taxa,
 using the [LOTUS initiative](https://doi.org/10.7554/eLife.70780) data on
-Wikidata. It needs network access. The counts are reported
-structure-organism pairs, not amounts: a class is large when it has been
-studied a lot.
+Wikidata. It needs network access. The counts are reported structure-organism
+pairs, not amounts: a class is large when it has been studied a lot.
 
 ## Quick overview of the literature
 

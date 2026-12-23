@@ -64,12 +64,11 @@ process_compare_peaks(show_example = TRUE)
 
 ## Pseudochromatograms
 
-With a [TIMA](https://taxonomicallyinformedannotation.github.io/tima)
-annotation table, each peak can be colored by the chemical class of its
-features. A peak's area is split equally among its correlated features
-(`min_similarity_filter`), and annotations scoring below `min_confidence`, or
-with several different structures tied at the top rank, are shown as not
-confident:
+With a [TIMA](https://taxonomicallyinformedannotation.github.io/tima) annotation
+table, each peak can be colored by the chemical class of its features. A peak's
+area is split equally among its correlated features (`min_similarity_filter`),
+and annotations scoring below `min_confidence`, or with several different
+structures tied at the top rank, are shown as not confident:
 
 ```{r}
 #| label: generate-pseudochromatograms
@@ -165,8 +164,8 @@ plots_list$treemaps$special
 ## Tabular reports
 
 `generate_tables()` lists one row per peak and structure, merging positive and
-negative mode when both are given (`annotations` and `annotations_negative`).
-A feature annotates a peak only if its XIC correlates with it
+negative mode when both are given (`annotations` and `annotations_negative`). A
+feature annotates a peak only if its XIC correlates with it
 (`min_similarity_filter`, default `0.8`); peaks without such a feature are left
 out, and `Peak Area [%]` is relative to the listed peaks. Rows closer than
 `rt_tolerance` minutes that carry the same structure are merged, keeping the

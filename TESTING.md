@@ -1,9 +1,9 @@
 # Testing `cascade`
 
 Tests use [`tinytest`](https://cran.r-project.org/package=tinytest) and live in
-`inst/tinytest/`, one file per area (`test_signal.R`, `test_peaks.R`, ...).
-They run offline: downloads are mocked and `R_USER_CACHE_DIR` points to a
-temporary directory.
+`inst/tinytest/`, one file per area (`test_signal.R`, `test_peaks.R`, ...). They
+run offline: downloads are mocked and `R_USER_CACHE_DIR` points to a temporary
+directory.
 
 ## Running
 
@@ -45,6 +45,6 @@ Rscript -e 'covr::package_coverage()'
 - Assert values, not just that a call returns. Use `expect_identical()` for
   exact results and `expect_equal(..., tolerance = )` for floating point.
 - A bug fix comes with a test that fails without it.
-- `tinytest` evaluates each top-level expression separately, so put
-  `on.exit()`, temporary files, environment variables, and mocked bindings
-  inside `local({ ... })`. Never write to the user's cache directory.
+- `tinytest` evaluates each top-level expression separately, so put `on.exit()`,
+  temporary files, environment variables, and mocked bindings inside
+  `local({ ... })`. Never write to the user's cache directory.

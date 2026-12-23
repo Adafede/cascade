@@ -45,12 +45,11 @@ sensibly.
 
 ## Check the raw data and alignment
 
-Detector traces are low-pass filtered (4th-order Butterworth response applied
-in the Fourier domain) and sharpened with their 2nd and 4th derivatives. The
+Detector traces are low-pass filtered (4th-order Butterworth response applied in
+the Fourier domain) and sharpened with their 2nd and 4th derivatives. The
 detectors sit after one another in the flow path, so each trace is delayed
 relative to the MS; `cad_shift` and `pda_shift` (in minutes) correct for this.
-Pass `"auto"` to estimate them by cross-correlation with the MS base peak
-trace.
+Pass `"auto"` to estimate them by cross-correlation with the MS base peak trace.
 
 ```{r}
 #| label: check-alignment-default
