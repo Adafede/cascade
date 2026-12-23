@@ -27,7 +27,7 @@ opengraph:
     alt: Contextualizing untargeted Annotation with Semi-quantitative Charged
       Aerosol Detection for pertinent characterization of natural Extracts
 vignette: >
-  %\VignetteIndexEntry{4 TIMA}
+  %\VignetteIndexEntry{4 Visualizing raw TIMA results}
   %\VignetteEngine{quarto::html}
   %\VignetteEncoding{UTF-8}
 ---
@@ -39,12 +39,14 @@ vignette: >
 library("cascade")
 ```
 
-This vignette describes additional helper functions to visualize
-[TIMA](https://taxonomicallyinformedannotation.github.io/tima/) results.
+`prepare_tima_annotations()` and `plot_tima()` summarize a
+[TIMA](https://taxonomicallyinformedannotation.github.io/tima/) annotation
+table on its own, without detector data: features are counted per chemical
+class, not weighted by amount.
 
 ## Visualization
 
-To check the full results:
+All annotated features:
 
 ```{r}
 #| label: tima-plots
@@ -142,8 +144,5 @@ list(
   getElement("histogram")
 ```
 
-We hope you enjoyed using **CASCADE** and are pleased to hear from you!
-
-For any remark or suggestion, please [file an
-issue](https://github.com/adafede/cascade/issues) or feel free to contact us
-directly.
+For remarks or suggestions, please [file an
+issue](https://github.com/adafede/cascade/issues).

@@ -40,14 +40,17 @@ library("cascade")
 knitr::opts_knit$set(root.dir = tempdir())
 ```
 
-This vignette describes some additional bonus helper functions. A lot of it is
-based on previous work done in the frame of the [LOTUS
-initiative](https://doi.org/10.7554/eLife.70780).
+`generate_ids()` summarizes which compounds have been reported in given taxa,
+using the [LOTUS initiative](https://doi.org/10.7554/eLife.70780) data on
+Wikidata. It needs network access. The counts are reported
+structure-organism pairs, not amounts: a class is large when it has been
+studied a lot.
 
 ## Quick overview of the literature
 
-To check (and eventually compare to your own results) what is known in the
-literature about different organisms:
+`no_stereo = TRUE` counts stereoisomers as one structure, and
+`filter_ms_conditions = TRUE` keeps structures in the mass (50 to 1500 Da) and
+lipophilicity (XLogP -1 to 6) range of a typical LC-MS run:
 
 ```{r}
 #| label: wikidata-plots
@@ -95,8 +98,5 @@ bonus_plots_list$plots$Kopsia_grouped
 bonus_plots_list$plots$special
 ```
 
-We hope you enjoyed using **CASCADE** and are pleased to hear from you!
-
-For any remark or suggestion, please [file an
-issue](https://github.com/adafede/cascade/issues) or feel free to contact us
-directly.
+For remarks or suggestions, please [file an
+issue](https://github.com/adafede/cascade/issues).
