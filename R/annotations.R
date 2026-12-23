@@ -1,39 +1,32 @@
-#' Label a chemical class level from the top-ranked candidates
+#' Flag features whose top-ranked candidates are different structures
 #'
-#' @param values Character vector of pipe-delimited class labels, one entry
-#'   per candidate.
-#' @param ranks Character vector of pipe-delimited candidate ranks, or `NULL`
-#'   when candidates are not ranked.
+#' @param structures Character vector of pipe-delimited candidate structure
+#'   identifiers, one entry per candidate.
+#' @param ranks Character vector of pipe-delimited candidate ranks.
 #'
-#' @return Character vector with the distinct labels of the candidates sharing
-#'   the first candidate's rank, joined by `" or "`.
+#' @return Logical vector: `TRUE` when the candidates sharing the first
+#'   candidate's rank hold more than one structure.
 #' @keywords internal
 #' @noRd
-top_candidates_label <- function(values, ranks = NULL) {
-  labels <- split_pipe_column(values)
-  ranks <- split_pipe_column(ranks %||% rep(NA_character_, length(values)))
+has_tied_structures <- function(structures, ranks) {
+  structures <- split_pipe_column(structures)
+  ranks <- split_pipe_column(ranks)
   vapply(
-    seq_along(labels),
+    seq_along(structures),
     function(i) {
-      lab <- labels[[i]]
+      st <- structures[[i]]
       rk <- ranks[[i]]
-      top <- if (length(rk) == length(lab) && !is.na(rk[1L])) {
-        which(rk == rk[1L])
-      } else {
-        1L
-      }
-      alternatives <- unlist(strsplit(lab[top], " or ", fixed = TRUE))
-      alternatives <- alternatives[!is.na(alternatives) & nzchar(alternatives)]
-      paste(unique(alternatives), collapse = " or ")
+      length(rk) == length(st) && length(unique(st[rk == rk[1L]])) > 1L
     },
-    character(1L)
+    logical(1L)
   )
 }
 
 #' Keep best structural candidates from TIMA annotation table
 #'
-#' A chemical class level takes every label of the candidates tied at the top
-#' rank (`"A or B"`); the structure is the first of them.
+#' A feature whose top rank is shared by different structures is labeled
+#' `"notConfident"`: its first candidate is kept, but the annotation does not
+#' identify a structure.
 #'
 #' @param df Data frame or `data.table` of annotations.
 #'
@@ -43,21 +36,13 @@ top_candidates_label <- function(values, ranks = NULL) {
 #' @noRd
 keep_best_candidates <- function(df) {
   dt <- as_dt_copy(df)
-  ranks <- if ("rank_final" %in% names(dt)) dt$rank_final
-  dt[, `:=`(
-    best_candidate_1 = top_candidates_label(
-      candidate_structure_tax_npc_01pat,
-      ranks
-    ),
-    best_candidate_2 = top_candidates_label(
-      candidate_structure_tax_npc_02sup,
-      ranks
-    ),
-    best_candidate_3 = top_candidates_label(
-      candidate_structure_tax_npc_03cla,
+  ranks <- dt[["rank_final"]] %||% rep(NA_character_, nrow(dt))
+  dt[,
+    tied := has_tied_structures(
+      candidate_structure_inchikey_connectivity_layer,
       ranks
     )
-  )]
+  ]
   strip_pipe_alternatives(dt)
 
   if (nrow(dt) > 0L && anyDuplicated(dt$feature_id) > 0L) {
@@ -69,6 +54,12 @@ keep_best_candidates <- function(df) {
     sf <- -as_numeric_clean(dt$score_final)
     dt <- dt[order(as_numeric_clean(dt$feature_id), rk, sf, na.last = TRUE)]
   }
+
+  dt[, `:=`(
+    best_candidate_1 = candidate_structure_tax_npc_01pat,
+    best_candidate_2 = candidate_structure_tax_npc_02sup,
+    best_candidate_3 = candidate_structure_tax_npc_03cla
+  )]
 
   out <- unique(
     dt[, list(
@@ -94,6 +85,7 @@ keep_best_candidates <- function(df) {
       best_candidate_1 = best_candidate_1,
       best_candidate_2 = best_candidate_2,
       best_candidate_3 = best_candidate_3,
+      tied = tied,
       mode = if ("mode" %in% names(dt)) mode else NA_character_
     )],
     by = c("feature_id", "mode")
@@ -121,6 +113,15 @@ keep_best_candidates <- function(df) {
     has_smiles & is.na(best_candidate_3),
     best_candidate_3 := paste(best_candidate_2, "notClassified")
   ]
+  out[
+    has_smiles & tied == "TRUE",
+    `:=`(
+      best_candidate_1 = "notConfident",
+      best_candidate_2 = "notConfident notConfident",
+      best_candidate_3 = "notConfident notConfident notConfident"
+    )
+  ]
+  out[, tied := NULL]
 
   out
 }

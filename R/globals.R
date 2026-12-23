@@ -117,6 +117,7 @@ utils::globalVariables(
     "taxaLabels",
     "taxo",
     "taxo_2",
+    "tied",
     "tot",
     "total_w",
     "values",
