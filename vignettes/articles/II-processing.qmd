@@ -46,16 +46,14 @@ steps](https://adafede.github.io/cascade/vignettes/articles/I-basics.html).
 
 ## Compare peaks to features
 
-`process_compare_peaks()` integrates detector peaks via trapezoidal quadrature,
-extracts MS1 ion chromatograms (XICs) across each peak's shifted retention-time
-window (`[rt_min + shift, rt_max + shift]`), and scores shape similarity via
-window-preserving linear interpolation and Pearson correlation.
+`process_compare_peaks()` integrates the detector peaks, finds the mzmine
+features eluting within each peak (`[rt_min + shift, rt_max + shift]`, where
+`shift` is the detector delay in minutes), extracts the MS1 ion chromatogram
+(XIC) of each of them, and scores how well its shape matches the detector peak
+by Pearson correlation (`comparison_score`). A feature that merely elutes under
+a peak scores low; one that produces it scores close to 1.
 
-To do so, you will need:
-
-- A previously generated mzmine features' table
-
-Then, you should be able to run
+It needs the mzML file and the mzmine feature table:
 
 ```{r}
 #| label: process-compare-peaks
@@ -64,13 +62,14 @@ Then, you should be able to run
 process_compare_peaks(show_example = TRUE)
 ```
 
-And that completes the peak matching step.
+## Pseudochromatograms
 
-## Pseudo chromatograms
-
-If you now want to add some cosmetics, and you already have a
-[TIMA](https://taxonomicallyinformedannotation.github.io/tima) annotation table,
-you can then run:
+With a [TIMA](https://taxonomicallyinformedannotation.github.io/tima)
+annotation table, each peak can be colored by the chemical class of its
+features. A peak's area is split equally among its correlated features
+(`min_similarity_filter`), and annotations scoring below `min_confidence`, or
+with several different structures tied at the top rank, are shown as not
+confident:
 
 ```{r}
 #| label: generate-pseudochromatograms
@@ -80,9 +79,14 @@ you can then run:
 plots_list <- generate_pseudochromatograms(show_example = TRUE)
 ```
 
-The different plots offer the following views:
+"Major" views contain the features matched to a detector peak; "minor" views
+contain the rest, outside any peak or not correlated with theirs.
 
-### Taxo (major peaks)
+### Taxonomic occurrence (major peaks)
+
+Bars are colored by the closest taxon in which the annotated structure has
+already been reported, derived from the TIMA biological score. If TIMA was run
+with non-default weights, pass matching `taxonomic_tiers`.
 
 ```{r}
 #| label: taxo-major
@@ -92,7 +96,7 @@ The different plots offer the following views:
 plots_list$plots_1$histograms_taxo_maj
 ```
 
-### Taxo (minor peaks)
+### Taxonomic occurrence (minor peaks)
 
 ```{r}
 #| label: taxo-minor
@@ -122,7 +126,7 @@ plots_list$plots_1$histograms_unique_conf_maj
 plots_list$plots_1$histograms_unique_conf_min
 ```
 
-Or getting rid of the chromatogram:
+The same areas without the retention-time axis:
 
 ### Treemap semi-quantitative (major)
 
@@ -158,10 +162,13 @@ plots_list$treemaps$special
 
 ## Tabular reports
 
-If you prefer tables rather than figures, you can also generate summary tables
-that merge positive and negative ionization results (`annotations` and optional
-`annotations_negative`, joined by `(feature_id, mode)`) via confidence-ordered
-1D non-maximum suppression across retention time (controlled by `rt_tolerance`):
+`generate_tables()` lists one row per peak and structure, merging positive and
+negative mode when both are given (`annotations` and `annotations_negative`).
+A feature annotates a peak only if its XIC correlates with it
+(`min_similarity_filter`, default `0.8`); peaks without such a feature are left
+out, and `Peak Area [%]` is relative to the listed peaks. Rows closer than
+`rt_tolerance` minutes that carry the same structure are merged, keeping the
+best-scored one:
 
 ```{r}
 #| label: generate-tables
@@ -171,8 +178,7 @@ that merge positive and negative ionization results (`annotations` and optional
 tables_list <- generate_tables(show_example = TRUE)
 ```
 
-This will export the table as TSV and/or HTML. A small preview of the HTML table
-is presented below:
+The table is exported as TSV and HTML. A preview of the HTML table:
 
 ```{r}
 #| label: glimpse-tables
@@ -183,6 +189,5 @@ is presented below:
 tables_list$pretty_table
 ```
 
-For some other available helper functions, we now recommend you to read the
-[next
+For the literature helpers, continue with the [next
 vignette](https://adafede.github.io/cascade/vignettes/articles/III-bonus.html).

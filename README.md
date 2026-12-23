@@ -102,6 +102,20 @@ prepare_tima_annotations(show_example = TRUE) |>
 Further step-by-step examples are available in the [get started
 vignette](https://adafede.github.io/cascade/vignettes/cascade.html).
 
+## Reading the Results
+
+- Peak areas are semi-quantitative: relative areas on the detector trace, not
+  concentrations.
+- A feature is attributed to a detector peak when its MS1 ion chromatogram
+  correlates with the peak shape (`comparison_score`, at least `0.8` by
+  default). Several features can match one peak; its area is then split equally
+  among them.
+- Annotations come from TIMA and are putative. Those scoring below
+  `min_confidence`, or with different structures tied at the top rank, are
+  reported as not confident rather than as a structure.
+- `generate_tables()` lists only peaks with a correlated feature, and its
+  `Peak Area [%]` is relative to the listed peaks.
+
 ## Scope and Limitations
 
 - **Network-dependent functions**: `generate_ids()` queries the Wikidata SPARQL

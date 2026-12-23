@@ -39,15 +39,18 @@ vignette: >
 library("cascade")
 ```
 
-This vignette describes some basic functions.
+Before processing, check two things on your own data: that the detector traces
+are aligned with the MS trace, and that the detector peaks are integrated
+sensibly.
 
 ## Check the raw data and alignment
 
-Signal preprocessing applies reflection-padded 4th-order Butterworth FFT
-low-pass filtering and zero-phase symmetric 2nd/4th-derivative peak sharpening.
-First, check if the raw data can be aligned to your expectations (you can also
-pass `cad_shift = "auto"` and `pda_shift = "auto"` to estimate inter-detector
-retention-time shifts automatically via FFT cross-correlation):
+Detector traces are low-pass filtered (4th-order Butterworth response applied
+in the Fourier domain) and sharpened with their 2nd and 4th derivatives. The
+detectors sit after one another in the flow path, so each trace is delayed
+relative to the MS; `cad_shift` and `pda_shift` (in minutes) correct for this.
+Pass `"auto"` to estimate them by cross-correlation with the MS base peak
+trace.
 
 ```{r}
 #| label: check-alignment-default
@@ -57,7 +60,7 @@ retention-time shifts automatically via FFT cross-correlation):
 check_chromatograms_alignment(show_example = TRUE)
 ```
 
-Or, with more details:
+Or, with both polarities and the filtered traces before baseline correction:
 
 ```{r}
 #| label: check-alignment-2
@@ -80,7 +83,7 @@ check_chromatograms_alignment(
 )
 ```
 
-How it should not look like (CAD and PDA shifts incorrectly set):
+What it should not look like (CAD and PDA shifts set incorrectly):
 
 ```{r}
 #| label: check-alignment-3
@@ -104,9 +107,9 @@ check_chromatograms_alignment(
 
 ## Check the peak integration
 
-Another critical parameter is the peak detection, Exponential-Gaussian Hybrid
-(EGH) curve fitting, and trapezoidal peak area integration. Below are some
-illustrations:
+Peaks are detected on the detector trace, fitted with an exponential-Gaussian
+hybrid (EGH) to discard implausibly wide ones (`sd_max`, in seconds), and
+integrated by the trapezoidal rule. On the filtered trace:
 
 ```{r}
 #| label: check-integration-1
@@ -119,9 +122,9 @@ check_peaks_integration(
 )
 ```
 
-Some peaks are still missed but it looks overall correct.
+Some peaks are still missed, but most are integrated correctly.
 
-Depending on the runs, this can get slightly better with baseline correction:
+Depending on the run, baseline correction (the default) improves this slightly:
 
 ```{r}
 #| label: check-integration-2
@@ -133,5 +136,5 @@ check_peaks_integration(
 )
 ```
 
-We now recommend you to read the [next
+Continue with the [next
 vignette](https://adafede.github.io/cascade/vignettes/articles/II-processing.html).
