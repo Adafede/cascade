@@ -107,8 +107,8 @@ applied before and after each differentiation. Default is \code{8}.}
 \item{baseline_method}{Baseline correction method passed to
 \code{\link[baseline:baseline]{baseline::baseline()}}. Default is \code{"peakDetection"}.}
 
-\item{sd_max}{Peaks whose fitted standard deviation exceeds this many grid
-samples are discarded. Default is \code{50}.}
+\item{sd_max}{Peaks whose fitted standard deviation exceeds this many
+seconds are discarded. Default is \code{50}.}
 
 \item{max_iter}{Maximum \code{\link[stats:nlminb]{stats::nlminb()}} iterations per peak fit; \code{0} keeps
 the analytical initial estimates. Default is \code{1000}.}

@@ -205,12 +205,22 @@ preprocess_chromatograms <- function(
   improve_signal = TRUE
 ) {
   message("preprocessing ", detector, " chromatograms")
-  chromatograms_original <- list
+  validate_time_window(time_min, time_max, allow_null = TRUE)
+  chromatograms_original <- lapply(list, function(x) {
+    fin <- is.finite(x$rtime)
+    if (!any(fin)) {
+      return(data.frame(rtime = numeric(0L), intensity = numeric(0L)))
+    }
+    t_lo <- time_min %||% min(x$rtime[fin])
+    t_hi <- time_max %||% max(x$rtime[fin])
+    sel <- fin & x$rtime >= t_lo & x$rtime <= t_hi
+    data.frame(rtime = x$rtime[sel], intensity = x$intensity[sel])
+  })
 
   if (improve_signal) {
     message("improving chromatograms")
     chromatograms_improved <- improve_signals_progress(
-      xs = chromatograms_original,
+      xs = list,
       fourier_components = fourier_components,
       frequency = frequency,
       resample = resample,
@@ -224,17 +234,7 @@ preprocess_chromatograms <- function(
     )
   } else {
     message("skipping signal improvement (using original chromatograms)")
-    validate_time_window(time_min, time_max, allow_null = TRUE)
-    chromatograms_improved <- lapply(chromatograms_original, function(x) {
-      fin <- is.finite(x$rtime)
-      if (!any(fin)) {
-        return(data.frame(rtime = numeric(0L), intensity = numeric(0L)))
-      }
-      t_lo <- time_min %||% min(x$rtime[fin])
-      t_hi <- time_max %||% max(x$rtime[fin])
-      sel <- fin & x$rtime >= t_lo & x$rtime <= t_hi
-      data.frame(rtime = x$rtime[sel], intensity = x$intensity[sel])
-    })
+    chromatograms_improved <- chromatograms_original
   }
 
   message("baselining chromatograms")

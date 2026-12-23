@@ -1,7 +1,8 @@
 #' Detect peaks on a single chromatogram xy data.frame
 #'
 #' @param df_xy Data frame with `rtime` and `intensity` columns.
-#' @param sd_max Numeric(1) maximum peak standard deviation (default `50`).
+#' @param sd_max Numeric(1) maximum fitted peak standard deviation, in seconds
+#'   (default `50`).
 #' @param max_iter Integer(1) maximum fitting iterations (default `1000`).
 #' @param noise_threshold Numeric(1) minimum peak amplitude threshold (default
 #'   `0.001`).
@@ -30,7 +31,7 @@ peaks_progress <- function(
     list("666" = mat),
     lambdas = "666",
     fit = fit,
-    sd.max = sd_max,
+    sd.max = sd_max / (60 * stats::median(diff(df_xy$rtime[sel]))),
     max.iter = max_iter,
     noise_threshold = noise_threshold
   )[["666"]][["666"]]
