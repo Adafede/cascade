@@ -75,6 +75,10 @@ assign_taxonomic_tiers <- function(
 #'
 #' @param dataframe Data frame or `data.table` of features.
 #' @param taxonomic_tiers Passed to `assign_taxonomic_tiers()`.
+#' @param confident_only Logical; keep only confidently classified features.
+#'
+#' A peak's area is split across all of its features before unannotated (and,
+#' with `confident_only`, unclassified or low-confidence) ones are dropped.
 #'
 #' @return A `data.table` with chemical class colors and biological source
 #'   levels ready for `plot_histograms_confident()` and
@@ -83,26 +87,30 @@ assign_taxonomic_tiers <- function(
 #' @noRd
 prepare_plot_2 <- function(
   dataframe,
-  taxonomic_tiers = .default_taxonomic_tiers()
+  taxonomic_tiers = .default_taxonomic_tiers(),
+  confident_only = FALSE
 ) {
   dt <- as_dt_copy(dataframe)
-  dt <- dt[!is.na(inchikey_2D)]
   pk_cols <- intersect(c("sample", "mode", "peak_id"), names(dt))
   dedup_cols <- c(
     pk_cols,
+    intersect("feature_id", names(dt)),
     "inchikey_2D",
     "best_candidate_1",
     "best_candidate_2",
     "best_candidate_3"
   )
   dt <- unique(dt, by = dedup_cols)
-  if (nrow(dt) == 0L) {
-    return(dt)
-  }
-
   has_pk <- !is.na(dt$peak_id)
   if (any(has_pk)) {
     dt[has_pk, peak_area := peak_area / .N, by = pk_cols]
+  }
+  dt <- dt[!is.na(inchikey_2D)]
+  if (confident_only) {
+    dt <- no_other(dt)
+  }
+  if (nrow(dt) == 0L) {
+    return(dt)
   }
   dt <- normalize_plot2_classes(dt)
   dt[, sum := sum(peak_area, na.rm = TRUE), by = "best_candidate_1"]
@@ -394,8 +402,8 @@ plot_results_1 <- function(
 
   df_histogram_maj <- prepare_plot_2(maj_other, taxonomic_tiers)
   df_histogram_min <- prepare_plot_2(min_other, taxonomic_tiers)
-  df_histogram_maj_conf <- prepare_plot_2(no_other(maj_other), taxonomic_tiers)
-  df_histogram_min_conf <- prepare_plot_2(no_other(min_other), taxonomic_tiers)
+  df_histogram_maj_conf <- prepare_plot_2(maj_other, taxonomic_tiers, TRUE)
+  df_histogram_min_conf <- prepare_plot_2(min_other, taxonomic_tiers, TRUE)
 
   message("plotting histograms...")
   message("... taxo")

@@ -1026,3 +1026,14 @@ local({
   expect_equal(as.numeric(mk_y), expected_mk_y, tolerance = 1e-12)
   expect_true(all(grepl("Fitted peak height:", pb_chk$x$data[[2L]]$text)))
 })
+
+# A confident feature sharing its peak takes half of it in the confident bars.
+pp2_shared_in <- pp2_na_in[1:2][, `:=`(
+  peak_id = 1L,
+  peak_area = 1,
+  best_candidate_1 = c("Terpenoids", "notConfident")
+)]
+expect_equal(
+  prepare_plot_2_fn(pp2_shared_in, confident_only = TRUE)$peak_area,
+  0.5
+)
