@@ -614,6 +614,21 @@ local({
   expect_identical(names(chrom_neg), c("bpi", "pda", "cad"))
   expect_true(nrow(chrom_neg$cad) > 0L)
 
+  # A truncated archive is an error, not a shorter table.
+  whole_gz <- file.path(work_dir, "whole.csv.gz")
+  local({
+    con <- gzfile(whole_gz, open = "wb")
+    on.exit(close(con))
+    writeLines(c("a,b", paste(1:5000, stats::runif(5000L), sep = ",")), con)
+  })
+  expect_identical(nrow(fread_gz(whole_gz)), 5000L)
+  truncated_gz <- file.path(work_dir, "truncated.csv.gz")
+  writeBin(
+    readBin(whole_gz, "raw", file.size(whole_gz) %/% 2L),
+    truncated_gz
+  )
+  expect_error(fread_gz(truncated_gz), pattern = "truncated or corrupt")
+
   # fread_gz() unlinks incomplete temp file if decompression fails mid-stream
   corrupt_gz <- file.path(work_dir, "corrupt_stream.csv.gz")
   writeBin(
@@ -630,10 +645,7 @@ local({
     as.numeric(corrupt_info$mtime)
   )
   before_gz_tmps <- list.files(tempdir(), pattern = "^cascade_gz_")
-  withr::with_options(
-    list(warn = 2L),
-    expect_error(fread_gz(corrupt_gz))
-  )
+  expect_error(fread_gz(corrupt_gz), pattern = "truncated or corrupt")
   after_gz_tmps <- list.files(tempdir(), pattern = "^cascade_gz_")
   expect_identical(setdiff(after_gz_tmps, before_gz_tmps), character(0L))
   expect_null(cascade_env[[corrupt_key]])

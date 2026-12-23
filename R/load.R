@@ -41,19 +41,33 @@ fread_gz <- function(file, ...) {
         },
         add = TRUE
       )
-      local({
+      n_bytes <- local({
         con_in <- gzfile(file, open = "rb")
         on.exit(close(con_in), add = TRUE)
         con_out <- file(cached_tmp, open = "wb")
         on.exit(close(con_out), add = TRUE)
+        n <- 0
         repeat {
           buf <- readBin(con_in, what = "raw", n = 16777216L)
           if (length(buf) == 0L) {
             break
           }
           writeBin(buf, con_out)
+          n <- n + length(buf)
         }
+        n
       })
+      # gzfile() reads a truncated stream without complaint; the last four
+      # bytes of a complete one hold its uncompressed size modulo 2^32.
+      trailer <- local({
+        con <- file(file, open = "rb")
+        on.exit(close(con), add = TRUE)
+        seek(con, info$size - 4)
+        readBin(con, what = "raw", n = 4L)
+      })
+      if (sum(as.numeric(trailer) * 256^(0:3)) != n_bytes %% 2^32) {
+        stop("'", file, "' is truncated or corrupt.", call. = FALSE)
+      }
       res <- data.table::fread(file = cached_tmp, showProgress = FALSE, ...)
       .cascade_env[[cache_key]] <- cached_tmp
       ok <- TRUE
