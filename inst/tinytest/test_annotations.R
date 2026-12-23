@@ -292,27 +292,22 @@ expect_identical(
   "Terpenoids or Polyketides"
 )
 
-# Candidates tied at the top rank and multi-class labels keep every class.
-top_candidates_label <- utils::getFromNamespace(
-  "top_candidates_label",
-  "cascade"
-)
-expect_identical(
-  top_candidates_label(
-    c("Alkaloids|Terpenoids|Polyketides", "Alkaloids or Peptides|Alkaloids"),
-    c("1|1|2", "1|1")
-  ),
-  c("Alkaloids or Terpenoids", "Alkaloids or Peptides")
-)
-tied_cand <- data.table::copy(raw_cand[5L])
+# Different structures tied at the top rank do not identify one: the feature
+# is not confident. A multi-class label of a single top candidate is kept.
+tied_cand <- data.table::copy(raw_cand[c(1L, 5L)])
 tied_cand[, `:=`(
-  rank_final = "1|1|2",
-  candidate_structure_tax_npc_01pat = "Alkaloids|Terpenoids|Polyketides",
-  candidate_structure_tax_npc_02sup = "Indole|Indole|Other"
+  rank_final = c("1|1", "1"),
+  candidate_structure_tax_npc_01pat = c(
+    "Alkaloids|Terpenoids",
+    "Alkaloids or Terpenoids"
+  )
 )]
 kbc_tied <- keep_best_candidates(tied_cand)
-expect_identical(kbc_tied$best_candidate_1, "Alkaloids or Terpenoids")
-expect_identical(kbc_tied$best_candidate_2, "Indole")
+expect_identical(
+  kbc_tied$best_candidate_1,
+  c("notConfident", "Alkaloids or Terpenoids")
+)
+expect_identical(kbc_tied$smiles_2D, c("C=C", "CCCC"))
 
 mc_in <- data.table::data.table(
   score_final = c("0.5", "0.4999", NA_character_),
