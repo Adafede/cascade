@@ -32,6 +32,9 @@
 
 ## Bug fixes
 
+- A truncated or corrupt `.gz` input (for example an interrupted copy of the
+  LOTUS snapshot) is now an error; it was previously read as a shorter table
+  without any message.
 - `generate_ids(no_stereo = TRUE)` now counts stereoisomers of one 2D structure
   once even when they are reported in different references; the count
   previously depended on row order. Structures without a 2D SMILES are no
@@ -44,10 +47,6 @@
 - `fread_gz()` now defers session-cache registration until decompression and
   `data.table::fread()` succeed, removing incomplete temporary files if read or
   decompression fails.
-- Replaced `missing(lambdas)` in `get_peaks()` with explicit `lambdas = NULL`
-  handling and simplified internal helpers across `predict_response()`,
-  `get_peaks()`, `query_wikidata()`, `load.R`, and
-  `check_chromatograms_alignment()`.
 - Built named fill palettes deterministically in `plot_histograms_confident()`,
   `plot_histograms_taxo()`, and `plot_histograms_litt()`, included `sample` and
   `mode` in `prepare_plot_2()` deduplication and peak-area splitting, selected
@@ -69,26 +68,8 @@
   `generate_tables()`, short-circuited empty `enrich_tables_with_lotus()`
   tables, filtered LOTUS by target InChIKeys before `unique()`, and fixed
   trailing-pipe handling in `split_pipe_column()`.
-- Allowed `export_dir = NULL` in `process_compare_peaks()`, avoided mutating
-  caller-owned `peaks_prelist`, sorted chromatograms once before
-  `findInterval()` slicing in `preprocess_peaks()`, added `as_dt_copy()` and
-  centralized `.default_headers()` / `.default_lotus_path()`, moved `molinfo()`
-  to `R/wikidata_tables.R` and `drop_not_classified_sub()` to `R/hierarchy.R`,
-  and split `R/hierarchy_plots.R` into `R/plot_hierarchies.R` and
-  `R/plot_pseudochromatograms.R`.
-
-## Performance & testing
-
-- Cached bundled `cascade_annotations` in
-  `load_annotations(show_example = TRUE)` with defensive `data.table::copy()`,
-  vectorized `egh_peak_fn()`, eliminated redundant `trimws()` passes in
-  `as_numeric_clean()`, and added a fixed-string `regexpr()`/`substr()` rank-1
-  fast path in `select_pipe_candidates()`.
-- Expanded the offline `tinytest` suite across edge cases and boundary
-  conditions and enforced a 99.5% coverage floor in the coverage CI workflow.
-
-## Documentation & prior fixes
-
+- `process_compare_peaks()` accepts `export_dir = NULL` and no longer modifies
+  its inputs.
 - `find_peaks_1d()` fixes the 1-sample early extremum and valley bound offset
   (`+1L`) and guards short vectors (`< 3` samples).
 - `preprocess_peaks()` applies `shift` to the feature-to-peak overlap join
