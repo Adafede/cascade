@@ -10,6 +10,17 @@
   )
 }
 
+#' Default biological score thresholds of the taxonomic occurrence tiers
+#'
+#' Lower bounds matching the default TIMA weights (kingdom `0.2`, family
+#' `0.6`, genus `0.8`, species `0.9`).
+#'
+#' @keywords internal
+#' @noRd
+.default_taxonomic_tiers <- function() {
+  c(Kingdom = 0.2, Family = 0.6, Genus = 0.8, Species = 0.9)
+}
+
 #' Default local path to the LOTUS frozen metadata archive
 #'
 #' @keywords internal

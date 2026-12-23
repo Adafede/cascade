@@ -84,6 +84,11 @@ build_pseudo_hierarchies <- function(
 #' @param mode Ionization mode: `"pos"` or `"neg"`. Default is `"pos"`.
 #' @param organism Investigated organism scientific name for taxonomic
 #'   prioritization. Default is `"Swertia chirayita"`.
+#' @param taxonomic_tiers Increasing lower bounds of the TIMA biological score
+#'   for the "Already reported in" tiers, named `Kingdom`, `Family`, `Genus`,
+#'   and `Species`. The default matches the default TIMA weights; set it to
+#'   the weights of the TIMA run that produced `annotations`. Default is
+#'   `c(Kingdom = 0.2, Family = 0.6, Genus = 0.8, Species = 0.9)`.
 #' @param correct_acn Logical; apply empirical acetonitrile gradient response
 #'   correction to CAD peak areas via the internal `predict_response()` model.
 #'   Its default empirical coefficients are unverified: below about 71% ACN
@@ -122,6 +127,7 @@ generate_pseudochromatograms <- function(
   min_similarity_filter = 0.8,
   mode = "pos",
   organism = "Swertia chirayita",
+  taxonomic_tiers = c(Kingdom = 0.2, Family = 0.6, Genus = 0.8, Species = 0.9),
   fourier_components = 0.01,
   frequency = 1,
   resample = 1,
@@ -200,7 +206,8 @@ generate_pseudochromatograms <- function(
     chromatogram = chromatograms_list$chromatograms_baselined_long,
     mode = target_mode,
     time_min = time_min,
-    time_max = time_max
+    time_max = time_max,
+    taxonomic_tiers = taxonomic_tiers
   )
 
   plots_2 <- plot_results_2(list = compared_peaks_list)

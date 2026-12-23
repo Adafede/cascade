@@ -45,14 +45,21 @@ normalize_plot2_classes <- function(dt) {
 
 #' Map biological scores to taxonomic occurrence tiers and microshade colors
 #'
+#' @param score_biological Vector of TIMA biological scores.
+#' @param taxonomic_tiers Increasing lower score bounds named `Kingdom`,
+#'   `Family`, `Genus`, and `Species`.
+#'
 #' @keywords internal
 #' @noRd
-assign_taxonomic_tiers <- function(score_biological) {
+assign_taxonomic_tiers <- function(
+  score_biological,
+  taxonomic_tiers = .default_taxonomic_tiers()
+) {
   sb <- as_numeric_clean(score_biological)
-  tiers <- c("Other", "Kingdom", "Family", "Genus", "Species")
+  tiers <- c("Other", names(taxonomic_tiers))
   idx <- rep(1L, length(sb))
   fin_sb <- !is.na(sb)
-  idx[fin_sb] <- findInterval(sb[fin_sb], c(0.2, 0.6, 0.8, 0.9)) + 1L
+  idx[fin_sb] <- findInterval(sb[fin_sb], taxonomic_tiers) + 1L
   name_2 <- tiers[idx]
   tier_colors <- c(
     Species = microshades[[9L]][[1L]],
@@ -67,13 +74,17 @@ assign_taxonomic_tiers <- function(score_biological) {
 #' Prepare feature comparison table for pseudochromatogram bar plots
 #'
 #' @param dataframe Data frame or `data.table` of features.
+#' @param taxonomic_tiers Passed to `assign_taxonomic_tiers()`.
 #'
 #' @return A `data.table` with chemical class colors and biological source
 #'   levels ready for `plot_histograms_confident()` and
 #'   `plot_histograms_taxo()`.
 #' @keywords internal
 #' @noRd
-prepare_plot_2 <- function(dataframe) {
+prepare_plot_2 <- function(
+  dataframe,
+  taxonomic_tiers = .default_taxonomic_tiers()
+) {
   dt <- as_dt_copy(dataframe)
   dt <- dt[!is.na(inchikey_2D)]
   pk_cols <- intersect(c("sample", "mode", "peak_id"), names(dt))
@@ -159,7 +170,10 @@ prepare_plot_2 <- function(dataframe) {
   u_nc <- unique(dataframe_prep[, list(name, color, sum, subgroup_area)])
   data.table::setorder(u_nc, -sum, -subgroup_area, name, na.last = TRUE)
 
-  tiers <- assign_taxonomic_tiers(dataframe_prep$score_biological)
+  tiers <- assign_taxonomic_tiers(
+    dataframe_prep$score_biological,
+    taxonomic_tiers
+  )
   dataframe_prep[, `:=`(
     name_2 = tiers$name_2,
     color_2 = tiers$color_2,
@@ -361,6 +375,7 @@ plot_histograms_taxo <- function(
 #' @param mode Ionization mode (`"pos"` or `"neg"`).
 #' @param time_min Minimum retention time (minutes).
 #' @param time_max Maximum retention time (minutes).
+#' @param taxonomic_tiers Passed to `prepare_plot_2()`.
 #'
 #' @return Named list of 8 `ggplot` pseudochromatograms.
 #' @keywords internal
@@ -370,16 +385,17 @@ plot_results_1 <- function(
   chromatogram,
   mode = "pos",
   time_min,
-  time_max
+  time_max,
+  taxonomic_tiers = .default_taxonomic_tiers()
 ) {
   message("preparing histograms")
   maj_other <- make_other(list$peaks_maj_precor_taxo_cor)
   min_other <- make_other(list$peaks_min_precor_taxo_cor)
 
-  df_histogram_maj <- prepare_plot_2(maj_other)
-  df_histogram_min <- prepare_plot_2(min_other)
-  df_histogram_maj_conf <- prepare_plot_2(no_other(maj_other))
-  df_histogram_min_conf <- prepare_plot_2(no_other(min_other))
+  df_histogram_maj <- prepare_plot_2(maj_other, taxonomic_tiers)
+  df_histogram_min <- prepare_plot_2(min_other, taxonomic_tiers)
+  df_histogram_maj_conf <- prepare_plot_2(no_other(maj_other), taxonomic_tiers)
+  df_histogram_min_conf <- prepare_plot_2(no_other(min_other), taxonomic_tiers)
 
   message("plotting histograms...")
   message("... taxo")

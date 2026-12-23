@@ -1505,3 +1505,12 @@ local({
     }
   }
 })
+
+# Tier thresholds follow the biological score weights of the TIMA run.
+expect_identical(
+  utils::getFromNamespace("assign_taxonomic_tiers", "cascade")(
+    c(0.05, 0.4, 0.5),
+    c(Kingdom = 0.1, Family = 0.3, Genus = 0.4, Species = 0.5)
+  )$name_2,
+  c("Other", "Genus", "Species")
+)
