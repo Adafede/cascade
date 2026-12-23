@@ -17,6 +17,7 @@ generate_pseudochromatograms(
   min_similarity_filter = 0.8,
   mode = "pos",
   organism = "Swertia chirayita",
+  taxonomic_tiers = c(Kingdom = 0.2, Family = 0.6, Genus = 0.8, Species = 0.9),
   fourier_components = 0.01,
   frequency = 1,
   resample = 1,
@@ -68,6 +69,12 @@ Default is \code{0.8}.}
 
 \item{organism}{Investigated organism scientific name for taxonomic
 prioritization. Default is \code{"Swertia chirayita"}.}
+
+\item{taxonomic_tiers}{Increasing lower bounds of the TIMA biological score
+for the "Already reported in" tiers, named \code{Kingdom}, \code{Family}, \code{Genus},
+and \code{Species}. The default matches the default TIMA weights; set it to
+the weights of the TIMA run that produced \code{annotations}. Default is
+\code{c(Kingdom = 0.2, Family = 0.6, Genus = 0.8, Species = 0.9)}.}
 
 \item{fourier_components}{Low-pass cutoff \code{c}, as a fraction of the length
 of the reflection-padded trace: frequency bin \code{f} is weighted by
