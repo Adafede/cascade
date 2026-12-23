@@ -361,6 +361,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   min_similarity_filter = 0.8,
   mode = "pos",
   organism = "Swertia chirayita",
+  taxonomic_tiers = c(Kingdom = 0.2, Family = 0.6, Genus = 0.8, Species = 0.9),
   fourier_components = 0.01,
   frequency = 1,
   resample = 1,
@@ -476,6 +477,14 @@ Ionization mode: <code>“pos”</code> or <code>“neg”</code>. Default is <c
 </td>
 <td>
 Investigated organism scientific name for taxonomic prioritization. Default is <code>“Swertia chirayita”</code>.
+</td>
+</tr>
+<tr>
+<td style="white-space: collapse; font-family: monospace; vertical-align: top">
+<code id="taxonomic_tiers">taxonomic_tiers</code>
+</td>
+<td>
+Increasing lower bounds of the TIMA biological score for the "Already reported in" tiers, named <code>Kingdom</code>, <code>Family</code>, <code>Genus</code>, and <code>Species</code>. The default matches the default TIMA weights; set it to the weights of the TIMA run that produced <code>annotations</code>. Default is <code>c(Kingdom = 0.2, Family = 0.6, Genus = 0.8, Species = 0.9)</code>.
 </td>
 </tr>
 <tr>
@@ -714,16 +723,24 @@ $plots_1$histograms_unique_conf_min</code></pre>
 <pre><code>
 
 $plots_2
-$plots_2$sunburst_signal_based_duo
-
-$plots_2$sunburst_conf_signal_based_duo
-
+$plots_2$sunburst_signal_based_duo</code></pre>
+</div>
+<div class="cell-output cell-output-stdout">
+<pre><code>
+$plots_2$sunburst_conf_signal_based_duo</code></pre>
+</div>
+<div class="cell-output cell-output-stdout">
+<pre><code>
 
 $treemaps
-$treemaps$peaks_maj
-
-$treemaps$peaks_min
-
+$treemaps$peaks_maj</code></pre>
+</div>
+<div class="cell-output cell-output-stdout">
+<pre><code>
+$treemaps$peaks_min</code></pre>
+</div>
+<div class="cell-output cell-output-stdout">
+<pre><code>
 $treemaps$special</code></pre>
 </div>
 </div>

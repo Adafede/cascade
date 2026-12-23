@@ -318,6 +318,7 @@ window.Quarto = {
   <li><a href="#cascade-development-version" id="toc-cascade-development-version" class="nav-link active" data-scroll-target="#cascade-development-version">cascade (development version)</a>
   <ul class="collapse">
   <li><a href="#breaking-changes" id="toc-breaking-changes" class="nav-link" data-scroll-target="#breaking-changes">Breaking changes</a></li>
+  <li><a href="#new-features" id="toc-new-features" class="nav-link" data-scroll-target="#new-features">New features</a></li>
   <li><a href="#bug-fixes" id="toc-bug-fixes" class="nav-link" data-scroll-target="#bug-fixes">Bug fixes</a></li>
   <li><a href="#performance-testing" id="toc-performance-testing" class="nav-link" data-scroll-target="#performance-testing">Performance &amp; testing</a></li>
   <li><a href="#documentation-prior-fixes" id="toc-documentation-prior-fixes" class="nav-link" data-scroll-target="#documentation-prior-fixes">Documentation &amp; prior fixes</a></li>
@@ -350,12 +351,25 @@ window.Quarto = {
 <section id="breaking-changes" class="level2">
 <h2 class="anchored" data-anchor-id="breaking-changes">Breaking changes</h2>
 <ul>
-<li><code>generate_pseudochromatograms()</code> no longer accepts <code>shift</code>; it was ignored.</li>
+<li><code>sd_max</code> is now in seconds instead of grid samples. At the default 1 Hz grid the two are equal, so default results are unchanged; with <code>improve_signal = FALSE</code> or the <code>"original"</code> stage (native detector sampling) real peaks are no longer discarded.</li>
+<li>The <code>"original"</code> stage is cropped to <code>[time_min, time_max]</code> like the other stages.</li>
+<li><code>generate_tables()</code> gains <code>min_similarity_filter = 0.8</code>: a feature annotates its peak only when its XIC correlates with it. Peaks without such a feature are left out; previously each peak took its best-scored annotation whatever the correlation.</li>
+<li>Chemical classes are no longer truncated to the first alternative: a multi-class label (<code>"A or B"</code>) is kept whole.</li>
+<li>A feature whose top rank is shared by different structures is labeled <code>"notConfident"</code>; previously the first of the tied candidates was reported as the annotation.</li>
+<li>Treemaps, sunburst charts, and the bars of <code>generate_pseudochromatograms()</code> split each peak’s area across all of its correlated features before dropping those without a confident annotation, so a confident feature no longer takes the whole peak.</li>
+</ul>
+</section>
+<section id="new-features" class="level2">
+<h2 class="anchored" data-anchor-id="new-features">New features</h2>
+<ul>
+<li><p><code>generate_pseudochromatograms()</code> gains <code>taxonomic_tiers</code>, the biological score bounds of the “Already reported in” tiers, for TIMA runs with non-default weights.</p></li>
+<li><p><code>generate_pseudochromatograms()</code> no longer accepts <code>shift</code>; it was ignored.</p></li>
 </ul>
 </section>
 <section id="bug-fixes" class="level2">
 <h2 class="anchored" data-anchor-id="bug-fixes">Bug fixes</h2>
 <ul>
+<li><code>generate_ids(no_stereo = TRUE)</code> now counts stereoisomers of one 2D structure once even when they are reported in different references; the count previously depended on row order. Structures without a 2D SMILES are no longer merged into one.</li>
 <li><code>predict_response()</code> (used by <code>correct_acn = TRUE</code>) now returns <code>NA_real_</code> with a warning wherever <code>2 * p1 + p2 &lt;= 0</code>, where the inverse model would make the corrected response decrease with peak area. With the default coefficients this covers every ACN below about 71%, so most CAD peaks get <code>NA</code> areas when <code>correct_acn = TRUE</code>; previously they got reversed values.</li>
 <li><code>fread_gz()</code> now defers session-cache registration until decompression and <code>data.table::fread()</code> succeed, removing incomplete temporary files if read or decompression fails.</li>
 <li>Replaced <code>missing(lambdas)</code> in <code>get_peaks()</code> with explicit <code>lambdas = NULL</code> handling and simplified internal helpers across <code>predict_response()</code>, <code>get_peaks()</code>, <code>query_wikidata()</code>, <code>load.R</code>, and <code>check_chromatograms_alignment()</code>.</li>

@@ -52,89 +52,108 @@
 <rect x='112.99' y='37.49' width='1.22' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #4E7705;' />
 <rect x='112.99' y='250.87' width='0.81' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #4E7705;' />
 <rect x='112.99' y='464.25' width='0.36' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #4E7705;' />
-<rect x='114.21' y='37.49' width='0.90' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #6D9F06;' />
+<rect x='114.21' y='37.49' width='0.89' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #6D9F06;' />
 <rect x='113.80' y='250.87' width='0.36' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #6D9F06;' />
 <rect x='113.35' y='464.25' width='0.11' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #6D9F06;' />
-<rect x='115.11' y='37.49' width='0.80' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #97CE2F;' />
+<rect x='115.10' y='37.49' width='0.79' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #97CE2F;' />
 <rect x='114.15' y='250.87' width='0.22' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #97CE2F;' />
 <rect x='113.46' y='464.25' width='0.052' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #97CE2F;' />
-<rect x='115.91' y='37.49' width='0.50' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #BDEC6F;' />
+<rect x='115.89' y='37.49' width='0.49' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #BDEC6F;' />
 <rect x='114.37' y='250.87' width='0.21' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #BDEC6F;' />
 <rect x='113.52' y='464.25' width='0.11' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #BDEC6F;' />
-<rect x='116.40' y='37.49' width='0.48' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #DDFFA0;' />
-<rect x='114.57' y='250.87' width='0.30' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #DDFFA0;' />
-<rect x='113.63' y='464.25' width='0.037' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #DDFFA0;' />
-<rect x='116.89' y='37.49' width='0.70' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #9D654C;' />
-<rect x='114.87' y='250.87' width='0.10' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #9D654C;' />
-<rect x='113.67' y='464.25' width='0.028' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #9D654C;' />
-<rect x='117.59' y='37.49' width='0.62' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #C17754;' />
-<rect x='114.98' y='250.87' width='0.19' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #C17754;' />
-<rect x='113.69' y='464.25' width='0.023' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #C17754;' />
-<rect x='118.21' y='37.49' width='0.50' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #F09163;' />
-<rect x='115.17' y='250.87' width='0.22' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #F09163;' />
-<rect x='113.72' y='464.25' width='0.047' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #F09163;' />
-<rect x='118.70' y='37.49' width='0.38' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #FCB076;' />
-<rect x='115.39' y='250.87' width='0.29' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #FCB076;' />
+<rect x='116.39' y='37.49' width='0.46' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #DDFFA0;' />
+<rect x='114.57' y='250.87' width='0.29' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #DDFFA0;' />
+<rect x='113.63' y='464.25' width='0.033' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #DDFFA0;' />
+<rect x='116.85' y='37.49' width='0.75' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #9D654C;' />
+<rect x='114.86' y='250.87' width='0.12' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #9D654C;' />
+<rect x='113.66' y='464.25' width='0.033' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #9D654C;' />
+<rect x='117.60' y='37.49' width='0.59' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #C17754;' />
+<rect x='114.99' y='250.87' width='0.18' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #C17754;' />
+<rect x='113.69' y='464.25' width='0.019' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #C17754;' />
+<rect x='118.19' y='37.49' width='0.49' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #F09163;' />
+<rect x='115.16' y='250.87' width='0.22' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #F09163;' />
+<rect x='113.71' y='464.25' width='0.047' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #F09163;' />
+<rect x='118.68' y='37.49' width='0.38' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #FCB076;' />
+<rect x='115.38' y='250.87' width='0.29' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #FCB076;' />
 <rect x='113.76' y='464.25' width='0.042' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #FCB076;' />
-<rect x='119.09' y='37.49' width='0.21' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #FFD5AF;' />
-<rect x='115.68' y='250.87' width='0.014' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #FFD5AF;' />
-<rect x='119.29' y='37.49' width='0.55' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #098BD9;' />
-<rect x='115.69' y='250.87' width='0.39' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #098BD9;' />
-<rect x='113.81' y='464.25' width='0.20' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #098BD9;' />
-<rect x='119.85' y='37.49' width='0.34' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #56B4E9;' />
-<rect x='116.09' y='250.87' width='0.11' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #56B4E9;' />
-<rect x='114.00' y='464.25' width='0.066' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #56B4E9;' />
-<rect x='120.19' y='37.49' width='0.14' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #7DCCFF;' />
-<rect x='116.20' y='250.87' width='0.056' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #7DCCFF;' />
-<rect x='114.07' y='464.25' width='0.033' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #7DCCFF;' />
-<rect x='120.33' y='37.49' width='0.13' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #BCE1FF;' />
+<rect x='119.06' y='37.49' width='0.19' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #FFD5AF;' />
+<rect x='115.67' y='250.87' width='0.0094' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #FFD5AF;' />
+<rect x='119.25' y='37.49' width='0.49' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #098BD9;' />
+<rect x='115.68' y='250.87' width='0.36' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #098BD9;' />
+<rect x='113.80' y='464.25' width='0.18' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #098BD9;' />
+<rect x='119.74' y='37.49' width='0.41' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #56B4E9;' />
+<rect x='116.04' y='250.87' width='0.15' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #56B4E9;' />
+<rect x='113.98' y='464.25' width='0.080' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #56B4E9;' />
+<rect x='120.15' y='37.49' width='0.14' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #7DCCFF;' />
+<rect x='116.19' y='250.87' width='0.056' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #7DCCFF;' />
+<rect x='114.06' y='464.25' width='0.033' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #7DCCFF;' />
+<rect x='120.29' y='37.49' width='0.12' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #BCE1FF;' />
 <rect x='116.25' y='250.87' width='0.047' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #BCE1FF;' />
 <rect x='114.10' y='464.25' width='0.028' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #BCE1FF;' />
-<rect x='120.46' y='37.49' width='0.084' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #E7F4FF;' />
-<rect x='116.30' y='250.87' width='0.075' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #E7F4FF;' />
-<rect x='114.13' y='464.25' width='0.028' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #E7F4FF;' />
-<rect x='120.54' y='37.49' width='0.54' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #148F77;' />
-<rect x='116.38' y='250.87' width='0.16' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #148F77;' />
-<rect x='121.08' y='37.49' width='0.47' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #009E73;' />
-<rect x='116.54' y='250.87' width='0.023' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #009E73;' />
-<rect x='114.16' y='464.25' width='0.0047' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #009E73;' />
-<rect x='121.56' y='37.49' width='0.19' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #43BA8F;' />
-<rect x='116.56' y='250.87' width='0.061' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #43BA8F;' />
-<rect x='114.16' y='464.25' width='0.0094' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #43BA8F;' />
-<rect x='121.75' y='37.49' width='0.18' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #48C9B0;' />
-<rect x='116.62' y='250.87' width='0.0094' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #48C9B0;' />
-<rect x='121.93' y='37.49' width='0.16' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #A3E4D7;' />
-<rect x='116.63' y='250.87' width='0.019' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #A3E4D7;' />
-<rect x='122.09' y='37.49' width='0.43' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #7D3560;' />
-<rect x='116.65' y='250.87' width='0.075' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #7D3560;' />
-<rect x='114.17' y='464.25' width='0.0047' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #7D3560;' />
-<rect x='122.52' y='37.49' width='0.15' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #A1527F;' />
-<rect x='116.73' y='250.87' width='0.042' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #A1527F;' />
-<rect x='114.18' y='464.25' width='0.0094' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #A1527F;' />
-<rect x='122.67' y='37.49' width='0.14' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #CC79A7;' />
-<rect x='116.77' y='250.87' width='0.12' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #CC79A7;' />
-<rect x='122.81' y='37.49' width='0.13' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #E794C1;' />
-<rect x='116.89' y='250.87' width='0.028' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #E794C1;' />
-<rect x='114.19' y='464.25' width='0.0047' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #E794C1;' />
-<rect x='122.94' y='37.49' width='0.13' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #EFB6D6;' />
-<rect x='114.19' y='464.25' width='0.0047' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #EFB6D6;' />
-<rect x='116.92' y='250.87' width='0.0047' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #EFB6D6;' />
-<rect x='123.07' y='37.49' width='0.070' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #6A51A3;' />
-<rect x='116.92' y='250.87' width='0.014' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #6A51A3;' />
-<rect x='114.19' y='464.25' width='0.0047' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #6A51A3;' />
-<rect x='123.14' y='37.49' width='0.061' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #807DBA;' />
-<rect x='123.20' y='37.49' width='0.033' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #9E9AC8;' />
-<rect x='123.23' y='37.49' width='0.0047' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #BCBDDC;' />
-<rect x='123.24' y='37.49' width='0.0047' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #DADAEB;' />
-<rect x='123.24' y='37.49' width='0.042' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #FF7F00;' />
-<rect x='123.28' y='37.49' width='0.033' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #FE9929;' />
-<rect x='116.93' y='250.87' width='0.019' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #FE9929;' />
-<rect x='123.32' y='37.49' width='0.019' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #FDAE6B;' />
-<rect x='123.33' y='37.49' width='0.0047' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #FEC44F;' />
-<rect x='123.34' y='37.49' width='0.0047' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #FEEDA0;' />
-<rect x='123.34' y='37.49' width='0.88' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #616161;' />
-<rect x='116.95' y='250.87' width='0.070' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #616161;' />
-<rect x='114.20' y='464.25' width='0.023' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #616161;' />
+<rect x='120.41' y='37.49' width='0.084' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #E7F4FF;' />
+<rect x='116.29' y='250.87' width='0.075' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #E7F4FF;' />
+<rect x='114.12' y='464.25' width='0.028' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #E7F4FF;' />
+<rect x='120.50' y='37.49' width='0.46' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #148F77;' />
+<rect x='116.37' y='250.87' width='0.16' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #148F77;' />
+<rect x='120.96' y='37.49' width='0.33' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #009E73;' />
+<rect x='116.53' y='250.87' width='0.023' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #009E73;' />
+<rect x='114.15' y='464.25' width='0.0047' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #009E73;' />
+<rect x='121.28' y='37.49' width='0.15' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #43BA8F;' />
+<rect x='116.55' y='250.87' width='0.0094' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #43BA8F;' />
+<rect x='121.44' y='37.49' width='0.15' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #48C9B0;' />
+<rect x='116.56' y='250.87' width='0.019' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #48C9B0;' />
+<rect x='121.59' y='37.49' width='0.14' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #A3E4D7;' />
+<rect x='116.58' y='250.87' width='0.0047' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #A3E4D7;' />
+<rect x='121.73' y='37.49' width='0.29' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #7D3560;' />
+<rect x='116.58' y='250.87' width='0.066' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #7D3560;' />
+<rect x='122.01' y='37.49' width='0.14' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #A1527F;' />
+<rect x='116.65' y='250.87' width='0.037' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #A1527F;' />
+<rect x='114.16' y='464.25' width='0.0094' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #A1527F;' />
+<rect x='122.15' y='37.49' width='0.13' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #CC79A7;' />
+<rect x='116.69' y='250.87' width='0.028' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #CC79A7;' />
+<rect x='114.17' y='464.25' width='0.0047' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #CC79A7;' />
+<rect x='122.28' y='37.49' width='0.13' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #E794C1;' />
+<rect x='114.17' y='464.25' width='0.0047' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #E794C1;' />
+<rect x='116.71' y='250.87' width='0.0047' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #E794C1;' />
+<rect x='122.41' y='37.49' width='0.094' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #EFB6D6;' />
+<rect x='116.72' y='250.87' width='0.033' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #EFB6D6;' />
+<rect x='122.50' y='37.49' width='0.16' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #6A51A3;' />
+<rect x='116.75' y='250.87' width='0.052' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #6A51A3;' />
+<rect x='114.18' y='464.25' width='0.0094' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #6A51A3;' />
+<rect x='122.66' y='37.49' width='0.061' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #807DBA;' />
+<rect x='116.80' y='250.87' width='0.0047' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #807DBA;' />
+<rect x='122.72' y='37.49' width='0.019' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #9E9AC8;' />
+<rect x='116.81' y='250.87' width='0.0047' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #9E9AC8;' />
+<rect x='122.74' y='37.49' width='0.084' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #FF7F00;' />
+<rect x='116.81' y='250.87' width='0.080' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #FF7F00;' />
+<rect x='122.82' y='37.49' width='0.014' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #FE9929;' />
+<rect x='122.84' y='37.49' width='0.10' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #4292C6;' />
+<rect x='116.89' y='250.87' width='0.014' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #4292C6;' />
+<rect x='114.19' y='464.25' width='0.0047' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #4292C6;' />
+<rect x='116.91' y='250.87' width='0.0047' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #6BAED6;' />
+<rect x='122.94' y='37.49' width='0.0047' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #6BAED6;' />
+<rect x='122.95' y='37.49' width='0.042' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #238B45;' />
+<rect x='122.99' y='37.49' width='0.033' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #41AB5D;' />
+<rect x='116.91' y='250.87' width='0.019' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #41AB5D;' />
+<rect x='123.02' y='37.49' width='0.019' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #74C476;' />
+<rect x='123.04' y='37.49' width='0.0047' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #A1D99B;' />
+<rect x='123.04' y='37.49' width='0.0047' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #C7E9C0;' />
+<rect x='123.05' y='37.49' width='0.037' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #7D3200;' />
+<rect x='116.93' y='250.87' width='0.0047' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #7D3200;' />
+<rect x='123.09' y='37.49' width='0.033' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #9E5C00;' />
+<rect x='123.12' y='37.49' width='0.0094' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #B78560;' />
+<rect x='123.13' y='37.49' width='0.0047' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #CAA995;' />
+<rect x='123.13' y='37.49' width='0.0047' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #D8C7BE;' />
+<rect x='123.14' y='37.49' width='0.88' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #616161;' />
+<rect x='116.93' y='250.87' width='0.070' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #616161;' />
+<rect x='114.19' y='464.25' width='0.023' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #616161;' />
+<rect x='124.01' y='37.49' width='0.075' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #8B8B8B;' />
+<rect x='117.00' y='250.87' width='0.014' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #8B8B8B;' />
+<rect x='114.21' y='464.25' width='0.0094' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #8B8B8B;' />
+<rect x='124.09' y='37.49' width='0.052' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #B7B7B7;' />
+<rect x='124.14' y='37.49' width='0.047' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #D6D6D6;' />
+<rect x='124.19' y='37.49' width='0.033' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #F5F5F5;' />
+<rect x='117.02' y='250.87' width='0.0047' height='192.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #F5F5F5;' />
 <rect x='112.43' y='5.48' width='12.35' height='682.82' style='stroke-width: 1.07; stroke: #333333;' />
 </g>
 <g clip-path='url(#cpMC4wMHw1MDQuMDB8MC4wMHw3MjAuMDA=)'>
@@ -157,116 +176,149 @@
 <text x='122.36' y='699.64' text-anchor='middle' style='font-size: 8.80px;fill: #4D4D4D; font-family: "DejaVu Sans";' textLength='22.38px' lengthAdjust='spacingAndGlyphs'>2000</text>
 <text x='124.70' y='699.64' text-anchor='middle' style='font-size: 8.80px;fill: #4D4D4D; font-family: "DejaVu Sans";' textLength='22.38px' lengthAdjust='spacingAndGlyphs'>2500</text>
 <text x='118.61' y='712.23' text-anchor='middle' style='font-size: 11.00px; font-family: "DejaVu Sans";' textLength='32.67px' lengthAdjust='spacingAndGlyphs'>Count</text>
-<rect x='135.74' y='22.47' width='362.78' height='648.83' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
-<text x='141.22' y='37.12' style='font-size: 11.00px; font-weight: bold; font-family: "DejaVu Sans";' textLength='90.92px' lengthAdjust='spacingAndGlyphs'>Chemical class</text>
-<rect x='141.22' y='43.74' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
-<rect x='141.93' y='44.45' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #4E7705;' />
-<rect x='141.22' y='61.02' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
-<rect x='141.93' y='61.73' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #6D9F06;' />
-<rect x='141.22' y='78.30' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
-<rect x='141.93' y='79.01' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #97CE2F;' />
-<rect x='141.22' y='95.58' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
-<rect x='141.93' y='96.29' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #BDEC6F;' />
-<rect x='141.22' y='112.86' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
-<rect x='141.93' y='113.57' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #DDFFA0;' />
-<rect x='141.22' y='130.14' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
-<rect x='141.93' y='130.85' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #9D654C;' />
-<rect x='141.22' y='147.42' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
-<rect x='141.93' y='148.13' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #C17754;' />
-<rect x='141.22' y='164.70' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
-<rect x='141.93' y='165.41' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #F09163;' />
-<rect x='141.22' y='181.98' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
-<rect x='141.93' y='182.69' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #FCB076;' />
-<rect x='141.22' y='199.26' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
-<rect x='141.93' y='199.97' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #FFD5AF;' />
-<rect x='141.22' y='216.54' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
-<rect x='141.93' y='217.25' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #098BD9;' />
-<rect x='141.22' y='233.82' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
-<rect x='141.93' y='234.53' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #56B4E9;' />
-<rect x='141.22' y='251.10' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
-<rect x='141.93' y='251.81' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #7DCCFF;' />
-<rect x='141.22' y='268.38' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
-<rect x='141.93' y='269.09' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #BCE1FF;' />
-<rect x='141.22' y='285.66' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
-<rect x='141.93' y='286.37' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #E7F4FF;' />
-<rect x='141.22' y='302.94' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
-<rect x='141.93' y='303.65' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #148F77;' />
-<rect x='141.22' y='320.22' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
-<rect x='141.93' y='320.93' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #009E73;' />
-<rect x='141.22' y='337.50' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
-<rect x='141.93' y='338.21' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #43BA8F;' />
-<rect x='141.22' y='354.78' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
-<rect x='141.93' y='355.49' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #48C9B0;' />
-<rect x='141.22' y='372.06' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
-<rect x='141.93' y='372.77' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #A3E4D7;' />
-<rect x='141.22' y='389.34' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
-<rect x='141.93' y='390.05' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #7D3560;' />
-<rect x='141.22' y='406.62' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
-<rect x='141.93' y='407.33' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #A1527F;' />
-<rect x='141.22' y='423.90' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
-<rect x='141.93' y='424.61' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #CC79A7;' />
-<rect x='141.22' y='441.18' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
-<rect x='141.93' y='441.89' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #E794C1;' />
-<rect x='141.22' y='458.46' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
-<rect x='141.93' y='459.17' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #EFB6D6;' />
-<rect x='141.22' y='475.74' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
-<rect x='141.93' y='476.45' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #6A51A3;' />
-<rect x='141.22' y='493.02' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
-<rect x='141.93' y='493.73' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #807DBA;' />
-<rect x='141.22' y='510.30' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
-<rect x='141.93' y='511.01' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #9E9AC8;' />
-<rect x='141.22' y='527.58' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
-<rect x='141.93' y='528.29' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #BCBDDC;' />
-<rect x='141.22' y='544.86' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
-<rect x='141.93' y='545.57' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #DADAEB;' />
-<rect x='141.22' y='562.14' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
-<rect x='141.93' y='562.85' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #FF7F00;' />
-<rect x='141.22' y='579.42' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
-<rect x='141.93' y='580.13' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #FE9929;' />
-<rect x='141.22' y='596.70' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
-<rect x='141.93' y='597.41' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #FDAE6B;' />
-<rect x='141.22' y='613.98' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
-<rect x='141.93' y='614.69' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #FEC44F;' />
-<rect x='141.22' y='631.26' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
-<rect x='141.93' y='631.97' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #FEEDA0;' />
-<rect x='141.22' y='648.54' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
-<rect x='141.93' y='649.25' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #616161;' />
-<text x='163.98' y='55.59' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='106.91px' lengthAdjust='spacingAndGlyphs'>Terpenoids-Triterpenoids</text>
-<text x='163.98' y='72.87' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='124.97px' lengthAdjust='spacingAndGlyphs'>Terpenoids-Terpenoids Other</text>
-<text x='163.98' y='90.15' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='106.81px' lengthAdjust='spacingAndGlyphs'>Terpenoids-Diterpenoids</text>
-<text x='163.98' y='107.43' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='126.75px' lengthAdjust='spacingAndGlyphs'>Terpenoids-Sesquiterpenoids</text>
-<text x='163.98' y='124.71' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='121.52px' lengthAdjust='spacingAndGlyphs'>Terpenoids-Monoterpenoids</text>
-<text x='163.98' y='141.99' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='329.06px' lengthAdjust='spacingAndGlyphs'>Shikimates and Phenylpropanoids-Shikimates and Phenylpropanoids Other</text>
-<text x='163.98' y='159.27' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='199.25px' lengthAdjust='spacingAndGlyphs'>Shikimates and Phenylpropanoids-Flavonoids</text>
-<text x='163.98' y='176.55' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='186.28px' lengthAdjust='spacingAndGlyphs'>Shikimates and Phenylpropanoids-Lignans</text>
-<text x='163.98' y='193.83' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='198.77px' lengthAdjust='spacingAndGlyphs'>Shikimates and Phenylpropanoids-Xanthones</text>
-<text x='163.98' y='211.11' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='199.48px' lengthAdjust='spacingAndGlyphs'>Shikimates and Phenylpropanoids-Coumarins</text>
-<text x='163.98' y='228.39' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='170.05px' lengthAdjust='spacingAndGlyphs'>Fatty acids-Fatty Acids and Conjugates</text>
-<text x='163.98' y='245.67' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='125.69px' lengthAdjust='spacingAndGlyphs'>Fatty acids-Fatty acids Other</text>
-<text x='163.98' y='262.95' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='102.12px' lengthAdjust='spacingAndGlyphs'>Fatty acids-Fatty esters</text>
-<text x='163.98' y='280.23' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='97.55px' lengthAdjust='spacingAndGlyphs'>Fatty acids-Fatty acyls</text>
-<text x='163.98' y='297.51' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='116.17px' lengthAdjust='spacingAndGlyphs'>Fatty acids-Octadecanoids</text>
-<text x='163.98' y='314.79' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='132.33px' lengthAdjust='spacingAndGlyphs'>Alkaloids-Tryptophan alkaloids</text>
-<text x='163.98' y='332.07' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='109.12px' lengthAdjust='spacingAndGlyphs'>Alkaloids-Alkaloids Other</text>
-<text x='163.98' y='349.35' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='112.59px' lengthAdjust='spacingAndGlyphs'>Alkaloids-Pseudoalkaloids</text>
-<text x='163.98' y='366.63' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='98.86px' lengthAdjust='spacingAndGlyphs'>Alkaloids-notClassified</text>
-<text x='163.98' y='383.91' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='118.91px' lengthAdjust='spacingAndGlyphs'>Alkaloids-Tyrosine alkaloids</text>
-<text x='163.98' y='401.19' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='130.25px' lengthAdjust='spacingAndGlyphs'>Polyketides-Polyketides Other</text>
-<text x='163.98' y='418.47' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='109.33px' lengthAdjust='spacingAndGlyphs'>Polyketides-notClassified</text>
-<text x='163.98' y='435.75' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='99.36px' lengthAdjust='spacingAndGlyphs'>Polyketides-Xanthones</text>
-<text x='163.98' y='453.03' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='113.78px' lengthAdjust='spacingAndGlyphs'>Polyketides-Naphthalenes</text>
-<text x='163.98' y='470.31' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='145.17px' lengthAdjust='spacingAndGlyphs'>Polyketides-Aromatic polyketides</text>
-<text x='163.98' y='487.59' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='181.56px' lengthAdjust='spacingAndGlyphs'>Amino acids and Peptides-Small peptides</text>
-<text x='163.98' y='504.87' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='177.36px' lengthAdjust='spacingAndGlyphs'>Amino acids and Peptides-Oligopeptides</text>
-<text x='163.98' y='522.15' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='213.98px' lengthAdjust='spacingAndGlyphs'>Amino acids and Peptides-Amino acid glycosides</text>
-<text x='163.98' y='539.43' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='257.09px' lengthAdjust='spacingAndGlyphs'>Amino acids and Peptides-Amino acids and Peptides Other</text>
-<text x='163.98' y='556.71' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='231.06px' lengthAdjust='spacingAndGlyphs'>Amino acids and Peptides-Phenylpropanoids (C6-C3)</text>
-<text x='163.98' y='573.99' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='121.30px' lengthAdjust='spacingAndGlyphs'>Carbohydrates-Saccharides</text>
-<text x='163.98' y='591.27' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='120.86px' lengthAdjust='spacingAndGlyphs'>Carbohydrates-Nucleosides</text>
-<text x='163.98' y='608.55' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='124.56px' lengthAdjust='spacingAndGlyphs'>Carbohydrates-notClassified</text>
-<text x='163.98' y='625.83' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='220.66px' lengthAdjust='spacingAndGlyphs'>Carbohydrates-Aminosugars and aminoglycosides</text>
-<text x='163.98' y='643.11' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='160.72px' lengthAdjust='spacingAndGlyphs'>Carbohydrates-Carbohydrates Other</text>
-<text x='163.98' y='660.39' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='143.38px' lengthAdjust='spacingAndGlyphs'>Other-notClassified notClassified</text>
+<rect x='135.74' y='-72.57' width='362.78' height='838.91' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
+<text x='141.22' y='-57.92' style='font-size: 11.00px; font-weight: bold; font-family: "DejaVu Sans";' textLength='90.92px' lengthAdjust='spacingAndGlyphs'>Chemical class</text>
+<rect x='141.22' y='-51.30' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
+<rect x='141.93' y='-50.59' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #4E7705;' />
+<rect x='141.22' y='-34.02' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
+<rect x='141.93' y='-33.31' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #6D9F06;' />
+<rect x='141.22' y='-16.74' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
+<rect x='141.93' y='-16.03' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #97CE2F;' />
+<rect x='141.22' y='0.54' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
+<rect x='141.93' y='1.25' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #BDEC6F;' />
+<rect x='141.22' y='17.82' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
+<rect x='141.93' y='18.53' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #DDFFA0;' />
+<rect x='141.22' y='35.10' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
+<rect x='141.93' y='35.81' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #9D654C;' />
+<rect x='141.22' y='52.38' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
+<rect x='141.93' y='53.09' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #C17754;' />
+<rect x='141.22' y='69.66' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
+<rect x='141.93' y='70.37' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #F09163;' />
+<rect x='141.22' y='86.94' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
+<rect x='141.93' y='87.65' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #FCB076;' />
+<rect x='141.22' y='104.22' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
+<rect x='141.93' y='104.93' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #FFD5AF;' />
+<rect x='141.22' y='121.50' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
+<rect x='141.93' y='122.21' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #098BD9;' />
+<rect x='141.22' y='138.78' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
+<rect x='141.93' y='139.49' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #56B4E9;' />
+<rect x='141.22' y='156.06' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
+<rect x='141.93' y='156.77' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #7DCCFF;' />
+<rect x='141.22' y='173.34' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
+<rect x='141.93' y='174.05' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #BCE1FF;' />
+<rect x='141.22' y='190.62' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
+<rect x='141.93' y='191.33' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #E7F4FF;' />
+<rect x='141.22' y='207.90' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
+<rect x='141.93' y='208.61' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #148F77;' />
+<rect x='141.22' y='225.18' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
+<rect x='141.93' y='225.89' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #009E73;' />
+<rect x='141.22' y='242.46' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
+<rect x='141.93' y='243.17' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #43BA8F;' />
+<rect x='141.22' y='259.74' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
+<rect x='141.93' y='260.45' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #48C9B0;' />
+<rect x='141.22' y='277.02' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
+<rect x='141.93' y='277.73' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #A3E4D7;' />
+<rect x='141.22' y='294.30' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
+<rect x='141.93' y='295.01' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #7D3560;' />
+<rect x='141.22' y='311.58' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
+<rect x='141.93' y='312.29' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #A1527F;' />
+<rect x='141.22' y='328.86' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
+<rect x='141.93' y='329.57' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #CC79A7;' />
+<rect x='141.22' y='346.14' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
+<rect x='141.93' y='346.85' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #E794C1;' />
+<rect x='141.22' y='363.42' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
+<rect x='141.93' y='364.13' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #EFB6D6;' />
+<rect x='141.22' y='380.70' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
+<rect x='141.93' y='381.41' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #6A51A3;' />
+<rect x='141.22' y='397.98' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
+<rect x='141.93' y='398.69' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #807DBA;' />
+<rect x='141.22' y='415.26' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
+<rect x='141.93' y='415.97' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #9E9AC8;' />
+<rect x='141.22' y='432.54' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
+<rect x='141.93' y='433.25' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #FF7F00;' />
+<rect x='141.22' y='449.82' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
+<rect x='141.93' y='450.53' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #FE9929;' />
+<rect x='141.22' y='467.10' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
+<rect x='141.93' y='467.81' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #4292C6;' />
+<rect x='141.22' y='484.38' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
+<rect x='141.93' y='485.09' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #6BAED6;' />
+<rect x='141.22' y='501.66' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
+<rect x='141.93' y='502.37' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #238B45;' />
+<rect x='141.22' y='518.94' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
+<rect x='141.93' y='519.65' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #41AB5D;' />
+<rect x='141.22' y='536.22' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
+<rect x='141.93' y='536.93' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #74C476;' />
+<rect x='141.22' y='553.50' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
+<rect x='141.93' y='554.21' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #A1D99B;' />
+<rect x='141.22' y='570.78' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
+<rect x='141.93' y='571.49' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #C7E9C0;' />
+<rect x='141.22' y='588.06' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
+<rect x='141.93' y='588.77' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #7D3200;' />
+<rect x='141.22' y='605.34' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
+<rect x='141.93' y='606.05' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #9E5C00;' />
+<rect x='141.22' y='622.62' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
+<rect x='141.93' y='623.33' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #B78560;' />
+<rect x='141.22' y='639.90' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
+<rect x='141.93' y='640.61' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #CAA995;' />
+<rect x='141.22' y='657.18' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
+<rect x='141.93' y='657.89' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #D8C7BE;' />
+<rect x='141.22' y='674.46' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
+<rect x='141.93' y='675.17' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #616161;' />
+<rect x='141.22' y='691.74' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
+<rect x='141.93' y='692.45' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #8B8B8B;' />
+<rect x='141.22' y='709.02' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
+<rect x='141.93' y='709.73' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #B7B7B7;' />
+<rect x='141.22' y='726.30' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
+<rect x='141.93' y='727.01' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #D6D6D6;' />
+<rect x='141.22' y='743.58' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
+<rect x='141.93' y='744.29' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #F5F5F5;' />
+<text x='163.98' y='-39.45' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='106.91px' lengthAdjust='spacingAndGlyphs'>Terpenoids-Triterpenoids</text>
+<text x='163.98' y='-22.17' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='124.97px' lengthAdjust='spacingAndGlyphs'>Terpenoids-Terpenoids Other</text>
+<text x='163.98' y='-4.89' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='106.81px' lengthAdjust='spacingAndGlyphs'>Terpenoids-Diterpenoids</text>
+<text x='163.98' y='12.39' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='126.75px' lengthAdjust='spacingAndGlyphs'>Terpenoids-Sesquiterpenoids</text>
+<text x='163.98' y='29.67' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='121.52px' lengthAdjust='spacingAndGlyphs'>Terpenoids-Monoterpenoids</text>
+<text x='163.98' y='46.95' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='329.06px' lengthAdjust='spacingAndGlyphs'>Shikimates and Phenylpropanoids-Shikimates and Phenylpropanoids Other</text>
+<text x='163.98' y='64.23' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='199.25px' lengthAdjust='spacingAndGlyphs'>Shikimates and Phenylpropanoids-Flavonoids</text>
+<text x='163.98' y='81.51' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='186.28px' lengthAdjust='spacingAndGlyphs'>Shikimates and Phenylpropanoids-Lignans</text>
+<text x='163.98' y='98.79' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='198.77px' lengthAdjust='spacingAndGlyphs'>Shikimates and Phenylpropanoids-Xanthones</text>
+<text x='163.98' y='116.07' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='199.48px' lengthAdjust='spacingAndGlyphs'>Shikimates and Phenylpropanoids-Coumarins</text>
+<text x='163.98' y='133.35' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='170.05px' lengthAdjust='spacingAndGlyphs'>Fatty acids-Fatty Acids and Conjugates</text>
+<text x='163.98' y='150.63' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='125.69px' lengthAdjust='spacingAndGlyphs'>Fatty acids-Fatty acids Other</text>
+<text x='163.98' y='167.91' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='102.12px' lengthAdjust='spacingAndGlyphs'>Fatty acids-Fatty esters</text>
+<text x='163.98' y='185.19' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='97.55px' lengthAdjust='spacingAndGlyphs'>Fatty acids-Fatty acyls</text>
+<text x='163.98' y='202.47' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='116.17px' lengthAdjust='spacingAndGlyphs'>Fatty acids-Octadecanoids</text>
+<text x='163.98' y='219.75' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='132.33px' lengthAdjust='spacingAndGlyphs'>Alkaloids-Tryptophan alkaloids</text>
+<text x='163.98' y='237.03' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='109.12px' lengthAdjust='spacingAndGlyphs'>Alkaloids-Alkaloids Other</text>
+<text x='163.98' y='254.31' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='111.02px' lengthAdjust='spacingAndGlyphs'>Alkaloids-Lysine alkaloids</text>
+<text x='163.98' y='271.59' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='118.91px' lengthAdjust='spacingAndGlyphs'>Alkaloids-Tyrosine alkaloids</text>
+<text x='163.98' y='288.87' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='98.86px' lengthAdjust='spacingAndGlyphs'>Alkaloids-notClassified</text>
+<text x='163.98' y='306.15' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='130.25px' lengthAdjust='spacingAndGlyphs'>Polyketides-Polyketides Other</text>
+<text x='163.98' y='323.43' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='109.33px' lengthAdjust='spacingAndGlyphs'>Polyketides-notClassified</text>
+<text x='163.98' y='340.71' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='113.78px' lengthAdjust='spacingAndGlyphs'>Polyketides-Naphthalenes</text>
+<text x='163.98' y='357.99' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='145.17px' lengthAdjust='spacingAndGlyphs'>Polyketides-Aromatic polyketides</text>
+<text x='163.98' y='375.27' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='119.17px' lengthAdjust='spacingAndGlyphs'>Polyketides-Phloroglucinols</text>
+<text x='163.98' y='392.55' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='174.59px' lengthAdjust='spacingAndGlyphs'>Alkaloids or Terpenoids-Pseudoalkaloids</text>
+<text x='163.98' y='409.83' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='194.33px' lengthAdjust='spacingAndGlyphs'>Alkaloids or Terpenoids-Tryptophan alkaloids</text>
+<text x='163.98' y='427.11' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='160.86px' lengthAdjust='spacingAndGlyphs'>Alkaloids or Terpenoids-notClassified</text>
+<text x='163.98' y='444.39' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='263.00px' lengthAdjust='spacingAndGlyphs'>Polyketides or Shikimates and Phenylpropanoids-Xanthones</text>
+<text x='163.98' y='461.67' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='272.97px' lengthAdjust='spacingAndGlyphs'>Polyketides or Shikimates and Phenylpropanoids-notClassified</text>
+<text x='163.98' y='478.95' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='183.62px' lengthAdjust='spacingAndGlyphs'>Polyketides or Terpenoids-Meroterpenoids</text>
+<text x='163.98' y='496.23' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='171.33px' lengthAdjust='spacingAndGlyphs'>Polyketides or Terpenoids-notClassified</text>
+<text x='163.98' y='513.51' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='121.30px' lengthAdjust='spacingAndGlyphs'>Carbohydrates-Saccharides</text>
+<text x='163.98' y='530.79' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='120.86px' lengthAdjust='spacingAndGlyphs'>Carbohydrates-Nucleosides</text>
+<text x='163.98' y='548.07' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='124.56px' lengthAdjust='spacingAndGlyphs'>Carbohydrates-notClassified</text>
+<text x='163.98' y='565.35' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='220.66px' lengthAdjust='spacingAndGlyphs'>Carbohydrates-Aminosugars and aminoglycosides</text>
+<text x='163.98' y='582.63' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='160.72px' lengthAdjust='spacingAndGlyphs'>Carbohydrates-Carbohydrates Other</text>
+<text x='163.98' y='599.91' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='181.56px' lengthAdjust='spacingAndGlyphs'>Amino acids and Peptides-Small peptides</text>
+<text x='163.98' y='617.19' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='213.98px' lengthAdjust='spacingAndGlyphs'>Amino acids and Peptides-Amino acid glycosides</text>
+<text x='163.98' y='634.47' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='177.36px' lengthAdjust='spacingAndGlyphs'>Amino acids and Peptides-Oligopeptides</text>
+<text x='163.98' y='651.75' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='257.09px' lengthAdjust='spacingAndGlyphs'>Amino acids and Peptides-Amino acids and Peptides Other</text>
+<text x='163.98' y='669.03' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='257.16px' lengthAdjust='spacingAndGlyphs'>Amino acids and Peptides-Oligopeptides or Small peptides</text>
+<text x='163.98' y='686.31' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='143.38px' lengthAdjust='spacingAndGlyphs'>Other-notClassified notClassified</text>
+<text x='163.98' y='703.59' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='80.56px' lengthAdjust='spacingAndGlyphs'>Other-Other Other</text>
+<text x='163.98' y='720.87' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='194.33px' lengthAdjust='spacingAndGlyphs'>Other-Alkaloids or Amino acids and Peptides</text>
+<text x='163.98' y='738.15' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='204.80px' lengthAdjust='spacingAndGlyphs'>Other-Amino acids and Peptides or Polyketides</text>
+<text x='163.98' y='755.43' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='304.20px' lengthAdjust='spacingAndGlyphs'>Other-Amino acids and Peptides or Shikimates and Phenylpropanoids</text>
 </g>
 </g>
 </svg>
