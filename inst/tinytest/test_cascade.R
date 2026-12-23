@@ -216,6 +216,10 @@ local({
   expect_inherits(res_pseudo$plots_1$histograms_taxo_maj, "ggplot")
   expect_inherits(res_pseudo$plots_2$sunburst_signal_based_duo, "plotly")
   expect_inherits(res_pseudo$treemaps$peaks_maj, "plotly")
+  expect_identical(
+    length(plotly::plotly_build(res_pseudo$treemaps$special)$x$data),
+    2L
+  )
 
   tima_tabs <- prepare_tima_annotations(show_example = TRUE)
   expect_true(is.list(tima_tabs))
