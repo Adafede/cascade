@@ -811,3 +811,23 @@ nc_orphan_tbl <- data.table::data.table(
 nc_orphan_out <- drop_nc_sub(nc_orphan_tbl)
 expect_identical(nc_orphan_out$ids, "root_a")
 expect_identical(nc_orphan_out$values, 10)
+
+# A confident feature gets its share of the peak, not the whole peak.
+shared_peak <- data.table::data.table(
+  sample = "s",
+  species = "s",
+  peak_id = 1L,
+  feature_id = 1:2,
+  integral = 1,
+  smiles_2D = c("CCO", NA),
+  best_candidate_1 = c("Terpenoids", "notAnnotated"),
+  best_candidate_2 = c("Mono", "notAnnotated notAnnotated"),
+  best_candidate_3 = c("Iridoids", "notAnnotated notAnnotated notAnnotated")
+)
+h_conf <- utils::getFromNamespace("prepare_hierarchy", "cascade")(
+  shared_peak,
+  detector = "cad",
+  confident_only = TRUE
+)
+expect_identical(h_conf[parents == ""]$ids, "Terpenoids")
+expect_equal(h_conf[parents == ""]$values, 0.5)

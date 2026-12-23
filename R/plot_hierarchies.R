@@ -279,10 +279,11 @@ plot_results_2 <- function(list) {
   message("... on confident")
   tbl_taxo_maj_cor_conf_sig2 <- prepare_hierarchy(
     dedup_peaks(
-      strip_posneg(no_other(list$peaks_maj_precor_taxo_cor)),
+      strip_posneg(list$peaks_maj_precor_taxo_cor),
       colname = "newrt"
     ),
-    detector = "cad"
+    detector = "cad",
+    confident_only = TRUE
   )
 
   index_signal_duo <- table_taxo_maj_cor_signal_2[parents == ""]
