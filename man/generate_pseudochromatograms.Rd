@@ -142,6 +142,12 @@ and TIMA structural annotations to produce a suite of annotated
 pseudochromatograms (colored by chemical pathway/superclass and closest
 taxonomic occurrence) and interactive chemical hierarchy treemaps.
 }
+\details{
+A peak's area is split equally among the features kept for it. Annotations
+with a final score below \code{min_confidence}, or with different structures
+tied at the top rank, are labeled not confident and left out of the
+confident views.
+}
 \examples{
 \donttest{
 generate_pseudochromatograms(show_example = TRUE)
