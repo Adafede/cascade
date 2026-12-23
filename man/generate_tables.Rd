@@ -10,6 +10,7 @@ generate_tables(
   file_negative = NULL,
   file_positive = NULL,
   min_confidence = 0.4,
+  min_similarity_filter = 0.8,
   rt_tolerance = 0.05,
   show_example = FALSE,
   export_csv = TRUE,
@@ -33,6 +34,11 @@ generate_tables(
 
 \item{min_confidence}{Minimum final annotation confidence score. Default is
 \code{0.4}.}
+
+\item{min_similarity_filter}{Minimum XIC-to-peak correlation
+(\code{comparison_score}) a feature needs to annotate its peak; peaks without
+such a feature are left out, and \verb{Peak Area [\%]} is relative to the
+listed peaks. Default is \code{0.8}.}
 
 \item{rt_tolerance}{Retention time window (in minutes) for 1D non-maximum
 suppression across consolidated peaks. Default is \code{0.05}.}
@@ -59,7 +65,8 @@ A named list with two elements:
 }
 \description{
 Integrates peak-informed features across positive and/or negative modes with
-TIMA structural annotations and LOTUS taxonomic/literature metadata, applies
+TIMA structural annotations and LOTUS taxonomic/literature metadata, keeps
+features whose XIC correlates with their detector peak, applies
 confidence-ordered 1D non-maximum suppression across retention-time windows,
 and produces both an interactive HTML table (with 2D chemical structure
 depictions via CDK Depict) and a tab-separated summary table.
