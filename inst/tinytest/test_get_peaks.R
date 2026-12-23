@@ -27,6 +27,27 @@ expect_identical(attr(res_mat, "fit"), "gaussian")
 expect_identical(attr(res_mat, "time.units"), "min")
 expect_identical(nrow(res_mat[["1"]][["254"]]), 2L)
 
+# A noise-free Gaussian is recovered exactly by every fit.
+t_exact <- seq(0, 10, by = 0.01)
+mat_exact <- matrix(
+  3 * exp(-((t_exact - 4)^2) / (2 * 0.15^2)),
+  ncol = 1L,
+  dimnames = list(t_exact, "254")
+)
+for (fit_exact in c("gaussian", "egh", "raw")) {
+  pk_exact <- get_peaks(
+    list(s = mat_exact),
+    lambdas = "254",
+    fit = fit_exact,
+    smooth_type = "none",
+    sd.max = 100
+  )$s[["254"]]
+  expect_equal(pk_exact$rt, 4, tolerance = 1e-6)
+  expect_equal(pk_exact$sd, 0.15, tolerance = 1e-3)
+  expect_equal(pk_exact$height, 3, tolerance = 1e-6)
+  expect_equal(pk_exact$area, 3 * 0.15 * sqrt(2 * pi), tolerance = 1e-4)
+}
+
 # 2. Error when lambdas is missing on multi-column matrix
 expect_error(
   get_peaks(list(s1 = mat_2col)),

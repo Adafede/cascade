@@ -815,6 +815,16 @@ nc_orphan_out <- drop_nc_sub(nc_orphan_tbl)
 expect_identical(nc_orphan_out$ids, "root_a")
 expect_identical(nc_orphan_out$values, 10)
 
+nc_fraction_out <- drop_nc_sub(data.table::data.table(
+  parents = c("", "path_a", "path_a"),
+  ids = c("path_a", "nc_leaf", "class_a"),
+  labels = c("PathA", "notClassified sub", "ClassA"),
+  species = "Swertia",
+  sample = "s1",
+  values = c(0.6, 0.2, 0.4)
+))
+expect_equal(nc_fraction_out$values, c(0.4, 0.4), tolerance = 1e-12)
+
 # A confident feature gets its share of the peak, not the whole peak.
 shared_peak <- data.table::data.table(
   sample = "s",

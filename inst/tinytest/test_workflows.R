@@ -1452,6 +1452,12 @@ uncorrelated_dt <- data.table::rbindlist(list(
   score_final = c(0.95, 0.5)
 )]
 expect_identical(consolidate_peaks_nms(uncorrelated_dt)$feature_id, 2L)
+expect_identical(
+  consolidate_peaks_nms(
+    data.table::copy(zero_area_dt)[, feature_mz := 300.123456]
+  )$feature_mz,
+  300.1235
+)
 
 enrich_tables_with_lotus <- utils::getFromNamespace(
   "enrich_tables_with_lotus",
