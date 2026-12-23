@@ -88,10 +88,17 @@ prepare_table_inputs <- function(
 #'
 #' @keywords internal
 #' @noRd
-consolidate_peaks_nms <- function(table_joined, rt_tolerance = 0.05) {
+consolidate_peaks_nms <- function(
+  table_joined,
+  rt_tolerance = 0.05,
+  min_similarity_filter = 0.8
+) {
   validate_scalar_numeric(rt_tolerance, "rt_tolerance", min = 0)
+  validate_scalar_numeric(min_similarity_filter, "min_similarity_filter")
   dt <- table_joined[
-    !is.na(peak_rt_apex),
+    !is.na(peak_rt_apex) &
+      !is.na(comparison_score) &
+      comparison_score >= min_similarity_filter,
     list(
       peak_rt_min = peak_rt_min,
       peak_rt_apex = peak_rt_apex,
@@ -100,11 +107,7 @@ consolidate_peaks_nms <- function(table_joined, rt_tolerance = 0.05) {
       feature_id = feature_id,
       feature_rt = feature_rt,
       feature_mz = feature_mz,
-      comparison_score = if ("comparison_score" %in% names(table_joined)) {
-        comparison_score
-      } else {
-        NA_real_
-      },
+      comparison_score = comparison_score,
       smiles_no_stereo = smiles_2D,
       best_candidate_1 = best_candidate_1,
       best_candidate_2 = best_candidate_2,
@@ -342,7 +345,8 @@ build_and_export_tables <- function(
 #' Generate interactive HTML and TSV summary tables of annotated peaks
 #'
 #' Integrates peak-informed features across positive and/or negative modes with
-#' TIMA structural annotations and LOTUS taxonomic/literature metadata, applies
+#' TIMA structural annotations and LOTUS taxonomic/literature metadata, keeps
+#' features whose XIC correlates with their detector peak, applies
 #' confidence-ordered 1D non-maximum suppression across retention-time windows,
 #' and produces both an interactive HTML table (with 2D chemical structure
 #' depictions via CDK Depict) and a tab-separated summary table.
@@ -359,6 +363,10 @@ build_and_export_tables <- function(
 #'   (optional when `show_example = TRUE`).
 #' @param min_confidence Minimum final annotation confidence score. Default is
 #'   `0.4`.
+#' @param min_similarity_filter Minimum XIC-to-peak correlation
+#'   (`comparison_score`) a feature needs to annotate its peak; peaks without
+#'   such a feature are left out, and `Peak Area [%]` is relative to the
+#'   listed peaks. Default is `0.8`.
 #' @param rt_tolerance Retention time window (in minutes) for 1D non-maximum
 #'   suppression across consolidated peaks. Default is `0.05`.
 #' @param show_example Logical; use bundled example data. Default is `FALSE`.
@@ -394,6 +402,7 @@ generate_tables <- function(
   file_negative = NULL,
   file_positive = NULL,
   min_confidence = 0.4,
+  min_similarity_filter = 0.8,
   rt_tolerance = 0.05,
   show_example = FALSE,
   export_csv = TRUE,
@@ -418,7 +427,8 @@ generate_tables <- function(
   )
   table_medium <- consolidate_peaks_nms(
     table_joined = table_joined,
-    rt_tolerance = rt_tolerance
+    rt_tolerance = rt_tolerance,
+    min_similarity_filter = min_similarity_filter
   )
   table_final <- enrich_tables_with_lotus(table_medium)
   build_and_export_tables(

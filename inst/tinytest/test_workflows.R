@@ -1434,12 +1434,24 @@ zero_area_dt <- data.table::data.table(
   best_candidate_1 = "PathA",
   best_candidate_2 = "SupA",
   best_candidate_3 = "ClaA",
+  comparison_score = 0.9,
   score_final = 0.9,
   best_candidate_organism = "Swertia",
   inchikey_2D = "IK_NONE"
 )
 nms_zero <- consolidate_peaks_nms(zero_area_dt, rt_tolerance = 0.05)
 expect_identical(nms_zero$peak_area, 0)
+
+# A better-annotated feature that does not co-elute cannot annotate the peak.
+uncorrelated_dt <- data.table::rbindlist(list(
+  zero_area_dt,
+  zero_area_dt
+))[, `:=`(
+  feature_id = 1:2,
+  comparison_score = c(0.3, 0.85),
+  score_final = c(0.95, 0.5)
+)]
+expect_identical(consolidate_peaks_nms(uncorrelated_dt)$feature_id, 2L)
 
 enrich_tables_with_lotus <- utils::getFromNamespace(
   "enrich_tables_with_lotus",
