@@ -12,14 +12,15 @@
   its peak only when its XIC correlates with it. Peaks without such a feature
   are left out; previously each peak took its best-scored annotation whatever
   the correlation.
-- Chemical classes are no longer truncated to the first alternative. A
-  multi-class label (`"A or B"`) is kept whole, and candidates tied at the top
-  rank contribute all of their classes; the structure is still the first of
-  the tied candidates.
-- The `peaks_maj` treemap and the confident sunburst of
-  `generate_pseudochromatograms()` split each peak's area across all of its
-  correlated features before dropping those without a confident annotation, so
-  a confident feature no longer takes the whole peak.
+- Chemical classes are no longer truncated to the first alternative: a
+  multi-class label (`"A or B"`) is kept whole.
+- A feature whose top rank is shared by different structures is labeled
+  `"notConfident"`; previously the first of the tied candidates was reported
+  as the annotation.
+- Treemaps, sunburst charts, and the bars of `generate_pseudochromatograms()`
+  split each peak's area across all of its correlated features before dropping
+  those without a confident annotation, so a confident feature no longer takes
+  the whole peak.
 
 ## New features
 
