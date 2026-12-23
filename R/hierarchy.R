@@ -164,6 +164,9 @@ normalize_hierarchy_input <- function(dataframe, type) {
 #'
 #' @param max_pathways Integer(1) maximum top-level non-`"Other"` pathways
 #'   retained before folding overflow into `"Other"` (default `10L`).
+#' @param confident_only Logical; drop unannotated, unclassified, and
+#'   low-confidence records after weighting, so a peak's area is still split
+#'   across all of its features.
 #'
 #' @return A `data.table` with hierarchical `parents`, `ids`, `labels`,
 #'   `sample`, `species`, and `values`.
@@ -174,7 +177,8 @@ prepare_hierarchy <- function(
   type = "analysis",
   detector = "ms",
   rescale = FALSE,
-  max_pathways = 10L
+  max_pathways = 10L,
+  confident_only = FALSE
 ) {
   stopifnot(
     "'type' must be either 'analysis' or 'literature'" = type %in%
@@ -187,6 +191,9 @@ prepare_hierarchy <- function(
     type = type,
     detector = detector
   )
+  if (confident_only) {
+    weighted <- weighted[pathway != "Other"]
+  }
   collapsed <- collapse_hierarchy_overflow(
     weighted,
     max_pathways = max_pathways,

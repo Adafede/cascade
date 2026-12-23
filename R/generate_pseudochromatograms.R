@@ -12,9 +12,10 @@ build_pseudo_hierarchies <- function(
   maj_dt <- data.table::copy(compared_peaks_list$peaks_maj_precor_taxo_cor)
   maj_dt[, `:=`(id = "peaks_maj", sample = "peaks_maj", species = "peaks_maj")]
   hierarchies$peaks_maj <- prepare_hierarchy(
-    dataframe = no_other(make_other(unique(maj_dt))),
+    dataframe = make_other(unique(maj_dt)),
     type = "analysis",
-    detector = detector
+    detector = detector,
+    confident_only = TRUE
   )
 
   min_dt <- compared_peaks_list$peaks_min_precor_taxo_cor[mode == target_mode]
