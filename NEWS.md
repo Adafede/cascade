@@ -6,6 +6,10 @@
 
 ## Bug fixes
 
+- `generate_ids(no_stereo = TRUE)` now counts stereoisomers of one 2D structure
+  once even when they are reported in different references; the count
+  previously depended on row order. Structures without a 2D SMILES are no
+  longer merged into one.
 - `predict_response()` (used by `correct_acn = TRUE`) now returns `NA_real_`
   with a warning wherever `2 * p1 + p2 <= 0`, where the inverse model would make
   the corrected response decrease with peak area. With the default coefficients

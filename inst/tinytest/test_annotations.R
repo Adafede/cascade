@@ -340,6 +340,23 @@ ns_out <- make_no_stereo(ns_in)
 expect_identical(nrow(ns_out), 2L)
 expect_false("structure_smiles_2D" %in% names(ns_out))
 
+# Stereoisomers reported in different references are one 2D structure,
+# whatever the row order; structures without a 2D SMILES stay distinct.
+ns_refs <- data.table::data.table(
+  taxon = "T1",
+  structure = c("Q2", "Q1", "Q1"),
+  structure_smiles_2D = "C=C",
+  reference_doi = c("10.1/b", "10.1/b", "10.1/a")
+)
+expect_identical(unique(make_no_stereo(ns_refs)$structure), "Q2")
+ns_na <- data.table::data.table(
+  taxon = "T1",
+  structure = c("Q1", "Q2"),
+  structure_smiles_2D = NA_character_,
+  reference_doi = "10.1/a"
+)
+expect_identical(make_no_stereo(ns_na)$structure, c("Q1", "Q2"))
+
 mc_struct <- data.table::data.table(
   id = 1:9,
   structure_exact_mass = c(50, 49.999, 1500, 1500.001, 500, 500, 500, 500, 500),
