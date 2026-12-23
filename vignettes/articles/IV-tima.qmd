@@ -40,9 +40,9 @@ library("cascade")
 ```
 
 `prepare_tima_annotations()` and `plot_tima()` summarize a
-[TIMA](https://taxonomicallyinformedannotation.github.io/tima/) annotation
-table on its own, without detector data: features are counted per chemical
-class, not weighted by amount.
+[TIMA](https://taxonomicallyinformedannotation.github.io/tima/) annotation table
+on its own, without detector data: features are counted per chemical class, not
+weighted by amount.
 
 ## Visualization
 

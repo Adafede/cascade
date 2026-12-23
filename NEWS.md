@@ -15,8 +15,8 @@
 - Chemical classes are no longer truncated to the first alternative: a
   multi-class label (`"A or B"`) is kept whole.
 - A feature whose top rank is shared by different structures is labeled
-  `"notConfident"`; previously the first of the tied candidates was reported
-  as the annotation.
+  `"notConfident"`; previously the first of the tied candidates was reported as
+  the annotation.
 - Treemaps, sunburst charts, and the bars of `generate_pseudochromatograms()`
   split each peak's area across all of its correlated features before dropping
   those without a confident annotation, so a confident feature no longer takes
@@ -24,23 +24,23 @@
 
 ## New features
 
-- `generate_pseudochromatograms()` gains `taxonomic_tiers`, the biological
-  score bounds of the "Already reported in" tiers, for TIMA runs with
-  non-default weights.
+- `generate_pseudochromatograms()` gains `taxonomic_tiers`, the biological score
+  bounds of the "Already reported in" tiers, for TIMA runs with non-default
+  weights.
 
 - `generate_pseudochromatograms()` no longer accepts `shift`; it was ignored.
 
 ## Bug fixes
 
-- The taxonomic occurrence pseudochromatograms show their "Already reported
-  in" legend again.
+- The taxonomic occurrence pseudochromatograms show their "Already reported in"
+  legend again.
 - A truncated or corrupt `.gz` input (for example an interrupted copy of the
   LOTUS snapshot) is now an error; it was previously read as a shorter table
   without any message.
 - `generate_ids(no_stereo = TRUE)` now counts stereoisomers of one 2D structure
-  once even when they are reported in different references; the count
-  previously depended on row order. Structures without a 2D SMILES are no
-  longer merged into one.
+  once even when they are reported in different references; the count previously
+  depended on row order. Structures without a 2D SMILES are no longer merged
+  into one.
 - `predict_response()` (used by `correct_acn = TRUE`) now returns `NA_real_`
   with a warning wherever `2 * p1 + p2 <= 0`, where the inverse model would make
   the corrected response decrease with peak area. With the default coefficients

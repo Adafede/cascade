@@ -18,8 +18,9 @@ Rscript -e 'pkgload::load_all(".", export_all = FALSE, helpers = FALSE, quiet = 
 
 After changing roxygen `@` tags: `Rscript -e 'roxygen2::roxygenise()'`.
 
-Before merging (~15 min): `R CMD build . && R CMD check --no-manual cascade_*.tar.gz`
-from a clean clone, and `covr::package_coverage()` (CI fails below 99.5%).
+Before merging (~15 min):
+`R CMD build . && R CMD check --no-manual cascade_*.tar.gz` from a clean clone,
+and `covr::package_coverage()` (CI fails below 99.5%).
 
 ## Boundaries
 

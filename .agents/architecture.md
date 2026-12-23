@@ -26,11 +26,11 @@ Files load in `DESCRIPTION` `Collate` order; each stage only uses earlier ones.
   overlap and XIC windows (`[rt_min + shift, rt_max + shift]`).
 - **Area split.** A peak's area is divided equally among all of its correlated
   features, then unannotated or non-confident ones are dropped
-  (`weight_hierarchy_records()`, `prepare_plot_2()`). Filtering before the
-  split hands a whole peak to whichever feature survives.
+  (`weight_hierarchy_records()`, `prepare_plot_2()`). Filtering before the split
+  hands a whole peak to whichever feature survives.
 - **Confidence.** `"notConfident"` means `score_final` below `min_confidence`,
-  or different structures tied at the top rank. `"A or B"` class labels are
-  kept whole.
+  or different structures tied at the top rank. `"A or B"` class labels are kept
+  whole.
 - **Tables.** `generate_tables()` only lets a feature annotate a peak when
   `comparison_score >= min_similarity_filter`; rows join on
   `(feature_id, mode)`.
