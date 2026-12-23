@@ -176,6 +176,10 @@ no_other <- function(dataframe) {
 
 #' Deduplicate stereoisomers to 2D structures
 #'
+#' Every row sharing a 2D SMILES takes the `structure*` columns of its first
+#' occurrence, so stereoisomers reported in different references count as one
+#' structure. Rows without a 2D SMILES are left as they are.
+#'
 #' @param df Data frame or `data.table` of structures.
 #'
 #' @return A `data.table` containing unique 2D structures per taxon/reference.
@@ -184,20 +188,13 @@ no_other <- function(dataframe) {
 make_no_stereo <- function(df) {
   message("Keeping no stereo structures only")
   dt <- as_dt_copy(df)
-  non_struct_cols <- names(dt)[!grepl("structure", names(dt), fixed = TRUE)]
-  dedup_cols <- intersect(
-    c(
-      non_struct_cols,
-      "structure_smiles_2D",
-      "reference_wikidata",
-      "reference_doi"
-    ),
-    names(dt)
-  )
-  out <- unique(dt, by = dedup_cols)
-  if ("structure_smiles_2D" %in% names(out)) {
-    out[, structure_smiles_2D := NULL]
+  smiles <- dt$structure_smiles_2D
+  first <- ifelse(is.na(smiles), seq_along(smiles), match(smiles, smiles))
+  for (col in grepv("structure", names(dt), fixed = TRUE)) {
+    data.table::set(dt, j = col, value = dt[[col]][first])
   }
+  out <- unique(dt)
+  out[, structure_smiles_2D := NULL]
   out
 }
 
