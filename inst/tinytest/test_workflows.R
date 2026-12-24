@@ -1459,6 +1459,25 @@ expect_identical(
   300.1235
 )
 
+# A feature that is not confident names no structure, and yields the peak to a
+# confident one even when it scores higher.
+not_confident_dt <- data.table::copy(zero_area_dt)[,
+  best_candidate_1 := "notConfident"
+]
+nms_unnamed <- consolidate_peaks_nms(not_confident_dt)
+expect_identical(nms_unnamed$best_candidate_1, "notConfident")
+expect_true(is.na(nms_unnamed$smiles_no_stereo))
+expect_true(is.na(nms_unnamed$inchikey_connectivity_layer))
+expect_true(is.na(nms_unnamed$best_candidate_organism))
+expect_identical(
+  consolidate_peaks_nms(data.table::rbindlist(list(
+    not_confident_dt,
+    data.table::copy(zero_area_dt)[, `:=`(feature_id = 2L, score_final = 0.5)]
+  )))$feature_id,
+  2L
+)
+expect_identical(utils::getFromNamespace("molinfo", "cascade")(""), "")
+
 enrich_tables_with_lotus <- utils::getFromNamespace(
   "enrich_tables_with_lotus",
   "cascade"
