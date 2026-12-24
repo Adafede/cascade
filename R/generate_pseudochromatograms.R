@@ -83,8 +83,9 @@ build_pseudo_hierarchies <- function(
 #' @param min_confidence Minimum final annotation confidence score. Default is
 #'   `0.4`.
 #' @param min_similarity_prefilter Minimum correlation score for pre-filtering.
-#'   Default is `0.6`.
+#'   Default is `0.6`. Has an effect only above `min_similarity_filter`.
 #' @param min_similarity_filter Minimum correlation score for final filtering.
+#'   Features reported in `organism` take precedence among those reaching it.
 #'   Default is `0.8`.
 #' @param mode Ionization mode: `"pos"` or `"neg"`. Default is `"pos"`.
 #' @param organism Investigated organism scientific name for taxonomic

@@ -35,6 +35,11 @@
 - `cascade_features_informed` and `cascade_features_not_informed` are
   regenerated accordingly. Of the 4,078 peak-feature pairs, 439 now reach a
   `comparison_score` of 0.8 (489 before).
+- `generate_pseudochromatograms()` prioritizes features reported in the studied
+  species or genus after applying `min_similarity_filter` instead of before. A
+  poorly correlated match no longer displaces the correlated features of a peak
+  and removes the peak from the major views. `min_similarity_prefilter` now only
+  has an effect when set above `min_similarity_filter`.
 
 ## New features
 
