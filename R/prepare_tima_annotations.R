@@ -229,14 +229,33 @@ filter_tima_piped_candidates <- function(
     cand_pos[pass_idx],
     na.last = TRUE
   )
-  best_idx <- pass_idx[ord]
-  best_idx <- best_idx[!duplicated(row_id[best_idx])]
+  pass_idx <- pass_idx[ord]
+  best_idx <- pass_idx[!duplicated(row_id[pass_idx])]
 
-  select_pipe_candidates(
+  out <- select_pipe_candidates(
     dt = dt,
     keep_rows = row_id[best_idx],
     keep_pos = cand_pos[best_idx]
   )
+  # keep_best_candidates() needs every surviving candidate to detect ties.
+  for (col in intersect(
+    c("candidate_structure_inchikey_connectivity_layer", "rank_final"),
+    names(splits)
+  )) {
+    surviving <- split(get_piped_chr(col)[pass_idx], row_id[pass_idx])
+    data.table::set(
+      out,
+      j = col,
+      value = vapply(
+        surviving,
+        paste,
+        character(1L),
+        collapse = "|",
+        USE.NAMES = FALSE
+      )
+    )
+  }
+  out
 }
 
 #' Expand pipe-delimited candidates, apply spectral/score filters, and select
@@ -268,6 +287,7 @@ filter_tima_candidates <- function(
       "score_final",
       "candidate_count_similarity_peaks_matched",
       "candidate_library",
+      "candidate_structure_inchikey_connectivity_layer",
       "rank_final"
     ),
     names(dt)
@@ -335,7 +355,8 @@ filter_tima_candidates <- function(
 #' output tables across initial spectral similarity, matched peak counts,
 #' biological, chemical, and final confidence scores, retaining the top
 #' surviving candidate per feature for downstream visualization with
-#' [plot_tima()].
+#' [plot_tima()]. A feature whose surviving candidates tie at the top rank with
+#' different structures is labeled `"notConfident"`.
 #'
 #' @export
 #'

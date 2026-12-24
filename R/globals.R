@@ -82,6 +82,7 @@ utils::globalVariables(
     "peak_rt_min",
     "reference",
     "reference_doi",
+    "rank_final",
     "rk",
     "row_number",
     "rt",

@@ -308,6 +308,12 @@ expect_identical(
   c("notConfident", "Alkaloids or Terpenoids")
 )
 expect_identical(kbc_tied$smiles_2D, c("C=C", "CCCC"))
+# TIMA can also write one row per candidate.
+raw_cand_rk[, rank_final := "1"]
+expect_identical(
+  keep_best_candidates(raw_cand_rk)[feature_id == "1"]$best_candidate_1,
+  "notConfident"
+)
 
 mc_in <- data.table::data.table(
   score_final = c("0.5", "0.4999", NA_character_),
@@ -989,3 +995,32 @@ expect_identical(
   )),
   0L
 )
+
+# Ties are judged among the candidates that survive the filters: "A" and "B"
+# tie, "C" ties too but comes from an excluded library.
+local({
+  tied_piped <- function(libraries) {
+    dt <- data.table::copy(raw_cand[1L])
+    dt[, `:=`(
+      candidate_structure_inchikey_connectivity_layer = "C|A|B",
+      candidate_structure_smiles_no_stereo = "CCC|C|CC",
+      candidate_library = "other|gnps|ISDB",
+      rank_final = "1|1|1",
+      score_initial = "0.9",
+      score_biological = "0.9",
+      score_chemical = "0.9",
+      score_final = "0.9"
+    )]
+    prepare_tima_annotations(
+      list(s = dt),
+      min_peaks = 0L,
+      libraries = libraries
+    )[[1L]]
+  }
+  tied <- tied_piped(c("gnps", "ISDB"))
+  expect_identical(tied$best_candidate_1, "notConfident")
+  expect_identical(tied$inchikey_2D, "A")
+  single <- tied_piped("ISDB")
+  expect_false(single$best_candidate_1 == "notConfident")
+  expect_identical(single$inchikey_2D, "B")
+})

@@ -41,6 +41,10 @@
 - `generate_tables()` no longer lists a structure, organism, or reference for a
   `"notConfident"` annotation, and such an annotation represents a peak only
   when no confident one is available.
+- `prepare_tima_annotations()` labels a feature `"notConfident"` when different
+  structures tie at the top rank among the candidates left by the filters; it
+  previously reported the first one. Ties are also detected in tables with one
+  row per candidate.
 - The taxonomic occurrence pseudochromatograms show their "Already reported in"
   legend again.
 - A truncated or corrupt `.gz` input (for example an interrupted copy of the
