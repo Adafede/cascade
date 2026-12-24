@@ -18,7 +18,8 @@ load_lotus_classified <- function(
       "structure_taxonomy_npclassifier_01pathway",
       "structure_taxonomy_npclassifier_02superclass",
       "structure_taxonomy_npclassifier_03class"
-    )
+    ),
+    na.strings = c("", "NA")
   )
   data.table::setnames(
     structures_classified,

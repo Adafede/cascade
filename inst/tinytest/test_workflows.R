@@ -1478,6 +1478,40 @@ expect_identical(
 )
 expect_identical(utils::getFromNamespace("molinfo", "cascade")(""), "")
 
+# LOTUS leaves missing classes and SMILES empty; they are read as missing.
+local({
+  lotus_file <- tempfile(fileext = ".csv")
+  on.exit(unlink(lotus_file), add = TRUE)
+  writeLines(
+    c(
+      paste(
+        "structure_inchikey",
+        "structure_smiles_2D",
+        "structure_exact_mass",
+        "structure_xlogp",
+        "structure_taxonomy_npclassifier_01pathway",
+        "structure_taxonomy_npclassifier_02superclass",
+        "structure_taxonomy_npclassifier_03class",
+        sep = ","
+      ),
+      "IK1,C,100,1,Alkaloids,Indole,Simple",
+      "IK2,,200,2,,,"
+    ),
+    lotus_file
+  )
+  classified <- utils::getFromNamespace("load_lotus_classified", "cascade")(
+    lotus_file
+  )
+  expect_identical(classified$structure_smiles_2D, c("C", NA))
+  classified[, `:=`(structure = structure_id, taxaLabels = "Swertia")]
+  hierarchy <- utils::getFromNamespace(
+    "prepare_literature_hierarchy",
+    "cascade"
+  )(classified)
+  expect_identical(hierarchy[parents == ""]$ids, c("Alkaloids", "Other"))
+  expect_equal(hierarchy[parents == ""]$values, c(1, 1))
+})
+
 enrich_tables_with_lotus <- utils::getFromNamespace(
   "enrich_tables_with_lotus",
   "cascade"
