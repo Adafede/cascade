@@ -376,6 +376,24 @@ plot_histograms_taxo <- function(
   )
 }
 
+#' Merge the features of a peak that share a structure into one bar
+#'
+#' @param dt Prepared `data.table` from `prepare_plot_2()`.
+#'
+#' @return One row per peak, structure, and class, with the summed `peak_area`
+#'   of its features.
+#' @keywords internal
+#' @noRd
+merge_structure_areas <- function(dt) {
+  if (nrow(dt) == 0L) {
+    return(dt)
+  }
+  by_structure <- c("peak_id", "inchikey_2D", "name")
+  out <- data.table::copy(dt)
+  out[, peak_area := sum(peak_area), by = by_structure]
+  unique(out, by = by_structure)
+}
+
 #' Generate pseudochromatogram plot suite across taxonomic and confidence levels
 #'
 #' @param list Output list from `prepare_comparison()`.
@@ -442,7 +460,7 @@ plot_results_1 <- function(
 
   message("... unique structures")
   histograms_unique_maj <- plot_histograms_confident(
-    unique(df_histogram_maj, by = c("peak_id", "inchikey_2D")),
+    merge_structure_areas(df_histogram_maj),
     chromatogram = chromatogram,
     mode = mode,
     time_min = time_min,
@@ -459,7 +477,7 @@ plot_results_1 <- function(
 
   message("... confident structures")
   histograms_unique_conf_maj <- plot_histograms_confident(
-    unique(df_histogram_maj_conf, by = c("peak_id", "inchikey_2D")),
+    merge_structure_areas(df_histogram_maj_conf),
     chromatogram = chromatogram,
     mode = mode,
     time_min = time_min,

@@ -32,6 +32,12 @@
 
 ## Bug fixes
 
+- Treemaps, sunburst charts, and bars now give the same areas. Not-confident
+  features of a peak counted as one in the hierarchies, and the sunburst charts
+  also merged features sharing a structure, or whole peaks within 0.1 min, so
+  the remaining classes were over- or under-weighted.
+- The major "unique structures" pseudochromatograms sum the shares of all
+  features of a structure; they previously showed the share of one feature only.
 - The taxonomic occurrence pseudochromatograms show their "Already reported in"
   legend again.
 - A truncated or corrupt `.gz` input (for example an interrupted copy of the

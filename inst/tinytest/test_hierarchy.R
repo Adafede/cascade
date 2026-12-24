@@ -684,7 +684,7 @@ np_na_rt <- normalize_pseudo_plot_data(
 expect_true(all(is.finite(np_na_rt$dt$y_val)))
 expect_equal(np_na_rt$dt$y_val, 10, tolerance = 1e-12)
 
-# Edge-case assertions: notConfident dedup ordering, literature
+# Edge-case assertions: notConfident features kept apart, literature
 # rescale=FALSE, and fractional weights in (0, 1)
 nc_dup_dt <- data.table::data.table(
   id = c("s1", "s1"),
@@ -702,8 +702,7 @@ nc_dup_dt <- data.table::data.table(
   integral = c(10, 10)
 )
 nc_norm <- normalize_hierarchy_input(nc_dup_dt, type = "analysis")
-expect_identical(nrow(nc_norm), 1L)
-expect_equal(nc_norm$comparison_score, 0.9, tolerance = 1e-12)
+expect_identical(nrow(nc_norm), 2L)
 
 lit_no_rescale <- data.table::data.table(
   sample = c("s1", "s1"),
@@ -844,3 +843,53 @@ h_conf <- utils::getFromNamespace("prepare_hierarchy", "cascade")(
 )
 expect_identical(h_conf[parents == ""]$ids, "Terpenoids")
 expect_equal(h_conf[parents == ""]$values, 0.5)
+
+# Treemap, sunburst, and bars split a peak equally among all of its features,
+# whether or not they are confident or share a structure.
+local({
+  prepare_plot_2 <- utils::getFromNamespace("prepare_plot_2", "cascade")
+  merge_areas <- utils::getFromNamespace("merge_structure_areas", "cascade")
+  # Peaks 1 and 2 are within 0.1 min and hold the same structure.
+  peaks <- data.table::data.table(
+    id = "s",
+    sample = "s",
+    species = "s",
+    mode = "pos",
+    peak_id = c(1L, 1L, 1L, 1L, 2L),
+    peak_rt_apex = c(1, 1, 1, 1, 1.02),
+    peak_area = c(8, 8, 8, 8, 4),
+    integral = c(8, 8, 8, 8, 4),
+    feature_id = 1:5,
+    feature_area = 1,
+    rt = 1,
+    mz = 100,
+    comparison_score = 0.9,
+    smiles_2D = c("C", "C", "N", "O", "C"),
+    inchikey_2D = c("IK1", "IK1", "IK2", "IK3", "IK1"),
+    score_biological = "0.5",
+    score_chemical = "0.5",
+    score_final = "0.5",
+    best_candidate_organism = "s",
+    best_candidate_1 = c("A", "A", "notConfident", "notConfident", "A"),
+    best_candidate_2 = c("B", "B", rep("notConfident notConfident", 2L), "B"),
+    best_candidate_3 = c(
+      "C",
+      "C",
+      rep("notConfident notConfident notConfident", 2L),
+      "C"
+    )
+  )
+  treemap <- prepare_hierarchy(peaks, detector = "cad", confident_only = TRUE)
+  expect_equal(treemap[parents == "", values], 8)
+
+  sunbursts <- plot_results_2(list(peaks_maj_precor_taxo_cor = peaks))
+  root_area <- function(p) {
+    trace <- plotly::plotly_build(p)$x$data[[1L]]
+    sum(trace$values[trace$parents == ""])
+  }
+  expect_equal(root_area(sunbursts$sunburst_signal_based_duo), 12)
+  expect_equal(root_area(sunbursts$sunburst_conf_signal_based_duo), 8)
+
+  structures <- merge_areas(prepare_plot_2(peaks, confident_only = TRUE))
+  expect_equal(structures[order(peak_id), peak_area], c(4, 4))
+})
