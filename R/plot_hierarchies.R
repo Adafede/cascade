@@ -235,53 +235,16 @@ plot_histograms_litt <- function(
 #' @keywords internal
 #' @noRd
 plot_results_2 <- function(list) {
-  dedup_peaks <- function(df, colname = "peak_rt_apex") {
-    dt <- as_dt_copy(df)
-    if (nrow(dt) == 0L) {
-      return(dt)
-    }
-    data.table::setorder(dt, -comparison_score, na.last = TRUE)
-    unique(
-      dt,
-      by = c(
-        colname,
-        "inchikey_2D",
-        "best_candidate_1",
-        "best_candidate_2",
-        "best_candidate_3"
-      )
-    )
-  }
-
-  strip_posneg <- function(df) {
-    dt <- as_dt_copy(df)
-    if (nrow(dt) == 0L) {
-      return(dt)
-    }
-    dt[, `:=`(
-      newrt = round(peak_rt_apex, 1),
-      sample = gsub("_(pos|neg)", "", sample, ignore.case = TRUE),
-      id = gsub("_(pos|neg)", "", id, ignore.case = TRUE)
-    )]
-    dt
-  }
-
   message("preparing hierarchies...")
   message("... on everything")
   table_taxo_maj_cor_signal_2 <- prepare_hierarchy(
-    dedup_peaks(
-      strip_posneg(list$peaks_maj_precor_taxo_cor),
-      colname = "newrt"
-    ),
+    list$peaks_maj_precor_taxo_cor,
     detector = "cad"
   )
 
   message("... on confident")
   tbl_taxo_maj_cor_conf_sig2 <- prepare_hierarchy(
-    dedup_peaks(
-      strip_posneg(list$peaks_maj_precor_taxo_cor),
-      colname = "newrt"
-    ),
+    list$peaks_maj_precor_taxo_cor,
     detector = "cad",
     confident_only = TRUE
   )

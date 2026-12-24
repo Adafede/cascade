@@ -98,38 +98,18 @@ normalize_hierarchy_input <- function(dataframe, type) {
 
     is_not_conf <- grepl("notConfident", dt_in$best_candidate_2, fixed = TRUE) |
       grepl("notConfident", dt_in$best_candidate_1, fixed = TRUE)
-    df_not_conf <- dt_in[is_not_conf]
-    if (nrow(df_not_conf) > 0L) {
-      df_not_conf[, `:=`(
+    dt_in[
+      is_not_conf,
+      `:=`(
         smiles_2D = NA_character_,
         best_candidate_1 = "Other",
         best_candidate_2 = "Other notConfident",
         best_candidate_3 = "Other notConfident notConfident",
         chemical_pathway = "Other",
         inchikey_2D = NA_character_
-      )]
-      ord_cols <- intersect(
-        c("comparison_score", "intensity"),
-        names(df_not_conf)
       )
-      if (length(ord_cols) > 0L) {
-        data.table::setorderv(
-          df_not_conf,
-          cols = ord_cols,
-          order = rep(-1L, length(ord_cols)),
-          na.last = TRUE
-        )
-      }
-      dedup_cols <- intersect(c("id", "peak_id", "sample"), names(df_not_conf))
-      if (length(dedup_cols) > 0L) {
-        df_not_conf <- unique(df_not_conf, by = dedup_cols)
-      }
-    }
-    dataframe2 <- data.table::rbindlist(
-      list(dt_in[!is_not_conf], df_not_conf),
-      use.names = TRUE,
-      fill = TRUE
-    )
+    ]
+    dataframe2 <- dt_in
   } else {
     dataframe2 <- dt_in
     is_not_pw <- is.na(dataframe2$best_candidate_1) |
