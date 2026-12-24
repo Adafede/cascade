@@ -24,6 +24,9 @@
 - `feature_area` is the area in the analyzed file (mzmine column
   `datafile:<name>:area`, now required) instead of the row-level `area`, which
   is aggregated over all files of the feature list.
+- `process_compare_peaks()` and `check_peaks_integration()` stop when a file
+  holds MS1 scans of both polarities and `polarity` is not set; the two were
+  previously mixed in one ion chromatogram.
 
 ## New features
 

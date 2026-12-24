@@ -84,8 +84,8 @@ MS1 XIC extraction window. Default is \code{0.05}.}
 
 \item{time_max}{Upper retention time bound, in minutes. Default is \code{32.5}.}
 
-\item{polarity}{Optional MS1 polarity filter passed to \code{load_ms_data()}
-(\code{"pos"}, \code{"neg"}, or \code{NULL} to retain all MS1 scans). Default is \code{NULL}.}
+\item{polarity}{MS1 scans to use: \code{"pos"} or \code{"neg"}. Required for
+polarity-switching files, \code{NULL} otherwise. Default is \code{NULL}.}
 
 \item{intensity_floor}{When the trace minimum is \verb{<= 0}, the trace is
 offset by \code{abs(min) + intensity_floor} before filtering; baseline
