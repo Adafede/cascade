@@ -359,6 +359,7 @@ window.Quarto = {
 <li><code>feature_area</code> is the area in the analyzed file (mzmine column <code>datafile:&lt;name&gt;:area</code>, now required) instead of the row-level <code>area</code>, which is aggregated over all files of the feature list.</li>
 <li><code>process_compare_peaks()</code> and <code>check_peaks_integration()</code> stop when a file holds MS1 scans of both polarities and <code>polarity</code> is not set; the two were previously mixed in one ion chromatogram.</li>
 <li><code>cascade_features_informed</code> and <code>cascade_features_not_informed</code> are regenerated accordingly. Of the 4,078 peak-feature pairs, 439 now reach a <code>comparison_score</code> of 0.8 (489 before).</li>
+<li><code>generate_pseudochromatograms()</code> prioritizes features reported in the studied species or genus after applying <code>min_similarity_filter</code> instead of before. A poorly correlated match no longer displaces the correlated features of a peak and removes the peak from the major views. <code>min_similarity_prefilter</code> now only has an effect when set above <code>min_similarity_filter</code>.</li>
 </ul>
 </section>
 <section id="new-features" class="level2">
