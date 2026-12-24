@@ -64,6 +64,7 @@ raw_feat <- data.frame(
   rt = c("1.5", "2.5", "3.5"),
   mz = c("300.1", "400.2", "500.3"),
   area = c("1000", "2000", "3000"),
+  sample_area = c("900", "2000", "2500"),
   status = c("DETECTED", "ESTIMATED", "DETECTED"),
   rt_min = c("1.4", "2.4", "3.4"),
   rt_max = c("1.6", "2.6", "3.6"),
@@ -74,7 +75,8 @@ raw_feat <- data.frame(
   check.names = FALSE,
   stringsAsFactors = FALSE
 )
-names(raw_feat)[5:11] <- c(
+names(raw_feat)[5:12] <- c(
+  paste0("datafile:", sample_nm, ":area"),
   paste0("datafile:", sample_nm, ":feature_state"),
   paste0("datafile:", sample_nm, ":rt_range:min"),
   paste0("datafile:", sample_nm, ":rt_range:max"),
@@ -85,6 +87,8 @@ names(raw_feat)[5:11] <- c(
 )
 pf_500 <- prepare_features(raw_feat, min_intensity = 500, name = sample_nm)
 expect_identical(pf_500$feature_id, c(101, 103))
+# The row-level `area` is aggregated over all samples of the feature list.
+expect_identical(pf_500$area, c(900, 2500))
 expect_identical(data.table::key(pf_500), c("rt_1", "rt_2"))
 
 pf_501 <- prepare_features(raw_feat, min_intensity = 501, name = sample_nm)

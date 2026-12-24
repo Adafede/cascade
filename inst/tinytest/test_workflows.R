@@ -910,6 +910,7 @@ local({
     rt = 99.0,
     mz = 300.1,
     area = 100000,
+    sample_area = 100000,
     status = "DETECTED",
     rt_min = 98.8,
     rt_max = 99.2,
@@ -920,7 +921,8 @@ local({
     check.names = FALSE,
     stringsAsFactors = FALSE
   )
-  names(feat_df)[5:11] <- c(
+  names(feat_df)[5:12] <- c(
+    "datafile:s1.mzML:area",
     "datafile:s1.mzML:feature_state",
     "datafile:s1.mzML:rt_range:min",
     "datafile:s1.mzML:rt_range:max",
@@ -1100,6 +1102,7 @@ local({
     rt = 2.0,
     mz = 300.1,
     area = 10000,
+    sample_area = 10000,
     status = "DETECTED",
     rt_min = 1.8,
     rt_max = 2.2,
@@ -1110,7 +1113,8 @@ local({
     check.names = FALSE,
     stringsAsFactors = FALSE
   )
-  names(feat_df)[5:11] <- c(
+  names(feat_df)[5:12] <- c(
+    "datafile:flat.mzML:area",
     "datafile:flat.mzML:feature_state",
     "datafile:flat.mzML:rt_range:min",
     "datafile:flat.mzML:rt_range:max",
