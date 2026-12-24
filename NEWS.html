@@ -355,6 +355,10 @@ window.Quarto = {
 <li>Chemical classes are no longer truncated to the first alternative: a multi-class label (<code>"A or B"</code>) is kept whole.</li>
 <li>A feature whose top rank is shared by different structures is labeled <code>"notConfident"</code>; previously the first of the tied candidates was reported as the annotation.</li>
 <li>Treemaps, sunburst charts, and the bars of <code>generate_pseudochromatograms()</code> split each peak’s area across all of its correlated features before dropping those without a confident annotation, so a confident feature no longer takes the whole peak.</li>
+<li><code>comparison_score</code> counts scans below <code>intensity_threshold</code> as zero. They were dropped and the gap bridged by a straight line, so an ion silent at the peak apex could still score above 0.9. The detector peak is now interpolated at the MS1 scan times, scans keep their position in the peak window, and fewer than three scans score 0 instead of a perfect 1.</li>
+<li><code>feature_area</code> is the area in the analyzed file (mzmine column <code>datafile:&lt;name&gt;:area</code>, now required) instead of the row-level <code>area</code>, which is aggregated over all files of the feature list.</li>
+<li><code>process_compare_peaks()</code> and <code>check_peaks_integration()</code> stop when a file holds MS1 scans of both polarities and <code>polarity</code> is not set; the two were previously mixed in one ion chromatogram.</li>
+<li><code>cascade_features_informed</code> and <code>cascade_features_not_informed</code> are regenerated accordingly. Of the 4,078 peak-feature pairs, 439 now reach a <code>comparison_score</code> of 0.8 (489 before).</li>
 </ul>
 </section>
 <section id="new-features" class="level2">
@@ -367,6 +371,11 @@ window.Quarto = {
 <section id="bug-fixes" class="level2">
 <h2 class="anchored" data-anchor-id="bug-fixes">Bug fixes</h2>
 <ul>
+<li>Treemaps, sunburst charts, and bars now give the same areas. Not-confident features of a peak counted as one in the hierarchies, and the sunburst charts also merged features sharing a structure, or whole peaks within 0.1 min, so the remaining classes were over- or under-weighted.</li>
+<li>The major “unique structures” pseudochromatograms sum the shares of all features of a structure; they previously showed the share of one feature only.</li>
+<li><code>generate_tables()</code> no longer lists a structure, organism, or reference for a <code>"notConfident"</code> annotation, and such an annotation represents a peak only when no confident one is available.</li>
+<li><code>prepare_tima_annotations()</code> labels a feature <code>"notConfident"</code> when different structures tie at the top rank among the candidates left by the filters; it previously reported the first one. Ties are also detected in tables with one row per candidate.</li>
+<li><code>generate_ids()</code> reads empty LOTUS fields as missing. Unclassified structures were shown under a blank pathway and counted twice.</li>
 <li>The taxonomic occurrence pseudochromatograms show their “Already reported in” legend again.</li>
 <li>A truncated or corrupt <code>.gz</code> input (for example an interrupted copy of the LOTUS snapshot) is now an error; it was previously read as a shorter table without any message.</li>
 <li><code>generate_ids(no_stereo = TRUE)</code> now counts stereoisomers of one 2D structure once even when they are reported in different references; the count previously depended on row order. Structures without a 2D SMILES are no longer merged into one.</li>

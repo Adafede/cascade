@@ -344,7 +344,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h2 class="unnumbered anchored" data-anchor-id="prepare-tima-structural-and-predicted-annotation-tables">Prepare TIMA structural and predicted annotation tables</h2>
 <section id="description" class="level3">
 <h3 class="anchored" data-anchor-id="description">Description</h3>
-<p>Filters and standardizes Taxonomically Informed Metabolite Annotation (TIMA) output tables across initial spectral similarity, matched peak counts, biological, chemical, and final confidence scores, retaining the top surviving candidate per feature for downstream visualization with <code>plot_tima()</code>.</p>
+<p>Filters and standardizes Taxonomically Informed Metabolite Annotation (TIMA) output tables across initial spectral similarity, matched peak counts, biological, chemical, and final confidence scores, retaining the top surviving candidate per feature for downstream visualization with <code>plot_tima()</code>. A feature whose surviving candidates tie at the top rank with different structures is labeled <code>“notConfident”</code>.</p>
 </section>
 <section id="usage" class="level3">
 <h3 class="anchored" data-anchor-id="usage">Usage</h3>
@@ -567,10 +567,10 @@ Logical; use bundled example data. Default is <code>FALSE</code>.
    4:              0.996              0.959                      Terpenoids
    5:              0.988              0.991 Shikimates and Phenylpropanoids
   ---                                                                      
-2394:              0.889              0.974                   notClassified
+2394:              0.889              0.974                    notConfident
 2395:  0.175106076078684  0.175106076078684                   notClassified
-2396:                  0                  0                   notClassified
-2397: 0.0300120048019208 0.0300120048019208                   notClassified
+2396:                  0                  0                    notConfident
+2397: 0.0300120048019208 0.0300120048019208                    notConfident
 2398:  0.204654092995488  0.204654092995488                   notClassified
                  best_candidate_2                          best_candidate_3
                            &lt;char&gt;                                    &lt;char&gt;
@@ -580,10 +580,10 @@ Logical; use bundled example data. Default is <code>FALSE</code>.
    4:              Monoterpenoids                Secoiridoid monoterpenoids
    5:                  Flavonoids                                  Flavones
   ---                                                                      
-2394: notClassified notClassified notClassified notClassified notClassified
+2394:   notConfident notConfident    notConfident notConfident notConfident
 2395: notClassified notClassified notClassified notClassified notClassified
-2396: notClassified notClassified notClassified notClassified notClassified
-2397: notClassified notClassified notClassified notClassified notClassified
+2396:   notConfident notConfident    notConfident notConfident notConfident
+2397:   notConfident notConfident    notConfident notConfident notConfident
 2398: notClassified notClassified notClassified notClassified notClassified
         mode intensity comparison_score     id peak_id          sample
       &lt;char&gt;     &lt;num&gt;            &lt;num&gt; &lt;char&gt;  &lt;char&gt;          &lt;char&gt;

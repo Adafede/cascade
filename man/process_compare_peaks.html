@@ -508,7 +508,7 @@ Upper retention time bound, in minutes. Default is <code>32.5</code>.
 <code id="polarity">polarity</code>
 </td>
 <td>
-Optional MS1 polarity filter passed to <code>load_ms_data()</code> (<code>“pos”</code>, <code>“neg”</code>, or <code>NULL</code> to retain all MS1 scans). Default is <code>NULL</code>.
+MS1 scans to use: <code>“pos”</code> or <code>“neg”</code>. Required for polarity-switching files, <code>NULL</code> otherwise. Default is <code>NULL</code>.
 </td>
 </tr>
 <tr>
@@ -596,7 +596,7 @@ Peak model: <code>“egh”</code> (exponential-Gaussian hybrid), <code>“gauss
 <code id="intensity_threshold">intensity_threshold</code>
 </td>
 <td>
-Detector points below this fraction of the min-max scaled peak are dropped before correlation. Default is <code>0.1</code>.
+Detector points and MS1 scans below this fraction of the min-max scaled peak or XIC count as zero in the correlation. Default is <code>0.1</code>.
 </td>
 </tr>
 <tr>
