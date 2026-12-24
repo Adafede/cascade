@@ -160,7 +160,7 @@ prepare_features <- function(df, min_intensity, name) {
     feature_id = "id",
     rt = "rt",
     mz = "mz",
-    area = "area",
+    area = paste0("datafile:", name, ":area"),
     status = paste0("datafile:", name, ":feature_state"),
     rt_1 = paste0("datafile:", name, ":rt_range:min"),
     rt_2 = paste0("datafile:", name, ":rt_range:max"),

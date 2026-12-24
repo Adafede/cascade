@@ -21,6 +21,9 @@
   split each peak's area across all of its correlated features before dropping
   those without a confident annotation, so a confident feature no longer takes
   the whole peak.
+- `feature_area` is the area in the analyzed file (mzmine column
+  `datafile:<name>:area`, now required) instead of the row-level `area`, which
+  is aggregated over all files of the feature list.
 
 ## New features
 
