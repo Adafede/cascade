@@ -31,6 +31,8 @@ Files load in `DESCRIPTION` `Collate` order; each stage only uses earlier ones.
   features, then unannotated or non-confident ones are dropped
   (`weight_hierarchy_records()`, `prepare_plot_2()`). Filtering before the split
   hands a whole peak to whichever feature survives.
+- **Taxonomy last.** `prepare_comparison()` prioritizes by species or genus only
+  among features reaching `min_similarity_filter`; the other order loses peaks.
 - **Confidence.** `"notConfident"` means `score_final` below `min_confidence`,
   or different structures tied at the top rank. `"A or B"` class labels are kept
   whole.

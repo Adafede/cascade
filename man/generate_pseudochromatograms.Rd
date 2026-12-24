@@ -60,9 +60,10 @@ generate_pseudochromatograms(
 \code{0.4}.}
 
 \item{min_similarity_prefilter}{Minimum correlation score for pre-filtering.
-Default is \code{0.6}.}
+Default is \code{0.6}. Has an effect only above \code{min_similarity_filter}.}
 
 \item{min_similarity_filter}{Minimum correlation score for final filtering.
+Features reported in \code{organism} take precedence among those reaching it.
 Default is \code{0.8}.}
 
 \item{mode}{Ionization mode: \code{"pos"} or \code{"neg"}. Default is \code{"pos"}.}

@@ -410,8 +410,8 @@ local({
 
   # Peak 1: feature 1 has exact species match (Swertia chirayita), feature 2
   # has genus match (Swertia) -> only feature 1 kept
-  # Peak 2: feature 3 has genus match (Swertia), feature 4 has unrelated
-  # organism (Gentiana) -> only feature 3 kept
+  # Peak 2: feature 3 has genus match (Swertia) but correlates poorly, feature 4
+  # has unrelated organism (Gentiana) -> only feature 4 kept
   # Peak 3: feature 5 & 6 have unrelated organisms -> both kept (sum == 0)
   # Peak 4: feature 7 has comparison_score = 0.5 < min_similarity_prefilter
   # (0.6) -> moved to peaks_min_precor
@@ -480,11 +480,7 @@ local({
     correct_acn = TRUE
   )
   expect_identical(comp_res$peaks_maj_precor$feature_id, as.numeric(1:6))
-  # After taxonomic prioritization: feature 1 (peak 1), feature 3 (peak 2),
-  # features 5 & 6 (peak 3)
-  expect_identical(comp_res$peaks_maj_precor_taxo$feature_id, c(1, 3, 5, 6))
-  # After min_similarity_filter >= 0.8: feature 3 (score 0.6) is filtered out
-  expect_identical(comp_res$peaks_maj_precor_taxo_cor$feature_id, c(1, 5, 6))
+  expect_identical(comp_res$peaks_maj_precor_taxo_cor$feature_id, c(1, 4, 5, 6))
   # These peaks elute at 5-15% ACN, where the default coefficients would make
   # the corrected area decrease with peak area: they are set to NA
   expect_true(all(is.na(comp_res$peaks_maj$peak_area)))
@@ -499,7 +495,6 @@ local({
     mode = "pos",
     correct_acn = FALSE
   )
-  expect_identical(nrow(comp_empty$peaks_maj_precor_taxo), 0L)
   expect_identical(nrow(comp_empty$peaks_maj_precor_taxo_cor), 0L)
   # Features outside peaks carry the default area as their integral
   expect_false(anyNA(comp_empty$peaks_min$integral))
@@ -518,7 +513,7 @@ local({
     mode = "pos",
     correct_acn = FALSE
   )
-  expect_true(all(comp_bracket$peaks_maj_precor_taxo$taxo == 1))
+  expect_true(all(comp_bracket$peaks_maj_precor_taxo_cor$taxo == 1))
 })
 
 organism_matches <- utils::getFromNamespace("organism_matches", "cascade")

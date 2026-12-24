@@ -348,6 +348,9 @@ prioritize_by_taxonomy <- function(dt) {
 
 #' Prepare peak comparison tables across similarity and taxonomy filters
 #'
+#' Taxonomic prioritization comes last, so that it only chooses among features
+#' that correlate with the peak.
+#'
 #' @param features_informed Path to informed features table (or `NULL`).
 #' @param features_not_informed Path to non-informed features table (or `NULL`).
 #' @param candidates_confident Confident candidates `data.table`.
@@ -364,7 +367,7 @@ prioritize_by_taxonomy <- function(dt) {
 #'   (default `30.5`).
 #' @param dvol Numeric; dwell time offset in minutes (default `0.5`).
 #'
-#' @return A named list of 9 `data.table` objects representing successive
+#' @return A named list of 7 `data.table` objects representing successive
 #'   filtering stages.
 #' @keywords internal
 #' @noRd
@@ -477,18 +480,16 @@ prepare_comparison <- function(
 
   peaks_min_precor <- combine_excluded(peaks_maj_precor)
 
-  message("keeping multiple features only if none was reported in the species")
-  peaks_maj_precor_taxo <- prioritize_by_taxonomy(peaks_maj_precor)
-
-  peaks_min_precor_taxo <- combine_excluded(peaks_maj_precor_taxo)
-
   message(
     "keeping peaks similarities with score above ",
     min_similarity_filter
   )
-  peaks_maj_precor_taxo_cor <- peaks_maj_precor_taxo[
-    !is.na(comparison_score) & comparison_score >= min_similarity_filter
+  peaks_maj_precor_cor <- peaks_maj_precor[
+    comparison_score >= min_similarity_filter
   ]
+
+  message("keeping multiple features only if none was reported in the species")
+  peaks_maj_precor_taxo_cor <- prioritize_by_taxonomy(peaks_maj_precor_cor)
 
   peaks_min_precor_taxo_cor <- combine_excluded(peaks_maj_precor_taxo_cor)
 
@@ -506,8 +507,6 @@ prepare_comparison <- function(
     peaks_min = peaks_min,
     peaks_maj_precor = drop_rid(peaks_maj_precor),
     peaks_min_precor = peaks_min_precor,
-    peaks_maj_precor_taxo = drop_rid(peaks_maj_precor_taxo),
-    peaks_min_precor_taxo = peaks_min_precor_taxo,
     peaks_maj_precor_taxo_cor = drop_rid(peaks_maj_precor_taxo_cor),
     peaks_min_precor_taxo_cor = peaks_min_precor_taxo_cor
   )
