@@ -45,6 +45,8 @@
   structures tie at the top rank among the candidates left by the filters; it
   previously reported the first one. Ties are also detected in tables with one
   row per candidate.
+- `generate_ids()` reads empty LOTUS fields as missing. Unclassified structures
+  were shown under a blank pathway and counted twice.
 - The taxonomic occurrence pseudochromatograms show their "Already reported in"
   legend again.
 - A truncated or corrupt `.gz` input (for example an interrupted copy of the
