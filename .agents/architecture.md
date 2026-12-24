@@ -24,6 +24,9 @@ Files load in `DESCRIPTION` `Collate` order; each stage only uses earlier ones.
 - **`shift` is applied once.** Workflows pass `shift = 0` to
   `preprocess_chromatograms()`; `preprocess_peaks()` adds it to the feature
   overlap and XIC windows (`[rt_min + shift, rt_max + shift]`).
+- **XIC correlation.** Scans where the ion is silent or below
+  `intensity_threshold` are zeros, never dropped; the detector peak is
+  interpolated at the MS1 scan times.
 - **Area split.** A peak's area is divided equally among all of its correlated
   features, then unannotated or non-confident ones are dropped
   (`weight_hierarchy_records()`, `prepare_plot_2()`). Filtering before the split

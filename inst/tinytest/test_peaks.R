@@ -46,12 +46,11 @@ df_xy <- data.frame(
 # Slice [2, 4] has intensities c(20, 60, 110) -> normalized c(0, 40/90, 1)
 pk_bounds <- data.frame(rt_min = 2, rt_max = 4)
 nc_res <- normalize_chromato(pk_bounds, df_xy, intensity_threshold = 40 / 90)
-expect_identical(nc_res$rtime, c(3, 4))
-expect_equal(nc_res$intensity, c(40 / 90, 1.0), tolerance = 1e-12)
+expect_identical(nc_res$rtime, c(2, 3, 4))
+expect_equal(nc_res$intensity, c(0, 40 / 90, 1.0), tolerance = 1e-12)
 
 nc_above <- normalize_chromato(pk_bounds, df_xy, intensity_threshold = 0.5)
-expect_identical(nc_above$rtime, 4)
-expect_equal(nc_above$intensity, 1.0, tolerance = 1e-12)
+expect_equal(nc_above$intensity, c(0, 0, 1), tolerance = 1e-12)
 
 # Empty slice
 nc_empty <- normalize_chromato(data.frame(rt_min = 10, rt_max = 12), df_xy)
@@ -175,11 +174,6 @@ pp_ov <- preprocess_peaks(
 expect_identical(length(pp_ov$list_df_features_with_peaks_long), 1L)
 expect_identical(nrow(pp_ov$df_features_without_peaks), 0L)
 
-# prepare_peaks with rt_bounds attribute
-x_bounded <- data.frame(rtime = c(2, 4), intensity = c(0.5, 1.0))
-attr(x_bounded, "rt_bounds") <- c(0, 8)
-expect_equal(prepare_peaks(x_bounded)$rtime, c(0.25, 0.50), tolerance = 1e-12)
-
 raw_xic <- list(
   list(
     intensity = c(NA_real_, 10, 30, 50, 110),
@@ -192,11 +186,8 @@ raw_xic <- list(
 )
 tms <- transform_ms(raw_xic, min_intensity = 0.2)
 # Valid intensities: 10, 30, 50, 110 -> norm: 0, 0.2, 0.4, 1.0
-# Full finite rtime window is [2, 5]; keep >= 0.2 -> rtimes (2, 4, 3) ->
-# normalized (0, 2/3, 1/3); sorted -> rtimes (0, 1/3, 2/3), intensities
-# (0.2, 1.0, 0.4)
-expect_equal(tms[[1L]]$rtime, c(0, 1 / 3, 2 / 3), tolerance = 1e-12)
-expect_equal(tms[[1L]]$intensity, c(0.2, 1.0, 0.4), tolerance = 1e-12)
+expect_equal(tms[[1L]]$rtime, c(5, 2, 4, 3), tolerance = 1e-12)
+expect_equal(tms[[1L]]$intensity, c(0, 0.2, 0.4, 1.0), tolerance = 1e-12)
 expect_identical(nrow(tms[[2L]]), 0L)
 
 ms_synth <- list(
@@ -235,15 +226,11 @@ ext_res <- extract_ms_progress(
   mzs = mzs_list
 )
 expect_identical(nrow(ext_res[[1L]][[1L]]), 0L)
-# Feature 1 in Peak 2: raw intensities (NA, 10, 30, 50) at rt (10, 20, 30, 40)
-# -> window rt (20, 30, 40) scaled to (0, 0.5, 1); norm int (0, 0.5, 1) ->
-# keep >= 0.1 gives (0.5, 1) at window-preserved rt (0.5, 1)
-expect_equal(ext_res[[2L]][[1L]]$intensity, c(0.5, 1.0), tolerance = 1e-12)
-expect_equal(ext_res[[2L]][[1L]]$rtime, c(0.5, 1), tolerance = 1e-12)
-# Feature 2 in Peak 2: raw summed intensities (NA, 150, 200, 400) -> norm int
-# (0, 50/250=0.2, 1.0) -> keep >= 0.1 gives (0.2, 1.0) at rt (0.5, 1)
-expect_equal(ext_res[[2L]][[2L]]$intensity, c(0.2, 1.0), tolerance = 1e-12)
-expect_equal(ext_res[[2L]][[2L]]$rtime, c(0.5, 1), tolerance = 1e-12)
+# Feature 1 in Peak 2: raw intensities (0, 10, 30, 50); the empty scan is zero
+expect_equal(ext_res[[2L]][[1L]]$intensity, c(0, 0.2, 0.6, 1))
+expect_equal(ext_res[[2L]][[1L]]$rtime, c(0, 1 / 3, 2 / 3, 1))
+# Feature 2 in Peak 2: raw summed intensities (0, 150, 200, 400)
+expect_equal(ext_res[[2L]][[2L]]$intensity, c(0, 0.375, 0.5, 1))
 
 trapz_integral <- utils::getFromNamespace("trapz_integral", "cascade")
 expect_identical(trapz_integral(numeric(0L), numeric(0L)), 0)
@@ -307,9 +294,8 @@ p_pre_diff <- list(
 ms_diff <- list(
   list(
     list(rtime = c(0.01, 0.50, 0.99), intensity = c(0.02, 1.0, 0.02)),
-    # Mismatched window bounds (abs(x_min - y_min) > tol) triggers union grid
-    # with zero-padding outside [y_min, y_max]
-    list(rtime = c(0.45, 0.50, 0.55), intensity = c(0.5, 1.0, 0.5)),
+    # Silent at the apex -> anticorrelated
+    list(rtime = c(0, 0.25, 0.5, 0.75, 1), intensity = c(1, 0.4, 0, 0.5, 0.9)),
     # Zero variance -> returns 0 cleanly without stats::cor warning
     list(rtime = c(0.0, 0.25, 0.5, 0.75, 1.0), intensity = c(1, 1, 1, 1, 1)),
     # <= 1 point -> returns 0
@@ -318,7 +304,7 @@ ms_diff <- list(
 )
 expect_silent(cp_diff <- compare_peaks(1L, ms_diff, p_pre_diff))
 expect_equal(cp_diff[[1L]], 1.0, tolerance = 1e-12)
-expect_true(cp_diff[[2L]] > 0.5 && cp_diff[[2L]] < 1.0)
+expect_true(cp_diff[[2L]] < -0.9)
 expect_identical(cp_diff[[3L]], 0)
 expect_identical(cp_diff[[4L]], 0)
 
@@ -332,7 +318,11 @@ ext_vec_mz <- extract_ms_progress(
     list(c(100, 102))
   )
 )
-expect_equal(ext_vec_mz[[1L]][[1L]]$intensity, c(0.5, 1.0), tolerance = 1e-12)
+expect_equal(
+  ext_vec_mz[[1L]][[1L]]$intensity,
+  c(0, 0.2, 0.6, 1),
+  tolerance = 1e-12
+)
 
 # Flat CAD chromatogram yields 0 peaks and routes features to without_peaks
 t_flat <- seq(0, 10, by = 0.1)
@@ -436,20 +426,39 @@ ext_edge <- extract_ms_progress(
 expect_identical(nrow(ext_edge[[1L]][[1L]]), 0L)
 # Feature 2 (NA intensity treated as 0 -> zero variance -> empty)
 expect_identical(nrow(ext_edge[[1L]][[2L]]), 0L)
-# Feature 3 (3-hit inclusive boundary sum = 300 in scan 2, 200 in scan 3,
-# 600 in scan 4) -> min=200, max=600 -> norm (0, 0.25, 1.0) -> >=0.1 keeps
-# scan 2 (rt=1/3? No: window [20, 40] -> 20=0, 30=0.5, 40=1; wait scan 2 int
-# is 300 -> (300-200)/400 = 0.25 at rt=0, scan 3 is 0 at rt=0.5, scan 4 is 1
-# at rt=1)
-expect_equal(ext_edge[[1L]][[3L]]$rtime, c(0, 1), tolerance = 1e-12)
-expect_equal(ext_edge[[1L]][[3L]]$intensity, c(0.25, 1.0), tolerance = 1e-12)
+# Feature 3 (inclusive boundary sums: 0, 300, 200, 600)
+expect_equal(ext_edge[[1L]][[3L]]$intensity, c(0, 1 / 2, 1 / 3, 1))
 
-# safe_cor() edge cases: fewer than 2 finite pairs and numeric overflow -> NaN
+# An ion silent through most of the peak does not co-elute with it, and two
+# scans cannot show that it does.
+local({
+  score <- function(rt, intensity) {
+    xics <- extract_ms_progress(
+      xs = 1L,
+      ms_data = list(
+        rt = rt,
+        mz = rep(list(100), length(rt)),
+        intensity = as.list(intensity)
+      ),
+      rts = list(cbind(rtmin = 0, rtmax = 10)),
+      mzs = list(list(cbind(mzmin = 99, mzmax = 101)))
+    )
+    detector <- list(rtime = 0:10 / 10, intensity = dnorm(0:10, 5, 2))
+    compare_peaks(1L, xics, list(list_chromato_peaks = list(detector)))[[1L]]
+  }
+  expect_true(score(0:10, c(0, 5, 0, 0, 0, 0, 0, 0, 9, 0, 0)) < 0)
+  expect_identical(score(c(1, 5), c(1, 9)), 0)
+  # Scans keep their position in the window when it is only partly covered.
+  expect_equal(score(3:7, dnorm(3:7, 5, 2)), 1, tolerance = 0.01)
+  expect_true(score(5:9, dnorm(5:9, 7, 1)) < 0.5)
+})
+
+# safe_cor() edge cases: fewer than 3 finite pairs and numeric overflow -> NaN
 safe_cor <- utils::getFromNamespace("safe_cor", "cascade")
 expect_identical(safe_cor(1, 2), 0)
 expect_identical(safe_cor(c(1, NA_real_), c(2, 3)), 0)
 expect_identical(safe_cor(c(1e308, -1e308, 0), c(1e308, -1e308, 1)), 0)
-expect_equal(safe_cor(c(1, 2), c(1, 2)), 1, tolerance = 1e-12)
+expect_identical(safe_cor(c(1, 2), c(1, 2)), 0)
 
 # Boundary assertions: 1-pt trapz, 1-pt prepare_peaks, empty
 # normalize_chromato, and empty compare_peaks
@@ -462,7 +471,6 @@ nc_empty <- normalize_chromato(
   data.frame(rtime = c(1, 2, 3), intensity = c(10, 20, 10))
 )
 expect_identical(nrow(nc_empty), 0L)
-expect_identical(attr(nc_empty, "rt_bounds"), numeric(0L))
 expect_identical(
   compare_peaks(
     1L,
@@ -490,8 +498,8 @@ ext_na <- extract_ms_progress(
   mzs = list(list(matrix(c(149.9, 150.1), nrow = 1L))),
   intensity_threshold = 0
 )
-expect_equal(ext_na[[1L]][[1L]]$rtime, c(0, 1), tolerance = 1e-12)
-expect_equal(ext_na[[1L]][[1L]]$intensity, c(0, 1), tolerance = 1e-12)
+expect_equal(ext_na[[1L]][[1L]]$rtime, c(0.5, 0.7, 0.9), tolerance = 1e-12)
+expect_equal(ext_na[[1L]][[1L]]$intensity, c(0.5, 0, 1), tolerance = 1e-12)
 
 # preprocess_peaks() handles unsorted df_xy and empty slice guard
 pp_df_xy_unsorted <- df_xy_synth[rev(seq_len(nrow(df_xy_synth))), ]

@@ -118,8 +118,8 @@ join_peaks <- function(chromatograms, peaks, min_area) {
 #'
 #' @param x Data frame or `data.table` containing `rt_min` and `rt_max`.
 #' @param df_xy Full chromatogram `data.frame` (`rtime`, `intensity`).
-#' @param intensity_threshold Numeric(1) minimum normalized intensity cutoff
-#'   (default `0.1`).
+#' @param intensity_threshold Numeric(1) normalized intensity below which points
+#'   are set to zero (default `0.1`).
 #'
 #' @return A `data.table` with `rtime` and normalized `intensity`.
 #' @keywords internal
@@ -128,7 +128,6 @@ normalize_chromato <- function(x, df_xy, intensity_threshold = 0.1) {
   sel <- df_xy$rtime >= x$rt_min[1L] & df_xy$rtime <= x$rt_max[1L]
   rt <- df_xy$rtime[sel]
   int <- df_xy$intensity[sel]
-  rt_bounds <- if (length(rt) > 0L) c(min(rt), max(rt)) else numeric(0L)
   if (length(int) > 0L) {
     min_i <- min(int, na.rm = TRUE)
     max_i <- max(int, na.rm = TRUE)
@@ -138,10 +137,9 @@ normalize_chromato <- function(x, df_xy, intensity_threshold = 0.1) {
       int <- (int - min_i) / (max_i - min_i)
     }
   }
-  keep <- !is.na(int) & int >= intensity_threshold
-  out <- data.table::data.table(rtime = rt[keep], intensity = int[keep])
-  data.table::setattr(out, "rt_bounds", rt_bounds)
-  out
+  int[which(int < intensity_threshold)] <- 0
+  keep <- !is.na(int)
+  data.table::data.table(rtime = rt[keep], intensity = int[keep])
 }
 
 #' Prepare mzmine feature table for retention time overlap joining
@@ -203,14 +201,8 @@ prepare_features <- function(df, min_intensity, name) {
 prepare_peaks <- function(x) {
   rt <- x$rtime
   if (length(rt) > 0L) {
-    bounds <- attr(x, "rt_bounds")
-    if (length(bounds) == 2L && bounds[2L] > bounds[1L]) {
-      min_rt <- bounds[1L]
-      max_rt <- bounds[2L]
-    } else {
-      min_rt <- min(rt)
-      max_rt <- max(rt)
-    }
+    min_rt <- min(rt)
+    max_rt <- max(rt)
     if (max_rt > min_rt) {
       rt <- (rt - min_rt) / (max_rt - min_rt)
     }

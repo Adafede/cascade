@@ -142,8 +142,9 @@ plot_peak_detection <- function(df1, df2, fun) {
 #' @param fit Peak model: `"egh"` (exponential-Gaussian hybrid), `"gaussian"`,
 #'   or `"raw"` (no fit; FWHM from half-height crossings). Default is
 #'   `"egh"`.
-#' @param intensity_threshold Detector points below this fraction of the
-#'   min-max scaled peak are dropped before correlation. Default is `0.1`.
+#' @param intensity_threshold Detector points and MS1 scans below this fraction
+#'   of the min-max scaled peak or XIC count as zero in the correlation. Default
+#'   is `0.1`.
 #' @param improve_signal Logical; apply filtering, resampling, and sharpening.
 #'   When `FALSE`, the trace is only cropped to `[time_min, time_max]`.
 #'   Default is `TRUE`.

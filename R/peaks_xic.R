@@ -1,54 +1,27 @@
-#' Transform extracted MS chromatogram slice to normalized rtime and intensity
+#' Min-max scale extracted ion chromatograms
+#'
+#' Scans below `min_intensity` are set to zero, not dropped: a scan where the
+#' ion is silent is evidence against co-elution.
 #'
 #' @param x List of raw feature XIC lists (`intensity`, `rtime`).
 #' @param min_intensity Numeric(1) minimum normalized intensity threshold
 #'   (default `0.1`).
 #'
-#' @return List of normalized `data.frame`s (`intensity`, `rtime`).
+#' @return List of `data.frame`s (`intensity`, `rtime`), with no rows for a flat
+#'   XIC.
 #' @keywords internal
 #' @noRd
 transform_ms <- function(x, min_intensity = 0.1) {
-  empty_df <- structure(
-    list(intensity = numeric(0L), rtime = numeric(0L)),
-    class = "data.frame",
-    row.names = integer(0L)
-  )
-  new_xic_df <- function(int, rt) {
-    structure(
-      list(intensity = int, rtime = rt),
-      class = "data.frame",
-      row.names = seq_along(int)
-    )
-  }
-
   lapply(x, function(el) {
-    int <- el$intensity
-    rt <- el$rtime
-    keep <- is.finite(int) & is.finite(rt)
-    int <- int[keep]
-    rt <- rt[keep]
-    if (length(int) == 0L) {
-      return(empty_df)
+    keep <- is.finite(el$intensity) & is.finite(el$rtime)
+    int <- el$intensity[keep]
+    rt <- el$rtime[keep]
+    if (length(unique(int)) < 2L) {
+      return(data.frame(intensity = numeric(0L), rtime = numeric(0L)))
     }
-    min_int <- min(int)
-    max_int <- max(int)
-    if (max_int == min_int) {
-      return(empty_df)
-    }
-    min_rt <- min(rt)
-    max_rt <- max(rt)
-    if (max_rt > min_rt) {
-      rt <- (rt - min_rt) / (max_rt - min_rt)
-    }
-    int <- (int - min_int) / (max_int - min_int)
-    keep2 <- is.finite(int) & int >= min_intensity
-    int <- int[keep2]
-    rt <- rt[keep2]
-    if (is.unsorted(rt)) {
-      ord <- order(rt)
-      return(new_xic_df(int[ord], rt[ord]))
-    }
-    new_xic_df(int, rt)
+    int <- (int - min(int)) / (max(int) - min(int))
+    int[int < min_intensity] <- 0
+    data.frame(intensity = int, rtime = rt)
   })
 }
 
@@ -62,7 +35,8 @@ transform_ms <- function(x, min_intensity = 0.1) {
 #' @param intensity_threshold Numeric(1) minimum normalized intensity cutoff
 #'   forwarded to `transform_ms()` (default `0.1`).
 #'
-#' @return List of normalized feature XIC `data.frame` lists per peak.
+#' @return List of normalized feature XIC `data.frame` lists per peak, with
+#'   `rtime` scaled so that the peak's window spans `[0, 1]`.
 #' @keywords internal
 #' @noRd
 extract_ms_progress <- function(
@@ -109,10 +83,11 @@ extract_ms_progress <- function(
     }
 
     scan_idx <- (l_rt + 1L):r_rt
-    rt_slice <- sp_rt[scan_idx]
+    rt_slice <- (sp_rt[scan_idx] - rt_mat[1L, 1L]) /
+      (rt_mat[1L, 2L] - rt_mat[1L, 1L])
     n_scans <- length(scan_idx)
 
-    int_mat <- matrix(NA_real_, nrow = n_feat, ncol = n_scans)
+    int_mat <- matrix(0, nrow = n_feat, ncol = n_scans)
     for (s in seq_len(n_scans)) {
       j <- scan_idx[s]
       m <- sp_mz[[j]]
@@ -154,12 +129,13 @@ extract_ms_progress <- function(
 #'
 #' @param a,b Numeric vectors of equal length.
 #'
-#' @return Numeric(1) Pearson correlation in `[-1, 1]`, or `0` when undefined.
+#' @return Numeric(1) Pearson correlation in `[-1, 1]`, or `0` when undefined or
+#'   from fewer than three pairs, which always correlate perfectly.
 #' @keywords internal
 #' @noRd
 safe_cor <- function(a, b) {
   ok <- is.finite(a) & is.finite(b)
-  if (sum(ok) < 2L) {
+  if (sum(ok) < 3L) {
     return(0)
   }
   a_ok <- a[ok]
@@ -172,6 +148,9 @@ safe_cor <- function(a, b) {
 }
 
 #' Compare CAD peak shape with MS feature XIC peak shapes
+#'
+#' The detector peak is interpolated at the MS1 scan times, both scaled to the
+#' peak window.
 #'
 #' @param x Integer(1) peak index.
 #' @param list_ms_peaks List of extracted MS peak lists.
@@ -187,63 +166,21 @@ compare_peaks <- function(x, list_ms_peaks, peaks_prelist) {
     return(list())
   }
   chrom_pk <- peaks_prelist$list_chromato_peaks[[x]]
-  x_rt <- chrom_pk$rtime
-  x_int <- chrom_pk$intensity
-  ok_x <- is.finite(x_rt) & is.finite(x_int)
-  xr <- x_rt[ok_x]
-  xi <- x_int[ok_x]
-  ux <- sort(unique(xr))
-  if (length(ux) < 2L) {
+  if (length(unique(chrom_pk$rtime)) < 3L) {
     return(as.list(numeric(length(ms_pks))))
   }
-  x_step <- mean(diff(ux))
-  x_min <- ux[1L]
-  x_max <- ux[length(ux)]
 
-  lapply(seq_along(ms_pks), function(z) {
-    y_pk <- ms_pks[[z]]
-    y_rt <- y_pk$rtime
-    y_int <- y_pk$intensity
-    ok_y <- is.finite(y_rt) & is.finite(y_int)
-    yr <- y_rt[ok_y]
-    yi <- y_int[ok_y]
-    uy <- sort(unique(yr))
-    if (length(uy) < 2L) {
+  lapply(ms_pks, function(xic) {
+    if (length(unique(xic$rtime)) < 3L) {
       return(0)
     }
-    if (length(xr) != length(yr) || !all(xr == yr)) {
-      tol <- min(x_step, mean(diff(uy)))
-      y_min <- uy[1L]
-      y_max <- uy[length(uy)]
-      if (abs(x_min - y_min) <= tol && abs(x_max - y_max) <= tol) {
-        aligned_int <- stats::approx(
-          xr,
-          xi,
-          xout = yr,
-          rule = 2,
-          ties = mean
-        )$y
-        return(safe_cor(aligned_int, yi))
-      }
-      grid_rt <- sort(unique(c(xr, yr)))
-      x_eval <- stats::approx(
-        xr,
-        xi,
-        xout = grid_rt,
-        yleft = 0,
-        yright = 0,
-        ties = mean
-      )$y
-      y_eval <- stats::approx(
-        yr,
-        yi,
-        xout = grid_rt,
-        yleft = 0,
-        yright = 0,
-        ties = mean
-      )$y
-      return(safe_cor(x_eval, y_eval))
-    }
-    safe_cor(xi, yi)
+    detector_int <- stats::approx(
+      chrom_pk$rtime,
+      chrom_pk$intensity,
+      xout = xic$rtime,
+      rule = 2,
+      ties = mean
+    )$y
+    safe_cor(detector_int, xic$intensity)
   })
 }
