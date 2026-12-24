@@ -53,6 +53,19 @@ keep_best_candidates <- function(df) {
     }
     sf <- -as_numeric_clean(dt$score_final)
     dt <- dt[order(as_numeric_clean(dt$feature_id), rk, sf, na.last = TRUE)]
+    if ("rank_final" %in% names(dt)) {
+      by_feature <- intersect(c("feature_id", "mode"), names(dt))
+      dt[,
+        tied := tied == "TRUE" |
+          data.table::uniqueN(
+            candidate_structure_inchikey_connectivity_layer[
+              rank_final == rank_final[1L]
+            ]
+          ) >
+            1L,
+        by = by_feature
+      ]
+    }
   }
 
   dt[, `:=`(

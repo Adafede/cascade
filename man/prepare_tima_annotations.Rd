@@ -63,7 +63,8 @@ Filters and standardizes Taxonomically Informed Metabolite Annotation (TIMA)
 output tables across initial spectral similarity, matched peak counts,
 biological, chemical, and final confidence scores, retaining the top
 surviving candidate per feature for downstream visualization with
-\code{\link[=plot_tima]{plot_tima()}}.
+\code{\link[=plot_tima]{plot_tima()}}. A feature whose surviving candidates tie at the top rank with
+different structures is labeled \code{"notConfident"}.
 }
 \examples{
 prepare_tima_annotations(show_example = TRUE)
