@@ -112,8 +112,9 @@ of the selected trace, are discarded. Default is \code{0.001}.}
 or \code{"raw"} (no fit; FWHM from half-height crossings). Default is
 \code{"egh"}.}
 
-\item{intensity_threshold}{Detector points below this fraction of the
-min-max scaled peak are dropped before correlation. Default is \code{0.1}.}
+\item{intensity_threshold}{Detector points and MS1 scans below this fraction
+of the min-max scaled peak or XIC count as zero in the correlation. Default
+is \code{0.1}.}
 
 \item{improve_signal}{Logical; apply filtering, resampling, and sharpening.
 When \code{FALSE}, the trace is only cropped to \verb{[time_min, time_max]}.

@@ -21,12 +21,20 @@
   split each peak's area across all of its correlated features before dropping
   those without a confident annotation, so a confident feature no longer takes
   the whole peak.
+- `comparison_score` counts scans below `intensity_threshold` as zero. They were
+  dropped and the gap bridged by a straight line, so an ion silent at the peak
+  apex could still score above 0.9. The detector peak is now interpolated at the
+  MS1 scan times, scans keep their position in the peak window, and fewer than
+  three scans score 0 instead of a perfect 1.
 - `feature_area` is the area in the analyzed file (mzmine column
   `datafile:<name>:area`, now required) instead of the row-level `area`, which
   is aggregated over all files of the feature list.
 - `process_compare_peaks()` and `check_peaks_integration()` stop when a file
   holds MS1 scans of both polarities and `polarity` is not set; the two were
   previously mixed in one ion chromatogram.
+- `cascade_features_informed` and `cascade_features_not_informed` are
+  regenerated accordingly. Of the 4,078 peak-feature pairs, 439 now reach a
+  `comparison_score` of 0.8 (489 before).
 
 ## New features
 

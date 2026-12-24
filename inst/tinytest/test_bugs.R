@@ -490,7 +490,7 @@ ext_u <- ext_ms_fn(
   mzs = list(list(cbind(mzmin = 99, mzmax = 101))),
   intensity_threshold = 0.5
 )
-expect_true(all(ext_u[[1L]][[1L]]$intensity >= 0.5))
+expect_equal(ext_u[[1L]][[1L]]$intensity, c(1, 0, 0))
 
 # compare_peaks returns 0 for duplicate retention times (< 2 unique points)
 expect_identical(
