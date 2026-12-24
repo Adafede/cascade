@@ -38,6 +38,9 @@
   the remaining classes were over- or under-weighted.
 - The major "unique structures" pseudochromatograms sum the shares of all
   features of a structure; they previously showed the share of one feature only.
+- `generate_tables()` no longer lists a structure, organism, or reference for a
+  `"notConfident"` annotation, and such an annotation represents a peak only
+  when no confident one is available.
 - The taxonomic occurrence pseudochromatograms show their "Already reported in"
   legend again.
 - A truncated or corrupt `.gz` input (for example an interrupted copy of the

@@ -69,7 +69,11 @@ TIMA structural annotations and LOTUS taxonomic/literature metadata, keeps
 features whose XIC correlates with their detector peak, applies
 confidence-ordered 1D non-maximum suppression across retention-time windows,
 and produces both an interactive HTML table (with 2D chemical structure
-depictions via CDK Depict) and a tab-separated summary table.
+depictions via CDK Depict) and a tab-separated summary table. Features
+annotated below \code{min_confidence}, or with different structures tied at the
+top rank, are labeled \code{"notConfident"} and listed without structure,
+organism, or reference; they represent a peak only when it has no confident
+annotation.
 }
 \examples{
 \donttest{

@@ -119,9 +119,20 @@ consolidate_peaks_nms <- function(
   ]
 
   if (nrow(dt) > 0L) {
+    unnamed <- is.na(dt$best_candidate_1) |
+      dt$best_candidate_1 == "notConfident"
+    dt[
+      unnamed,
+      `:=`(
+        smiles_no_stereo = NA_character_,
+        best_candidate_organism = NA_character_,
+        inchikey_connectivity_layer = NA_character_
+      )
+    ]
     sf_num <- as_numeric_clean(dt$score_final)
     cs_num <- as_numeric_clean(dt$comparison_score)
     ord_score <- order(
+      unnamed,
       -sf_num,
       -cs_num,
       -dt$peak_area,
@@ -349,7 +360,11 @@ build_and_export_tables <- function(
 #' features whose XIC correlates with their detector peak, applies
 #' confidence-ordered 1D non-maximum suppression across retention-time windows,
 #' and produces both an interactive HTML table (with 2D chemical structure
-#' depictions via CDK Depict) and a tab-separated summary table.
+#' depictions via CDK Depict) and a tab-separated summary table. Features
+#' annotated below `min_confidence`, or with different structures tied at the
+#' top rank, are labeled `"notConfident"` and listed without structure,
+#' organism, or reference; they represent a peak only when it has no confident
+#' annotation.
 #'
 #' @export
 #'
