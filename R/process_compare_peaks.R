@@ -138,8 +138,8 @@ export_scored_features <- function(
 #'   `"improved"`. Default is `"baselined"`.
 #' @param export_dir Directory where the output `.tsv` files are written, or
 #'   `NULL` to skip writing files. Default is `"data/interim/peaks"`.
-#' @param polarity Optional MS1 polarity filter passed to `load_ms_data()`
-#'   (`"pos"`, `"neg"`, or `NULL` to retain all MS1 scans). Default is `NULL`.
+#' @param polarity MS1 scans to use: `"pos"` or `"neg"`. Required for
+#'   polarity-switching files, `NULL` otherwise. Default is `NULL`.
 #'
 #' @return Invisibly returns a named list with two `data.table` elements:
 #'   `features_informed` and `features_not_informed`.

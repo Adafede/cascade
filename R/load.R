@@ -530,8 +530,8 @@ load_features_not_informed <- function(file = NULL, show_example = FALSE) {
 #'
 #' @param file Character(1) path to an `.mzML` file.
 #' @param show_example Logical(1); load bundled `cascade_ms_data`.
-#' @param polarity Optional polarity filter (`"pos"`, `"neg"`, or `NULL` to
-#'   retain all MS1 scans).
+#' @param polarity Polarity filter (`"pos"`, `"neg"`, or `NULL` for a file with
+#'   a single polarity).
 #'
 #' @return Named list with elements `rt` (numeric vector), `mz` (list of numeric
 #'   vectors), and `intensity` (list of numeric vectors).
@@ -569,6 +569,13 @@ load_ms_data <- function(file = NULL, show_example = FALSE, polarity = NULL) {
     keep_scan <- keep_scan & (hdr$polarity == target_pol)
   }
   ms1_idx <- which(keep_scan)
+  if (all(0:1 %in% hdr$polarity[ms1_idx])) {
+    stop(
+      "The file holds MS1 scans of both polarities; set `polarity` to 'pos' ",
+      "or 'neg'.",
+      call. = FALSE
+    )
+  }
   if (length(ms1_idx) == 0L) {
     return(list(rt = numeric(0L), mz = list(), intensity = list()))
   }

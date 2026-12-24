@@ -590,10 +590,9 @@ local({
   expect_equal(chrom_units$cad$rtime, c(1, 2), tolerance = 1e-12)
   expect_equal(chrom_units$bpi$rtime, c(1, 2), tolerance = 1e-12)
 
-  expect_equal(
-    load_ms_data(mzml_multi_file, polarity = NULL)$rt,
-    c(10, 20),
-    tolerance = 1e-12
+  expect_error(
+    load_ms_data(mzml_multi_file, polarity = NULL),
+    pattern = "both polarities"
   )
   expect_equal(
     load_ms_data(mzml_multi_file, polarity = "pos")$rt,
