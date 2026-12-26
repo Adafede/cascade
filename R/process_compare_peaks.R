@@ -140,6 +140,9 @@ export_scored_features <- function(
 #'   `NULL` to skip writing files. Default is `"data/interim/peaks"`.
 #' @param polarity MS1 scans to use: `"pos"` or `"neg"`. Required for
 #'   polarity-switching files, `NULL` otherwise. Default is `NULL`.
+#' @param intensity_threshold Detector points and MS1 scans below this fraction
+#'   of the min-max scaled peak or XIC count as zero in the correlation. Default
+#'   is `0.1`.
 #'
 #' @return Invisibly returns a named list with two `data.table` elements:
 #'   `features_informed` and `features_not_informed`.

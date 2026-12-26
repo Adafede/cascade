@@ -29,7 +29,6 @@ check_peaks_integration(
   max_iter = 1000,
   noise_threshold = 0.001,
   fit = "egh",
-  intensity_threshold = 0.1,
   improve_signal = TRUE
 )
 }
@@ -111,10 +110,6 @@ of the selected trace, are discarded. Default is \code{0.001}.}
 \item{fit}{Peak model: \code{"egh"} (exponential-Gaussian hybrid), \code{"gaussian"},
 or \code{"raw"} (no fit; FWHM from half-height crossings). Default is
 \code{"egh"}.}
-
-\item{intensity_threshold}{Detector points and MS1 scans below this fraction
-of the min-max scaled peak or XIC count as zero in the correlation. Default
-is \code{0.1}.}
 
 \item{improve_signal}{Logical; apply filtering, resampling, and sharpening.
 When \code{FALSE}, the trace is only cropped to \verb{[time_min, time_max]}.

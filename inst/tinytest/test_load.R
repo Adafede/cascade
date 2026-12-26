@@ -649,6 +649,19 @@ local({
   expect_identical(setdiff(after_gz_tmps, before_gz_tmps), character(0L))
   expect_null(cascade_env[[corrupt_key]])
 
+  # Zero-byte, too-short, and non-gzip .gz files must fail as truncated/corrupt
+  zero_gz <- file.path(work_dir, "zero.csv.gz")
+  file.create(zero_gz)
+  expect_error(fread_gz(zero_gz), pattern = "truncated or corrupt")
+
+  tiny_gz <- file.path(work_dir, "tiny.csv.gz")
+  writeBin(as.raw(c(0x1f, 0x8b)), tiny_gz)
+  expect_error(fread_gz(tiny_gz), pattern = "truncated or corrupt")
+
+  fake_gz <- file.path(work_dir, "fake.csv.gz")
+  writeLines("not a gzip archive at all, just plain text", fake_gz)
+  expect_error(fread_gz(fake_gz), pattern = "truncated or corrupt")
+
   # detect_mzml_chrom_time_units() missing/empty file and compact XML tags
   detect_units <- utils::getFromNamespace(
     "detect_mzml_chrom_time_units",

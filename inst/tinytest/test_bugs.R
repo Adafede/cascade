@@ -1010,6 +1010,9 @@ local({
   expect_identical(nrow(res_no_exp$features_not_informed), 667L)
 
   # 9. check_peaks_integration() apex markers sit on plotted trace
+  expect_false(
+    "intensity_threshold" %in% names(formals(check_peaks_integration))
+  )
   p_chk <- check_peaks_integration(show_example = TRUE)
   pb_chk <- plotly::plotly_build(p_chk)
   sig_x <- pb_chk$x$data[[1L]]$x

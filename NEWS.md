@@ -29,9 +29,11 @@
 - `feature_area` is the area in the analyzed file (mzmine column
   `datafile:<name>:area`, now required) instead of the row-level `area`, which
   is aggregated over all files of the feature list.
-- `process_compare_peaks()` and `check_peaks_integration()` stop when a file
-  holds MS1 scans of both polarities and `polarity` is not set; the two were
-  previously mixed in one ion chromatogram.
+- `process_compare_peaks()` stops when a file holds MS1 scans of both polarities
+  and `polarity` is not set; the two were previously mixed in one ion
+  chromatogram.
+- `check_peaks_integration()` no longer accepts `intensity_threshold`; it was
+  ignored.
 - `cascade_features_informed` and `cascade_features_not_informed` are
   regenerated accordingly. Of the 4,078 peak-feature pairs, 439 now reach a
   `comparison_score` of 0.8 (489 before).
