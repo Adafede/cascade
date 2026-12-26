@@ -41,6 +41,17 @@ fread_gz <- function(file, ...) {
         },
         add = TRUE
       )
+      if (is.na(info$size) || info$size < 18) {
+        stop("'", file, "' is truncated or corrupt.", call. = FALSE)
+      }
+      magic <- local({
+        con <- file(file, open = "rb")
+        on.exit(close(con), add = TRUE)
+        readBin(con, what = "raw", n = 2L)
+      })
+      if (!identical(magic, as.raw(c(0x1f, 0x8b)))) {
+        stop("'", file, "' is truncated or corrupt.", call. = FALSE)
+      }
       n_bytes <- local({
         con_in <- gzfile(file, open = "rb")
         on.exit(close(con_in), add = TRUE)
@@ -65,7 +76,10 @@ fread_gz <- function(file, ...) {
         seek(con, info$size - 4)
         readBin(con, what = "raw", n = 4L)
       })
-      if (sum(as.numeric(trailer) * 256^(0:3)) != n_bytes %% 2^32) {
+      if (
+        length(trailer) != 4L ||
+          sum(as.numeric(trailer) * 256^(0:3)) != n_bytes %% 2^32
+      ) {
         stop("'", file, "' is truncated or corrupt.", call. = FALSE)
       }
       res <- data.table::fread(file = cached_tmp, showProgress = FALSE, ...)
