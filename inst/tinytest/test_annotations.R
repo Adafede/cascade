@@ -516,6 +516,80 @@ local({
   expect_true(all(comp_bracket$peaks_maj_precor_taxo_cor$taxo == 1))
 })
 
+# Multi-peak overlapping features stay out of minor tables once kept in major,
+# and excluded multi-peak features keep only their best-correlating peak row.
+local({
+  prepare_comparison <- utils::getFromNamespace("prepare_comparison", "cascade")
+  tmp_inf <- tempfile(fileext = ".tsv")
+  tmp_ninf <- tempfile(fileext = ".tsv")
+  on.exit(unlink(c(tmp_inf, tmp_ninf)), add = TRUE)
+
+  inf_dt <- data.table::data.table(
+    sample = rep("s1", 5L),
+    peak_id = c(1L, 2L, 1L, 2L, 3L),
+    peak_rt_min = c(1, 2, 1, 2, 3),
+    peak_rt_apex = c(1.5, 2.5, 1.5, 2.5, 3.5),
+    peak_rt_max = c(2, 3, 2, 3, 4),
+    peak_area = rep(100, 5L),
+    feature_id = c(1L, 1L, 2L, 2L, 2L),
+    feature_rt = c(1.6, 1.6, 2.4, 2.4, 2.4),
+    feature_mz = c(100, 100, 200, 200, 200),
+    feature_area = c(1000, 1000, 500, 500, 500),
+    comparison_score = c(0.92, 0.30, 0.20, 0.55, 0.40)
+  )
+  ninf_dt <- data.table::data.table(
+    sample = "s1",
+    peak_id = NA_integer_,
+    peak_rt_min = NA_real_,
+    peak_rt_apex = NA_real_,
+    peak_rt_max = NA_real_,
+    peak_area = NA_real_,
+    feature_id = 3L,
+    feature_rt = 9.0,
+    feature_mz = 300,
+    feature_area = 250,
+    comparison_score = NA_real_
+  )
+  data.table::fwrite(inf_dt, tmp_inf, sep = "\t")
+  data.table::fwrite(ninf_dt, tmp_ninf, sep = "\t")
+
+  cand_conf <- data.table::data.table(
+    feature_id = 1:3,
+    rt = c(1.6, 2.4, 9.0),
+    mz = c(100, 200, 300),
+    smiles_2D = c("C1", "C2", "C3"),
+    inchikey_2D = c("IK1", "IK2", "IK3"),
+    best_candidate_1 = "Terpenoids",
+    best_candidate_2 = "Monoterpenoids",
+    best_candidate_3 = "Secoiridoids",
+    best_candidate_organism = "Swertia chirayita",
+    species = "Swertia chirayita",
+    score_biological = 0.9,
+    score_chemical = 0.9,
+    score_final = 0.9,
+    mode = "pos"
+  )
+
+  cmp <- prepare_comparison(
+    features_informed = tmp_inf,
+    features_not_informed = tmp_ninf,
+    candidates_confident = cand_conf,
+    min_similarity_prefilter = 0.6,
+    min_similarity_filter = 0.8,
+    mode = "pos",
+    correct_acn = FALSE
+  )
+  expect_identical(cmp$peaks_maj_precor_taxo_cor$feature_id, 1)
+  expect_identical(cmp$peaks_maj_precor_taxo_cor$peak_id, 1L)
+  expect_false(1 %in% cmp$peaks_min_precor$feature_id)
+  expect_false(1 %in% cmp$peaks_min_precor_taxo_cor$feature_id)
+  expect_identical(sort(cmp$peaks_min_precor_taxo_cor$feature_id), c(2, 3))
+  expect_identical(
+    cmp$peaks_min_precor_taxo_cor[feature_id == 2, peak_id],
+    2
+  )
+})
+
 organism_matches <- utils::getFromNamespace("organism_matches", "cascade")
 expect_identical(
   organism_matches(

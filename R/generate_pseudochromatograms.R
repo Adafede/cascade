@@ -18,9 +18,26 @@ build_pseudo_hierarchies <- function(
     confident_only = TRUE
   )
 
-  min_dt <- compared_peaks_list$peaks_min_precor_taxo_cor[mode == target_mode]
-  min_dt[, `:=`(id = "peaks_min", sample = "peaks_min", species = "peaks_min")]
-  min_dt_clean <- no_other(unique(min_dt))
+  min_dt <- data.table::copy(
+    compared_peaks_list$peaks_min_precor_taxo_cor[mode == target_mode]
+  )
+  min_dt[, `:=`(
+    id = "peaks_min",
+    sample = "peaks_min",
+    species = "peaks_min"
+  )]
+  min_dedup <- intersect(
+    c(
+      "mode",
+      "feature_id",
+      "inchikey_2D",
+      "best_candidate_1",
+      "best_candidate_2",
+      "best_candidate_3"
+    ),
+    names(min_dt)
+  )
+  min_dt_clean <- no_other(unique(min_dt, by = min_dedup))
   min_dt_clean[, intensity := 1]
   hierarchies$peaks_min <- prepare_hierarchy(
     dataframe = min_dt_clean,
@@ -28,29 +45,10 @@ build_pseudo_hierarchies <- function(
     detector = "ms"
   )
 
-  maj_spec <- compared_peaks_list$peaks_maj_precor_taxo_cor[mode == target_mode]
-  maj_spec[, `:=`(
-    id = "peaks_maj",
-    sample = "peaks_maj",
-    species = "peaks_maj"
-  )]
-  drop_tax_cols <- intersect(
-    c("taxo", "taxo_2", "sum", "sum_2", "keep"),
-    names(maj_spec)
-  )
-  if (length(drop_tax_cols) > 0L) {
-    maj_spec[, (drop_tax_cols) := NULL]
-  }
-
-  spec_combined <- unique(data.table::rbindlist(
-    list(maj_spec, min_dt),
+  h_special <- data.table::rbindlist(
+    list(hierarchies$peaks_maj, hierarchies$peaks_min),
     use.names = TRUE,
     fill = TRUE
-  ))
-  h_special <- prepare_hierarchy(
-    dataframe = spec_combined,
-    type = "analysis",
-    detector = detector
   )
   if (nrow(h_special) > 0L) {
     data.table::setorder(h_special, sample, na.last = TRUE)
@@ -69,7 +67,13 @@ build_pseudo_hierarchies <- function(
 #' A peak's area is split equally among the features kept for it. Annotations
 #' with a final score below `min_confidence`, or with different structures
 #' tied at the top rank, are labeled not confident and left out of the
-#' confident views.
+#' confident views. In the unique-structure pseudochromatograms, features
+#' sharing a structure within the same detector peak are summed into one bar,
+#' whereas minor features outside any detector peak (`peak_id = NA`) remain
+#' separate at their own retention times. Minor views exclude features already
+#' assigned to a major detector peak and collapse excluded features
+#' overlapping multiple detector peaks to their best-correlating peak, so each
+#' feature is counted at most once.
 #'
 #' @export
 #'

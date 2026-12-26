@@ -894,6 +894,137 @@ local({
   expect_equal(structures[order(peak_id), peak_area], c(4, 4))
 })
 
+# Minor unique-structure views sum feature_area within each peak_id while
+# keeping unpeaked features (peak_id = NA) separate at their retention times.
+local({
+  prepare_plot_2 <- utils::getFromNamespace("prepare_plot_2", "cascade")
+  merge_minor <- utils::getFromNamespace(
+    "merge_minor_structure_areas",
+    "cascade"
+  )
+  plot_results_1 <- utils::getFromNamespace("plot_results_1", "cascade")
+  min_peaks <- data.table::data.table(
+    id = "s",
+    sample = "s",
+    species = "s",
+    mode = "pos",
+    peak_id = c(1L, 1L, NA_integer_, NA_integer_),
+    peak_rt_apex = c(2, 2, NA_real_, NA_real_),
+    peak_area = c(0.001, 0.001, 0.001, 0.001),
+    feature_id = 1:4,
+    feature_area = c(10, 20, 30, 40),
+    rt = c(2.0, 2.01, 5.0, 9.0),
+    mz = c(100, 100.001, 200, 200),
+    comparison_score = 0.9,
+    smiles_2D = c("C", "C", "N", "N"),
+    inchikey_2D = c("IK1", "IK1", "IK2", "IK2"),
+    score_biological = "0.5",
+    score_chemical = "0.5",
+    score_final = "0.5",
+    best_candidate_organism = "s",
+    best_candidate_1 = c("A", "A", "B", "B"),
+    best_candidate_2 = c("A1", "A1", "B1", "B1"),
+    best_candidate_3 = c("A2", "A2", "B2", "B2")
+  )
+  prep_min <- prepare_plot_2(min_peaks)
+  merged <- merge_minor(prep_min)
+  expect_identical(nrow(merged), 3L)
+  expect_equal(merged[!is.na(peak_id), feature_area], 30)
+  expect_equal(
+    merged[is.na(peak_id)][order(feature_rt), feature_area],
+    c(30, 40)
+  )
+  expect_equal(
+    merged[is.na(peak_id)][order(feature_rt), feature_rt],
+    c(5.0, 9.0)
+  )
+
+  plots <- plot_results_1(
+    list(
+      peaks_maj_precor_taxo_cor = min_peaks[!is.na(peak_id)],
+      peaks_min_precor_taxo_cor = min_peaks
+    ),
+    chromatogram = data.table::data.table(
+      rtime = c(0, 10),
+      intensity = c(0, 1)
+    ),
+    mode = "pos",
+    time_min = 0,
+    time_max = 10
+  )
+  bar_df <- ggplot2::ggplot_build(plots$histograms_unique_min)$data[[2L]]
+  expect_identical(nrow(bar_df), 3L)
+  expect_equal(sort(bar_df$x), c(2.0, 5.0, 9.0))
+  expect_equal(bar_df$y[order(bar_df$x)], c(30, 30, 40) / 40)
+})
+
+# Minor views rank/collapse superclasses by feature_area rather than peak_area,
+# and build_pseudo_hierarchies() composes special from peaks_maj and peaks_min.
+local({
+  prepare_plot_2 <- utils::getFromNamespace("prepare_plot_2", "cascade")
+  plot_results_1 <- utils::getFromNamespace("plot_results_1", "cascade")
+  build_ph <- utils::getFromNamespace("build_pseudo_hierarchies", "cascade")
+  min_rank <- data.table::data.table(
+    id = "s",
+    sample = "s",
+    species = "s",
+    mode = "pos",
+    peak_id = c(NA_integer_, NA_integer_, NA_integer_, NA_integer_, 9L),
+    peak_rt_apex = c(NA_real_, NA_real_, NA_real_, NA_real_, 5),
+    peak_area = c(0.001, 0.001, 0.001, 0.001, 10),
+    feature_id = 1:5,
+    feature_area = c(100, 90, 80, 70, 5),
+    rt = 1:5,
+    mz = 100 + 1:5,
+    comparison_score = 0.9,
+    smiles_2D = paste0("C", 1:5),
+    inchikey_2D = paste0("IK", 1:5),
+    score_biological = "0.5",
+    score_chemical = "0.5",
+    score_final = "0.5",
+    best_candidate_organism = "s",
+    best_candidate_1 = "Terpenoids",
+    best_candidate_2 = paste0("S", 1:5),
+    best_candidate_3 = paste0("C", 1:5)
+  )
+  prep_min <- prepare_plot_2(min_rank, value_col = "feature_area")
+  expect_true(all(
+    paste0("Terpenoids - S", 1:4) %in% as.character(prep_min$name)
+  ))
+  expect_true("Terpenoids - Other" %in% as.character(prep_min$name))
+  expect_false("Terpenoids - S5" %in% as.character(prep_min$name))
+  plots_rank <- plot_results_1(
+    list(
+      peaks_maj_precor_taxo_cor = min_rank[5L],
+      peaks_min_precor_taxo_cor = min_rank
+    ),
+    chromatogram = data.table::data.table(rtime = c(0, 6), intensity = c(0, 1)),
+    mode = "pos",
+    time_min = 0,
+    time_max = 6
+  )
+  lvl_conf_min <- levels(plots_rank$histograms_conf_min$layers[[2L]]$data$name)
+  expect_false("Terpenoids - S5" %in% lvl_conf_min)
+  expect_true("Terpenoids - Other" %in% lvl_conf_min)
+
+  ph <- build_ph(
+    list(
+      peaks_maj_precor_taxo_cor = min_rank[5L],
+      peaks_min_precor_taxo_cor = min_rank
+    ),
+    detector = "cad",
+    target_mode = "pos"
+  )
+  expect_equal(
+    ph$special[sample == "peaks_maj"],
+    ph$peaks_maj
+  )
+  expect_equal(
+    ph$special[sample == "peaks_min"],
+    ph$peaks_min
+  )
+})
+
 # Unannotated features absent from annotations keep species so plot_results_2()
 # splits peak area across all correlated features before dropping them.
 local({
@@ -1064,4 +1195,73 @@ local({
   p1_data <- p1$histograms_conf_maj$layers[[2L]]$data
   expect_true("Sesquiterpenoids" %in% p1_data$best_candidate_2)
   expect_false("Diterpenoids" %in% p1_data$best_candidate_2)
+})
+
+# Duplicate feature_id rows across multiple peak_ids are collapsed once in
+# minor plot preparation, minor unique/taxo/conf bars, and treemaps$peaks_min.
+local({
+  prepare_plot_2 <- utils::getFromNamespace("prepare_plot_2", "cascade")
+  plot_results_1 <- utils::getFromNamespace("plot_results_1", "cascade")
+  build_ph <- utils::getFromNamespace("build_pseudo_hierarchies", "cascade")
+
+  dup_min <- data.table::data.table(
+    id = "s",
+    sample = "s",
+    species = "s",
+    mode = "pos",
+    peak_id = c(1L, 2L, 3L, 4L, 5L, 6L, 7L, NA_integer_),
+    peak_rt_apex = c(2, 2.2, 2.4, 3, 4, 5, 6, NA_real_),
+    peak_area = rep(0.001, 8L),
+    feature_id = c(1L, 1L, 1L, 2L, 3L, 4L, 5L, 6L),
+    feature_area = c(100, 100, 100, 60, 50, 40, 30, 80),
+    rt = c(2.1, 2.1, 2.1, 3, 4, 5, 6, 8),
+    mz = c(100, 100, 100, 200, 300, 400, 500, 600),
+    comparison_score = c(0.2, 0.7, 0.4, 0.3, 0.3, 0.3, 0.3, NA_real_),
+    smiles_2D = c("C1", "C1", "C1", "C2", "C3", "C4", "C5", "C6"),
+    inchikey_2D = c("IK1", "IK1", "IK1", "IK2", "IK3", "IK4", "IK5", "IK6"),
+    score_biological = "0.5",
+    score_chemical = "0.5",
+    score_final = "0.8",
+    best_candidate_organism = "s",
+    best_candidate_1 = "Terpenoids",
+    best_candidate_2 = c("S1", "S1", "S1", "S2", "S3", "S4", "S5", "S6"),
+    best_candidate_3 = "ClassA"
+  )
+
+  prep_min <- prepare_plot_2(dup_min, value_col = "feature_area")
+  expect_identical(nrow(prep_min), 6L)
+  expect_identical(prep_min[feature_id == 1L, peak_id], 2L)
+  expect_equal(unique(prep_min$sum), 360)
+
+  plots <- plot_results_1(
+    list(
+      peaks_maj_precor_taxo_cor = dup_min[2L],
+      peaks_min_precor_taxo_cor = dup_min
+    ),
+    chromatogram = data.table::data.table(rtime = c(0, 9), intensity = c(0, 1)),
+    mode = "pos",
+    time_min = 0,
+    time_max = 9
+  )
+  for (nm in c(
+    "histograms_taxo_min",
+    "histograms_conf_min",
+    "histograms_unique_min",
+    "histograms_unique_conf_min"
+  )) {
+    bar_df <- ggplot2::ggplot_build(plots[[nm]])$data[[2L]]
+    expect_identical(nrow(bar_df), 6L)
+    expect_equal(max(bar_df$y), 1)
+    expect_equal(bar_df$y[abs(bar_df$x - 2.1) < 1e-9], 1)
+  }
+
+  ph <- build_ph(
+    list(
+      peaks_maj_precor_taxo_cor = dup_min[2L],
+      peaks_min_precor_taxo_cor = dup_min
+    ),
+    detector = "cad",
+    target_mode = "pos"
+  )
+  expect_equal(sum(ph$peaks_min[parents == "", values]), 6)
 })

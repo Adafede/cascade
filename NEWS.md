@@ -21,9 +21,16 @@
   split each peak's area across all of its correlated features before dropping
   those without a confident annotation, so a confident feature no longer takes
   the whole peak. Features missing from `annotations` retain `species` so
-  sunburst charts split peak areas like treemaps and bars, and superclass
-  collapsing into `"Other"` now runs after peak-area splitting so all views
-  agree on the top four superclasses without duplicate `"Other"` children.
+  sunburst charts split peak areas like treemaps and bars, superclass collapsing
+  into `"Other"` now runs after peak-area splitting so all views agree on the
+  top four superclasses without duplicate `"Other"` children, and minor
+  unique-structure views sum `feature_area` per `(peak_id, inchikey_2D, name)`
+  only when `!is.na(peak_id)` while keeping features outside any detector peak
+  separate at their own retention times, and minor views rank and collapse
+  superclasses by `feature_area` instead of `peak_area`. Minor views exclude
+  features already assigned to a major peak and collapse features overlapping
+  multiple detector peaks to their best-correlating peak so each MS feature is
+  counted once.
 - `comparison_score` counts scans below `intensity_threshold` as zero. They were
   dropped and the gap bridged by a straight line, so an ion silent at the peak
   apex could still score above 0.9. The detector peak is now interpolated at the

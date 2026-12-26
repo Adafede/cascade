@@ -147,7 +147,13 @@ taxonomic occurrence) and interactive chemical hierarchy treemaps.
 A peak's area is split equally among the features kept for it. Annotations
 with a final score below \code{min_confidence}, or with different structures
 tied at the top rank, are labeled not confident and left out of the
-confident views.
+confident views. In the unique-structure pseudochromatograms, features
+sharing a structure within the same detector peak are summed into one bar,
+whereas minor features outside any detector peak (\code{peak_id = NA}) remain
+separate at their own retention times. Minor views exclude features already
+assigned to a major detector peak and collapse excluded features
+overlapping multiple detector peaks to their best-correlating peak, so each
+feature is counted at most once.
 }
 \examples{
 \donttest{

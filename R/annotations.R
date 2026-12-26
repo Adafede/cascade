@@ -438,6 +438,9 @@ prepare_comparison <- function(
 
   join_candidates <- function(df) {
     df[, feature_id := as_numeric_clean(feature_id)]
+    if ("sample" %in% names(df)) {
+      data.table::set(df, j = "sample", value = as.character(df$sample))
+    }
     join_by <- intersect(
       c("feature_id", "mode"),
       intersect(names(df), names(cand_dt))
@@ -463,7 +466,6 @@ prepare_comparison <- function(
       dvol = dvol
     )
   }
-  data.table::set(peaks_maj, j = ".row_id", value = seq_len(nrow(peaks_maj)))
 
   peaks_min <- join_candidates(peaks_outside)
   peaks_min[, `:=`(
@@ -473,12 +475,27 @@ prepare_comparison <- function(
   )]
 
   combine_excluded <- function(kept_dt) {
-    excluded <- peaks_maj[!(peaks_maj[[".row_id"]] %in% kept_dt[[".row_id"]])]
-    data.table::rbindlist(
-      list(
-        excluded[, !".row_id", with = FALSE],
-        peaks_min
+    feat_cols <- intersect(
+      c("sample", "mode", "feature_id"),
+      names(peaks_maj)
+    )
+    excluded <- peaks_maj[!kept_dt, on = feat_cols]
+    ord <- order(
+      -as_numeric_clean(excluded$comparison_score),
+      abs(
+        as_numeric_clean(excluded$rt) -
+          as_numeric_clean(excluded$peak_rt_apex)
       ),
+      as_numeric_clean(excluded$peak_id),
+      na.last = TRUE
+    )
+    excluded <- unique(excluded[ord], by = feat_cols)
+    rest_min <- peaks_min[!excluded, on = feat_cols][
+      !kept_dt,
+      on = feat_cols
+    ]
+    data.table::rbindlist(
+      list(excluded, rest_min),
       use.names = TRUE,
       fill = TRUE
     )
@@ -504,21 +521,13 @@ prepare_comparison <- function(
 
   peaks_min_precor_taxo_cor <- combine_excluded(peaks_maj_precor_taxo_cor)
 
-  drop_rid <- function(x) {
-    if (".row_id" %in% names(x)) {
-      x <- data.table::copy(x)
-      data.table::set(x, j = ".row_id", value = NULL)
-    }
-    x
-  }
-
   list(
     peaks_all = peaks_all,
-    peaks_maj = drop_rid(peaks_maj),
+    peaks_maj = peaks_maj,
     peaks_min = peaks_min,
-    peaks_maj_precor = drop_rid(peaks_maj_precor),
+    peaks_maj_precor = peaks_maj_precor,
     peaks_min_precor = peaks_min_precor,
-    peaks_maj_precor_taxo_cor = drop_rid(peaks_maj_precor_taxo_cor),
+    peaks_maj_precor_taxo_cor = peaks_maj_precor_taxo_cor,
     peaks_min_precor_taxo_cor = peaks_min_precor_taxo_cor
   )
 }

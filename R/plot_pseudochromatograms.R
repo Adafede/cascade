@@ -76,6 +76,9 @@ assign_taxonomic_tiers <- function(
 #' @param dataframe Data frame or `data.table` of features.
 #' @param taxonomic_tiers Passed to `assign_taxonomic_tiers()`.
 #' @param confident_only Logical; keep only confidently classified features.
+#' @param value_col Column used to rank and collapse top-4 superclasses into
+#'   `"Other"` (`"peak_area"` for major views, `"feature_area"` for minor
+#'   views).
 #'
 #' A peak's area is split across all of its features before unannotated (and,
 #' with `confident_only`, unclassified or low-confidence) ones are dropped.
@@ -88,18 +91,36 @@ assign_taxonomic_tiers <- function(
 prepare_plot_2 <- function(
   dataframe,
   taxonomic_tiers = .default_taxonomic_tiers(),
-  confident_only = FALSE
+  confident_only = FALSE,
+  value_col = c("peak_area", "feature_area")
 ) {
+  value_col <- match.arg(value_col)
   dt <- as_dt_copy(dataframe)
   pk_cols <- intersect(c("sample", "mode", "peak_id"), names(dt))
-  dedup_cols <- c(
-    pk_cols,
-    intersect("feature_id", names(dt)),
-    "inchikey_2D",
-    "best_candidate_1",
-    "best_candidate_2",
-    "best_candidate_3"
-  )
+  if (value_col == "feature_area") {
+    dt <- dt[order(
+      -as_numeric_clean(dt$comparison_score),
+      abs(as_numeric_clean(dt$rt) - as_numeric_clean(dt$peak_rt_apex)),
+      as_numeric_clean(dt$peak_id),
+      na.last = TRUE
+    )]
+    dedup_cols <- c(
+      intersect(c("sample", "mode", "feature_id"), names(dt)),
+      "inchikey_2D",
+      "best_candidate_1",
+      "best_candidate_2",
+      "best_candidate_3"
+    )
+  } else {
+    dedup_cols <- c(
+      pk_cols,
+      intersect("feature_id", names(dt)),
+      "inchikey_2D",
+      "best_candidate_1",
+      "best_candidate_2",
+      "best_candidate_3"
+    )
+  }
   dt <- unique(dt, by = dedup_cols)
   has_pk <- !is.na(dt$peak_id)
   if (any(has_pk)) {
@@ -113,10 +134,10 @@ prepare_plot_2 <- function(
     return(dt)
   }
   dt <- normalize_plot2_classes(dt)
-  dt <- make_other(dt, value = "peak_area")
-  dt[, sum := sum(peak_area, na.rm = TRUE), by = "best_candidate_1"]
+  dt <- make_other(dt, value = value_col)
+  dt[, sum := sum(get(value_col), na.rm = TRUE), by = "best_candidate_1"]
   dt[,
-    subgroup_area := sum(peak_area, na.rm = TRUE),
+    subgroup_area := sum(get(value_col), na.rm = TRUE),
     by = c("best_candidate_1", "best_candidate_2")
   ]
   data.table::setorder(
@@ -395,6 +416,40 @@ merge_structure_areas <- function(dt) {
   unique(out, by = by_structure)
 }
 
+#' Merge minor features sharing a structure within a peak, keeping unpeaked RTs
+#'
+#' @param dt Prepared `data.table` from `prepare_plot_2()`.
+#'
+#' @return One row per `(peak_id, inchikey_2D, name)` when `peak_id` is not
+#'   `NA` (with summed `feature_area` and `peak_area`), plus all rows with
+#'   `is.na(peak_id)` kept separate at their own retention times.
+#' @keywords internal
+#' @noRd
+merge_minor_structure_areas <- function(dt) {
+  if (nrow(dt) == 0L) {
+    return(dt)
+  }
+  out <- data.table::copy(dt)
+  has_pk <- !is.na(out$peak_id)
+  if (!any(has_pk)) {
+    return(out)
+  }
+  by_structure <- c("peak_id", "inchikey_2D", "name")
+  peaked <- out[has_pk]
+  peaked[,
+    `:=`(
+      feature_area = sum(feature_area),
+      peak_area = sum(peak_area)
+    ),
+    by = by_structure
+  ]
+  peaked <- unique(peaked, by = by_structure)
+  if (all(has_pk)) {
+    return(peaked)
+  }
+  data.table::rbindlist(list(peaked, out[!has_pk]), use.names = TRUE)
+}
+
 #' Generate pseudochromatogram plot suite across taxonomic and confidence levels
 #'
 #' @param list Output list from `prepare_comparison()`.
@@ -422,7 +477,8 @@ plot_results_1 <- function(
   )
   df_histogram_min <- prepare_plot_2(
     list$peaks_min_precor_taxo_cor,
-    taxonomic_tiers
+    taxonomic_tiers,
+    value_col = "feature_area"
   )
   df_histogram_maj_conf <- prepare_plot_2(
     list$peaks_maj_precor_taxo_cor,
@@ -432,7 +488,8 @@ plot_results_1 <- function(
   df_histogram_min_conf <- prepare_plot_2(
     list$peaks_min_precor_taxo_cor,
     taxonomic_tiers,
-    TRUE
+    TRUE,
+    value_col = "feature_area"
   )
 
   message("plotting histograms...")
@@ -479,7 +536,7 @@ plot_results_1 <- function(
     time_max = time_max
   )
   histograms_unique_min <- plot_histograms_confident(
-    unique(df_histogram_min, by = c("peak_id", "inchikey_2D")),
+    merge_minor_structure_areas(df_histogram_min),
     level = "min",
     chromatogram = chromatogram,
     mode = mode,
@@ -496,7 +553,7 @@ plot_results_1 <- function(
     time_max = time_max
   )
   histograms_unique_conf_min <- plot_histograms_confident(
-    unique(df_histogram_min_conf, by = c("peak_id", "inchikey_2D")),
+    merge_minor_structure_areas(df_histogram_min_conf),
     level = "min",
     chromatogram = chromatogram,
     mode = mode,
