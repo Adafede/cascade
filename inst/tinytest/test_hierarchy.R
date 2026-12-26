@@ -893,3 +893,175 @@ local({
   structures <- merge_areas(prepare_plot_2(peaks, confident_only = TRUE))
   expect_equal(structures[order(peak_id), peak_area], c(4, 4))
 })
+
+# Unannotated features absent from annotations keep species so plot_results_2()
+# splits peak area across all correlated features before dropping them.
+local({
+  prepare_comparison <- utils::getFromNamespace("prepare_comparison", "cascade")
+  feat_inf <- tempfile(fileext = ".tsv")
+  feat_ninf <- tempfile(fileext = ".tsv")
+  on.exit(unlink(c(feat_inf, feat_ninf)))
+  data.table::fwrite(
+    data.table::data.table(
+      sample = c("s", "s"),
+      peak_id = c(1L, 1L),
+      peak_rt_min = c(1, 1),
+      peak_rt_apex = c(1.5, 1.5),
+      peak_rt_max = c(2, 2),
+      peak_area = c(10, 10),
+      feature_id = c(1, 2),
+      feature_rt = c(1.5, 1.5),
+      feature_mz = c(100, 200),
+      feature_area = c(5, 5),
+      comparison_score = c(0.9, 0.9)
+    ),
+    feat_inf,
+    sep = "\t"
+  )
+  data.table::fwrite(
+    data.table::data.table(
+      sample = character(0),
+      peak_id = integer(0),
+      peak_rt_min = numeric(0),
+      peak_rt_apex = numeric(0),
+      peak_rt_max = numeric(0),
+      peak_area = numeric(0),
+      feature_id = integer(0),
+      feature_rt = numeric(0),
+      feature_mz = numeric(0),
+      feature_area = numeric(0),
+      comparison_score = numeric(0)
+    ),
+    feat_ninf,
+    sep = "\t"
+  )
+  cand_one <- data.table::data.table(
+    feature_id = 1,
+    mode = "pos",
+    species = "Gentiana",
+    rt = 1.5,
+    mz = 100,
+    smiles_2D = "C",
+    inchikey_2D = "IK1",
+    score_biological = "0.5",
+    score_chemical = "0.5",
+    score_final = "0.8",
+    best_candidate_organism = "OtherPlant",
+    best_candidate_1 = "Terpenoids",
+    best_candidate_2 = "Monoterpenoids",
+    best_candidate_3 = "Iridoids"
+  )
+  cmp <- prepare_comparison(
+    features_informed = feat_inf,
+    features_not_informed = feat_ninf,
+    candidates_confident = cand_one,
+    mode = "pos"
+  )
+  expect_identical(
+    cmp$peaks_maj_precor_taxo_cor$species,
+    c("Gentiana", "Gentiana")
+  )
+  sunbursts <- plot_results_2(cmp)
+  root_area <- function(p) {
+    trace <- plotly::plotly_build(p)$x$data[[1L]]
+    sum(trace$values[trace$parents == ""])
+  }
+  expect_equal(root_area(sunbursts$sunburst_signal_based_duo), 10)
+  expect_equal(root_area(sunbursts$sunburst_conf_signal_based_duo), 5)
+})
+
+# Superclass collapsing (top 4 + Other) runs AFTER peak-area splitting in both
+# build_pseudo_hierarchies() and plot_results_1(), preventing unsplit ranking
+# swaps and duplicate "Other" / "<Pathway> Other" children.
+local({
+  build_ph <- utils::getFromNamespace("build_pseudo_hierarchies", "cascade")
+  prepare_plot_2 <- utils::getFromNamespace("prepare_plot_2", "cascade")
+  plot_results_1 <- utils::getFromNamespace("plot_results_1", "cascade")
+  # Diterpenoids sits on a 10-feature peak (peak_area = 10, split = 1 each -> 1)
+  # while Sesquiterpenoids is a 1-feature peak (peak_area = 2, split = 2).
+  # Unsplit ranking puts Diterpenoids (10) ahead of Sesquiterpenoids (2),
+  # whereas split ranking puts Sesquiterpenoids (2) ahead of Diterpenoids (1).
+  dt <- data.table::data.table(
+    id = "s",
+    sample = "s",
+    species = "s",
+    mode = "pos",
+    peak_id = c(1L, 2L, 3L, 4L, rep(5L, 10L), 6L),
+    peak_rt_apex = c(1, 2, 3, 4, rep(5, 10L), 6),
+    peak_area = c(8, 7, 6, 2, rep(10, 10L), 0.5),
+    integral = c(8, 7, 6, 2, rep(10, 10L), 0.5),
+    feature_id = seq_len(15L),
+    feature_area = 1,
+    rt = c(1, 2, 3, 4, rep(5, 10L), 6),
+    mz = 100 + seq_len(15L),
+    comparison_score = 0.9,
+    smiles_2D = paste0("C", seq_len(15L)),
+    inchikey_2D = paste0("IK", seq_len(15L)),
+    score_biological = "0.5",
+    score_chemical = "0.5",
+    score_final = "0.8",
+    best_candidate_organism = "s",
+    best_candidate_1 = "Terpenoids",
+    best_candidate_2 = c(
+      "Triterpenoids",
+      "Monoterpenoids",
+      "Steroids",
+      "Sesquiterpenoids",
+      "Diterpenoids",
+      rep("notConfident notConfident", 9L),
+      "Apocarotenoids"
+    ),
+    best_candidate_3 = "ClassA"
+  )
+  dt[
+    best_candidate_2 == "notConfident notConfident",
+    `:=`(
+      best_candidate_1 = "notConfident",
+      best_candidate_3 = "notConfident notConfident notConfident"
+    )
+  ]
+  dt_min <- data.table::copy(dt[1:6])
+  dt_min[, peak_id := NA_integer_]
+  dt_min[,
+    best_candidate_2 := c(
+      "A",
+      "B",
+      "C",
+      "D",
+      "E",
+      "F"
+    )
+  ]
+  dt_min[, best_candidate_1 := "Terpenoids"]
+  ph <- build_ph(
+    list(peaks_maj_precor_taxo_cor = dt, peaks_min_precor_taxo_cor = dt_min),
+    detector = "cad",
+    target_mode = "pos"
+  )
+  terp_children <- ph$peaks_maj[parents == "Terpenoids", labels]
+  expect_true("Sesquiterpenoids" %in% terp_children)
+  expect_false("Diterpenoids" %in% terp_children)
+  expect_false("Other" %in% terp_children)
+  expect_true("Terpenoids Other" %in% terp_children)
+
+  terp_min_children <- ph$peaks_min[parents == "Terpenoids", labels]
+  expect_false("Other" %in% terp_min_children)
+  expect_true("Terpenoids Other" %in% terp_min_children)
+
+  pp2 <- prepare_plot_2(dt, confident_only = TRUE)
+  expect_true("Sesquiterpenoids" %in% pp2$best_candidate_2)
+  expect_false("Diterpenoids" %in% pp2$best_candidate_2)
+  expect_true("Other" %in% pp2$best_candidate_2)
+
+  chrom <- data.table::data.table(rtime = c(0, 7), intensity = c(0, 1))
+  p1 <- plot_results_1(
+    list(peaks_maj_precor_taxo_cor = dt, peaks_min_precor_taxo_cor = dt_min),
+    chromatogram = chrom,
+    mode = "pos",
+    time_min = 0,
+    time_max = 7
+  )
+  p1_data <- p1$histograms_conf_maj$layers[[2L]]$data
+  expect_true("Sesquiterpenoids" %in% p1_data$best_candidate_2)
+  expect_false("Diterpenoids" %in% p1_data$best_candidate_2)
+})

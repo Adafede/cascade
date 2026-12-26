@@ -12,7 +12,7 @@ build_pseudo_hierarchies <- function(
   maj_dt <- data.table::copy(compared_peaks_list$peaks_maj_precor_taxo_cor)
   maj_dt[, `:=`(id = "peaks_maj", sample = "peaks_maj", species = "peaks_maj")]
   hierarchies$peaks_maj <- prepare_hierarchy(
-    dataframe = make_other(unique(maj_dt)),
+    dataframe = unique(maj_dt),
     type = "analysis",
     detector = detector,
     confident_only = TRUE
@@ -20,7 +20,7 @@ build_pseudo_hierarchies <- function(
 
   min_dt <- compared_peaks_list$peaks_min_precor_taxo_cor[mode == target_mode]
   min_dt[, `:=`(id = "peaks_min", sample = "peaks_min", species = "peaks_min")]
-  min_dt_clean <- no_other(make_other(unique(min_dt)))
+  min_dt_clean <- no_other(unique(min_dt))
   min_dt_clean[, intensity := 1]
   hierarchies$peaks_min <- prepare_hierarchy(
     dataframe = min_dt_clean,
@@ -204,7 +204,8 @@ generate_pseudochromatograms <- function(
     show_example = show_example,
     correct_acn = correct_acn,
     acn_time = acn_time,
-    dvol = dvol
+    dvol = dvol,
+    organism = organism
   )
 
   plots_1 <- plot_results_1(
