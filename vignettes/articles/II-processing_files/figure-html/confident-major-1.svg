@@ -61,14 +61,14 @@
 <rect x='147.49' y='301.35' width='4.03' height='12.27' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #97CE2F;' />
 <rect x='166.15' y='309.67' width='4.03' height='3.95' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #97CE2F;' />
 <rect x='169.44' y='264.66' width='4.03' height='48.96' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #97CE2F;' />
-<rect x='73.72' y='305.00' width='4.03' height='8.63' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #BDEC6F;' />
 <rect x='77.54' y='297.60' width='4.03' height='16.02' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #BDEC6F;' />
-<rect x='79.09' y='273.12' width='4.03' height='13.50' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #BDEC6F;' />
-<rect x='116.48' y='311.62' width='4.03' height='2.00' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #DDFFA0;' />
-<rect x='116.48' y='309.62' width='4.03' height='2.00' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #DDFFA0;' />
-<rect x='124.20' y='301.77' width='4.03' height='3.95' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #DDFFA0;' />
-<rect x='127.55' y='307.56' width='4.03' height='2.02' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #DDFFA0;' />
-<rect x='127.55' y='306.54' width='4.03' height='1.01' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #DDFFA0;' />
+<rect x='116.48' y='311.62' width='4.03' height='2.00' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #BDEC6F;' />
+<rect x='116.48' y='309.62' width='4.03' height='2.00' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #BDEC6F;' />
+<rect x='124.20' y='301.77' width='4.03' height='3.95' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #BDEC6F;' />
+<rect x='127.55' y='307.56' width='4.03' height='2.02' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #BDEC6F;' />
+<rect x='127.55' y='306.54' width='4.03' height='1.01' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #BDEC6F;' />
+<rect x='73.72' y='305.00' width='4.03' height='8.63' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #DDFFA0;' />
+<rect x='79.09' y='273.12' width='4.03' height='13.50' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #DDFFA0;' />
 <rect x='56.73' y='307.81' width='4.03' height='5.81' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #9D654C;' />
 <rect x='64.65' y='25.63' width='4.03' height='287.99' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #9D654C;' />
 <rect x='76.54' y='258.61' width='4.03' height='55.01' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #9D654C;' />
@@ -151,7 +151,7 @@
 <text x='224.01' y='91.59' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='127.11px' lengthAdjust='spacingAndGlyphs'>Terpenoids - Monoterpenoids</text>
 <text x='224.01' y='108.87' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='92.02px' lengthAdjust='spacingAndGlyphs'>Terpenoids - Steroids</text>
 <text x='224.01' y='126.15' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='81.16px' lengthAdjust='spacingAndGlyphs'>Terpenoids - Other</text>
-<text x='224.01' y='143.43' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='112.41px' lengthAdjust='spacingAndGlyphs'>Terpenoids - Diterpenoids</text>
+<text x='224.01' y='143.43' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='132.34px' lengthAdjust='spacingAndGlyphs'>Terpenoids - Sesquiterpenoids</text>
 <text x='224.01' y='160.71' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='204.80px' lengthAdjust='spacingAndGlyphs'>Shikimates and Phenylpropanoids - Xanthones</text>
 <text x='224.01' y='177.99' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='191.88px' lengthAdjust='spacingAndGlyphs'>Shikimates and Phenylpropanoids - Lignans</text>
 <text x='224.01' y='195.27' style='font-size: 8.80px; font-family: "DejaVu Sans";' textLength='204.84px' lengthAdjust='spacingAndGlyphs'>Shikimates and Phenylpropanoids - Flavonoids</text>
