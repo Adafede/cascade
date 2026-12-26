@@ -113,6 +113,7 @@ prepare_plot_2 <- function(
     return(dt)
   }
   dt <- normalize_plot2_classes(dt)
+  dt <- make_other(dt, value = "peak_area")
   dt[, sum := sum(peak_area, na.rm = TRUE), by = "best_candidate_1"]
   dt[,
     subgroup_area := sum(peak_area, na.rm = TRUE),
@@ -414,14 +415,25 @@ plot_results_1 <- function(
   time_max,
   taxonomic_tiers = .default_taxonomic_tiers()
 ) {
-  message("preparing histograms")
-  maj_other <- make_other(list$peaks_maj_precor_taxo_cor)
-  min_other <- make_other(list$peaks_min_precor_taxo_cor)
-
-  df_histogram_maj <- prepare_plot_2(maj_other, taxonomic_tiers)
-  df_histogram_min <- prepare_plot_2(min_other, taxonomic_tiers)
-  df_histogram_maj_conf <- prepare_plot_2(maj_other, taxonomic_tiers, TRUE)
-  df_histogram_min_conf <- prepare_plot_2(min_other, taxonomic_tiers, TRUE)
+  message("preparing hierarchies")
+  df_histogram_maj <- prepare_plot_2(
+    list$peaks_maj_precor_taxo_cor,
+    taxonomic_tiers
+  )
+  df_histogram_min <- prepare_plot_2(
+    list$peaks_min_precor_taxo_cor,
+    taxonomic_tiers
+  )
+  df_histogram_maj_conf <- prepare_plot_2(
+    list$peaks_maj_precor_taxo_cor,
+    taxonomic_tiers,
+    TRUE
+  )
+  df_histogram_min_conf <- prepare_plot_2(
+    list$peaks_min_precor_taxo_cor,
+    taxonomic_tiers,
+    TRUE
+  )
 
   message("plotting histograms...")
   message("... taxo")

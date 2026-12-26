@@ -382,7 +382,8 @@ prepare_comparison <- function(
   default_peak_area = 0.001,
   correct_acn = FALSE,
   acn_time = 30.5,
-  dvol = 0.5
+  dvol = 0.5,
+  organism = NULL
 ) {
   target_mode <- mode
   peaks_compared <- as_dt_copy(
@@ -427,6 +428,13 @@ prepare_comparison <- function(
   message("joining compared peaks and candidates")
   cand_dt <- as_dt_copy(candidates_confident)
   cand_dt[, feature_id := as_numeric_clean(feature_id)]
+  default_species <- organism %||%
+    if ("species" %in% names(cand_dt)) {
+      u_sp <- unique(stats::na.omit(as.character(cand_dt$species)))
+      if (length(u_sp) == 1L) u_sp[[1L]] else NA_character_
+    } else {
+      NA_character_
+    }
 
   join_candidates <- function(df) {
     df[, feature_id := as_numeric_clean(feature_id)]
@@ -435,6 +443,9 @@ prepare_comparison <- function(
       intersect(names(df), names(cand_dt))
     )
     out <- dt_left_join(df, cand_dt, by = join_by)
+    if (!is.na(default_species) && "species" %in% names(out)) {
+      out[is.na(species), species := default_species]
+    }
     out[, `:=`(
       rt = as_numeric_clean(rt),
       id = sample,

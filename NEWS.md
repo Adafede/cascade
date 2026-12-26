@@ -20,7 +20,10 @@
 - Treemaps, sunburst charts, and the bars of `generate_pseudochromatograms()`
   split each peak's area across all of its correlated features before dropping
   those without a confident annotation, so a confident feature no longer takes
-  the whole peak.
+  the whole peak. Features missing from `annotations` retain `species` so
+  sunburst charts split peak areas like treemaps and bars, and superclass
+  collapsing into `"Other"` now runs after peak-area splitting so all views
+  agree on the top four superclasses without duplicate `"Other"` children.
 - `comparison_score` counts scans below `intensity_threshold` as zero. They were
   dropped and the gap bridged by a straight line, so an ion silent at the peak
   apex could still score above 0.9. The detector peak is now interpolated at the
