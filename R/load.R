@@ -70,7 +70,7 @@ fread_gz <- function(file, ...) {
       gzip <- Sys.which("gzip")
       if (!nzchar(gzip)) {
         stop(
-          "File may be truncated or corrupt. Install gzip to verify concatenated archives: ",
+          "Install gzip to check if this file is truncated or corrupt: ",
           file,
           call. = FALSE
         )
