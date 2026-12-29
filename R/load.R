@@ -57,19 +57,32 @@ fread_gz <- function(file, ...) {
       }
       n
     })
-    # gzfile() reads a truncated stream without complaint; the last four
-    # bytes of a complete one hold its uncompressed size modulo 2^32.
+    # gzfile() can silently read a truncated stream. ISIZE covers only
+    # the final member (RFC 1952, section 2.3.1), so a mismatch needs a
+    # full integrity check before accepting concatenated members.
     trailer <- local({
       con <- file(file, open = "rb")
       on.exit(close(con), add = TRUE)
       seek(con, info$size - 4)
       readBin(con, what = "raw", n = 4L)
     })
-    if (
-      length(trailer) != 4L ||
-        sum(as.numeric(trailer) * 256^(0:3)) != n_bytes %% 2^32
-    ) {
-      stop("'", file, "' is truncated or corrupt.", call. = FALSE)
+    if (sum(as.numeric(trailer) * 256^(0:3)) != n_bytes %% 2^32) {
+      gzip <- Sys.which("gzip")
+      if (!nzchar(gzip)) {
+        stop(
+          "File may be truncated or corrupt. Install gzip to verify concatenated archives: ",
+          file,
+          call. = FALSE
+        )
+      }
+      status <- system2(
+        gzip,
+        args = c("-t", "--", shQuote(normalizePath(file))),
+        stderr = FALSE
+      )
+      if (status != 0L) {
+        stop("'", file, "' is truncated or corrupt.", call. = FALSE)
+      }
     }
     file <- tmp
   }

@@ -63,6 +63,8 @@
 
 ## Bug fixes
 
+- Concatenated gzip tables are read in full when the system `gzip` command can
+  verify their integrity.
 - Zenodo downloads match the whole filename suffix and use the content URL.
   Empty downloads and failed writes now raise an error.
 - Treemaps, sunburst charts, and bars now give the same areas. Not-confident

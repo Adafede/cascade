@@ -611,7 +611,19 @@ local({
   expect_identical(names(chrom_neg), c("bpi", "pda", "cad"))
   expect_true(nrow(chrom_neg$cad) > 0L)
 
-  # A truncated archive is an error, not a shorter table.
+  multi <- file.path(work_dir, "two members.csv.gz")
+  for (mode in c("wb", "ab")) {
+    con <- gzfile(multi, open = mode)
+    writeLines(if (mode == "wb") c("id,val", "1,10") else "2,11", con)
+    close(con)
+  }
+  if (nzchar(Sys.which("gzip"))) {
+    expect_identical(fread_gz(multi)$val, c(10L, 11L))
+  }
+  withr::with_envvar(c(PATH = ""), {
+    expect_error(fread_gz(multi), pattern = "Install gzip")
+  })
+
   whole_gz <- file.path(work_dir, "whole.csv.gz")
   local({
     con <- gzfile(whole_gz, open = "wb")
