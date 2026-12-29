@@ -23,71 +23,50 @@ check_export_dir <- function(dir) {
 fread_gz <- function(file, ...) {
   if (grepl("\\.gz$", file, ignore.case = TRUE)) {
     info <- file.info(file)
-    cache_key <- paste0(
-      "gz_",
-      normalizePath(file, mustWork = FALSE),
-      "_",
-      info$size,
-      "_",
-      as.numeric(info$mtime)
-    )
-    cached_tmp <- .cascade_env[[cache_key]]
-    if (is.null(cached_tmp) || !file.exists(cached_tmp)) {
-      cached_tmp <- tempfile(pattern = "cascade_gz_", fileext = ".csv")
-      ok <- FALSE
-      on.exit(
-        if (!ok && file.exists(cached_tmp)) {
-          unlink(cached_tmp)
-        },
-        add = TRUE
-      )
-      if (is.na(info$size) || info$size < 18) {
-        stop("'", file, "' is truncated or corrupt.", call. = FALSE)
-      }
-      magic <- local({
-        con <- file(file, open = "rb")
-        on.exit(close(con), add = TRUE)
-        readBin(con, what = "raw", n = 2L)
-      })
-      if (!identical(magic, as.raw(c(0x1f, 0x8b)))) {
-        stop("'", file, "' is truncated or corrupt.", call. = FALSE)
-      }
-      n_bytes <- local({
-        con_in <- gzfile(file, open = "rb")
-        on.exit(close(con_in), add = TRUE)
-        con_out <- file(cached_tmp, open = "wb")
-        on.exit(close(con_out), add = TRUE)
-        n <- 0
-        repeat {
-          buf <- readBin(con_in, what = "raw", n = 16777216L)
-          if (length(buf) == 0L) {
-            break
-          }
-          writeBin(buf, con_out)
-          n <- n + length(buf)
-        }
-        n
-      })
-      # gzfile() reads a truncated stream without complaint; the last four
-      # bytes of a complete one hold its uncompressed size modulo 2^32.
-      trailer <- local({
-        con <- file(file, open = "rb")
-        on.exit(close(con), add = TRUE)
-        seek(con, info$size - 4)
-        readBin(con, what = "raw", n = 4L)
-      })
-      if (
-        length(trailer) != 4L ||
-          sum(as.numeric(trailer) * 256^(0:3)) != n_bytes %% 2^32
-      ) {
-        stop("'", file, "' is truncated or corrupt.", call. = FALSE)
-      }
-      res <- data.table::fread(file = cached_tmp, showProgress = FALSE, ...)
-      .cascade_env[[cache_key]] <- cached_tmp
-      ok <- TRUE
-      return(res)
+    tmp <- tempfile(pattern = "cascade_gz_", fileext = ".csv")
+    on.exit(unlink(tmp), add = TRUE)
+    if (is.na(info$size) || info$size < 18) {
+      stop("'", file, "' is truncated or corrupt.", call. = FALSE)
     }
-    return(data.table::fread(file = cached_tmp, showProgress = FALSE, ...))
+    magic <- local({
+      con <- file(file, open = "rb")
+      on.exit(close(con), add = TRUE)
+      readBin(con, what = "raw", n = 2L)
+    })
+    if (!identical(magic, as.raw(c(0x1f, 0x8b)))) {
+      stop("'", file, "' is truncated or corrupt.", call. = FALSE)
+    }
+    n_bytes <- local({
+      con_in <- gzfile(file, open = "rb")
+      on.exit(close(con_in), add = TRUE)
+      con_out <- file(tmp, open = "wb")
+      on.exit(close(con_out), add = TRUE)
+      n <- 0
+      repeat {
+        buf <- readBin(con_in, what = "raw", n = 16777216L)
+        if (length(buf) == 0L) {
+          break
+        }
+        writeBin(buf, con_out)
+        n <- n + length(buf)
+      }
+      n
+    })
+    # gzfile() reads a truncated stream without complaint; the last four
+    # bytes of a complete one hold its uncompressed size modulo 2^32.
+    trailer <- local({
+      con <- file(file, open = "rb")
+      on.exit(close(con), add = TRUE)
+      seek(con, info$size - 4)
+      readBin(con, what = "raw", n = 4L)
+    })
+    if (
+      length(trailer) != 4L ||
+        sum(as.numeric(trailer) * 256^(0:3)) != n_bytes %% 2^32
+    ) {
+      stop("'", file, "' is truncated or corrupt.", call. = FALSE)
+    }
+    file <- tmp
   }
   data.table::fread(file = file, showProgress = FALSE, ...)
 }

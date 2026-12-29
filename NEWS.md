@@ -92,9 +92,9 @@
   the corrected response decrease with peak area. With the default coefficients
   this covers every ACN below about 71%, so most CAD peaks get `NA` areas when
   `correct_acn = TRUE`; previously they got reversed values.
-- `fread_gz()` now defers session-cache registration until decompression and
-  `data.table::fread()` succeed, removing incomplete temporary files if read or
-  decompression fails.
+- Replacing a compressed input with another file of the same size and
+  modification time no longer returns stale rows. Temporary decompressed
+  copies are removed after each read.
 - Built named fill palettes deterministically in `plot_histograms_confident()`,
   `plot_histograms_taxo()`, and `plot_histograms_litt()`, included `sample` and
   `mode` in `prepare_plot_2()` deduplication and peak-area splitting, selected

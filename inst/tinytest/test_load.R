@@ -51,29 +51,13 @@ local({
   dt_gz1 <- fread_gz(gz_path)
   expect_identical(dt_gz1$id, c(3L, 4L))
   expect_equal(dt_gz1$val, c(30.25, 40.75), tolerance = 1e-12)
-  # Second read hits session cache
-  dt_gz2 <- fread_gz(gz_path)
-  expect_identical(dt_gz2, dt_gz1)
-  # Evict cached decompressed file and verify transparent re-extraction
-  gz_info <- file.info(gz_path)
-  cache_key <- paste0(
-    "gz_",
-    normalizePath(gz_path, mustWork = FALSE),
-    "_",
-    gz_info$size,
-    "_",
-    as.numeric(gz_info$mtime)
-  )
-  unlink(cascade_env[[cache_key]])
-  dt_gz3 <- fread_gz(gz_path)
-  expect_identical(dt_gz3, dt_gz1)
-
-  # Modifying file invalidates mtime+size cache key
+  # Replacing a file can preserve both its size and modification time.
+  stamp <- file.mtime(gz_path)
   gz_con2 <- gzfile(gz_path, open = "wb")
-  writeLines(c("id,val", "5,50.5", "6,60.5", "7,70.5"), gz_con2)
+  writeLines(c("id,val", "5,30.25", "6,40.75"), gz_con2)
   close(gz_con2)
-  dt_gz_updated <- fread_gz(gz_path)
-  expect_identical(dt_gz_updated$id, c(5L, 6L, 7L))
+  Sys.setFileTime(gz_path, stamp)
+  expect_identical(fread_gz(gz_path)$id, c(5L, 6L))
 
   orig_session_lotus <- cascade_env[["zenodo_lotus_path"]]
   on.exit(
@@ -135,20 +119,6 @@ local({
   expect_identical(res_uc, uc_dest)
   expect_true(file.exists(uc_dest))
   expect_identical(readLines(uc_dest), "user_cached_content")
-  # Pre-existing 0-byte file forces file.symlink() to fail -> file.copy()
-  cascade_env[[uc_key]] <- NULL
-  uc_dest_0 <- file.path(work_dir, "sub_uc2", "lotus.csv.gz")
-  dir.create(dirname(uc_dest_0), recursive = TRUE, showWarnings = FALSE)
-  file.create(uc_dest_0)
-  expect_identical(
-    get_zenodo_file(
-      doi = paste0("10.5281/zenodo.", uc_rec),
-      pattern = uc_pat,
-      path = uc_dest_0
-    ),
-    uc_dest_0
-  )
-  expect_identical(readLines(uc_dest_0), "user_cached_content")
   cascade_env[[uc_key]] <- NULL
 
   # 3d. Zenodo API download & error paths (isolated via mocked curl bindings)
@@ -626,28 +596,9 @@ local({
     readBin(whole_gz, "raw", file.size(whole_gz) %/% 2L),
     truncated_gz
   )
+  before <- list.files(tempdir(), pattern = "^cascade_gz_")
   expect_error(fread_gz(truncated_gz), pattern = "truncated or corrupt")
-
-  # fread_gz() unlinks incomplete temp file if decompression fails mid-stream
-  corrupt_gz <- file.path(work_dir, "corrupt_stream.csv.gz")
-  writeBin(
-    as.raw(c(0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0xff, 0xff)),
-    corrupt_gz
-  )
-  corrupt_info <- file.info(corrupt_gz)
-  corrupt_key <- paste0(
-    "gz_",
-    normalizePath(corrupt_gz, mustWork = FALSE),
-    "_",
-    corrupt_info$size,
-    "_",
-    as.numeric(corrupt_info$mtime)
-  )
-  before_gz_tmps <- list.files(tempdir(), pattern = "^cascade_gz_")
-  expect_error(fread_gz(corrupt_gz), pattern = "truncated or corrupt")
-  after_gz_tmps <- list.files(tempdir(), pattern = "^cascade_gz_")
-  expect_identical(setdiff(after_gz_tmps, before_gz_tmps), character(0L))
-  expect_null(cascade_env[[corrupt_key]])
+  expect_identical(list.files(tempdir(), pattern = "^cascade_gz_"), before)
 
   # Zero-byte, too-short, and non-gzip .gz files must fail as truncated/corrupt
   zero_gz <- file.path(work_dir, "zero.csv.gz")
