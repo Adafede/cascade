@@ -39,6 +39,11 @@ local({
 
   plain_csv <- file.path(work_dir, "plain.csv")
   writeLines(c("id,val", "1,10.5", "2,20.5"), plain_csv)
+  expect_error(
+    check_export_dir(file.path(plain_csv, "x")),
+    pattern = "Could not create"
+  )
+  expect_error(get_zenodo_file(path = work_dir), pattern = "directory")
   dt_plain <- fread_gz(plain_csv)
   expect_identical(dt_plain$id, c(1L, 2L))
   expect_equal(dt_plain$val, c(10.5, 20.5), tolerance = 1e-12)
@@ -103,6 +108,16 @@ local({
   uc_rec <- "8888888"
   uc_pat <- paste0("test_uc_", Sys.getpid(), ".csv.gz")
   user_cache_file <- file.path(user_cache_dir, paste0(uc_rec, "_", uc_pat))
+  dir.create(user_cache_file)
+  expect_error(
+    get_zenodo_file(
+      doi = paste0("10.5281/zenodo.", uc_rec),
+      pattern = uc_pat,
+      path = file.path(work_dir, "blocked.csv.gz")
+    ),
+    pattern = "directory"
+  )
+  unlink(user_cache_file, recursive = TRUE)
   writeLines("user_cached_content", user_cache_file)
   on.exit(unlink(user_cache_file), add = TRUE)
 
@@ -167,7 +182,8 @@ local({
           status_code = 200L,
           content = charToRaw(paste0(
             '{"files": [{"links": {"self": ',
-            '"https://zenodo.org/api/records/123/files/other.txt"}}]}'
+            '"https://zenodo.org/api/records/123/files/',
+            'frozen_metadata.csv.gz.md5"}}]}'
           ))
         )
       },
@@ -189,8 +205,10 @@ local({
         list(
           status_code = 200L,
           content = charToRaw(paste0(
-            '{"links": "https://zenodo.org/api/records/5794106/',
-            'files/230101_frozen_metadata.csv.gz/content"}'
+            '{"links":{"self":"https://zenodo.org/api/records/5794106/',
+            'files/230101_frozen_metadata.csv.gz",',
+            '"content":"https://zenodo.org/api/records/5794106/',
+            'files/230101_frozen_metadata.csv.gz/content"}}'
           ))
         )
       },
@@ -212,6 +230,16 @@ local({
     expect_identical(
       list.files(user_cache_dir, pattern = "^zenodo_"),
       character(0L)
+    )
+
+    assign(
+      "curl_download",
+      function(url, destfile, ...) file.create(destfile),
+      envir = curl_ns
+    )
+    expect_error(
+      get_zenodo_file(path = file.path(work_dir, "empty.csv.gz")),
+      pattern = "Empty Zenodo download"
     )
 
     assign(

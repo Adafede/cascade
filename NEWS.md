@@ -63,6 +63,8 @@
 
 ## Bug fixes
 
+- Zenodo downloads match the whole filename suffix and use the content URL.
+  Empty downloads and failed writes now raise an error.
 - Treemaps, sunburst charts, and bars now give the same areas. Not-confident
   features of a peak counted as one in the hierarchies, and the sunburst charts
   also merged features sharing a structure, or whole peaks within 0.1 min, so
@@ -93,8 +95,8 @@
   this covers every ACN below about 71%, so most CAD peaks get `NA` areas when
   `correct_acn = TRUE`; previously they got reversed values.
 - Replacing a compressed input with another file of the same size and
-  modification time no longer returns stale rows. Temporary decompressed
-  copies are removed after each read.
+  modification time no longer returns stale rows. Temporary decompressed copies
+  are removed after each read.
 - Built named fill palettes deterministically in `plot_histograms_confident()`,
   `plot_histograms_taxo()`, and `plot_histograms_litt()`, included `sample` and
   `mode` in `prepare_plot_2()` deduplication and peak-area splitting, selected

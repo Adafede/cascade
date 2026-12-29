@@ -7,7 +7,12 @@
 #' @noRd
 check_export_dir <- function(dir) {
   if (!dir.exists(dir)) {
-    dir.create(dir, recursive = TRUE, showWarnings = FALSE)
+    if (
+      !dir.create(dir, recursive = TRUE, showWarnings = FALSE) &&
+        !dir.exists(dir)
+    ) {
+      stop("Could not create directory: ", dir, call. = FALSE)
+    }
   }
   invisible(dir)
 }
@@ -87,7 +92,9 @@ materialize_cached_file <- function(src, dest) {
     !file.exists(dest) &&
     !is_link
   if (!can_symlink || !file.symlink(src, dest)) {
-    file.copy(src, dest, overwrite = TRUE)
+    if (!file.copy(src, dest, overwrite = TRUE)) {
+      stop("Could not copy cached file to ", dest, call. = FALSE)
+    }
   }
   invisible(dest)
 }
@@ -127,9 +134,9 @@ resolve_zenodo_download_url <- function(record_id, doi, pattern, timeout_s) {
   url_regex <- paste0(
     "https://zenodo[.]org/api/records/[0-9]+/files/[^\"]*",
     pat_escaped,
-    "(/content)?"
+    '(?=/content"|")'
   )
-  m <- regmatches(txt, regexpr(url_regex, txt))
+  m <- regmatches(txt, regexpr(url_regex, txt, perl = TRUE))
   if (length(m) == 0L || !nzchar(m)) {
     stop(
       sprintf(
@@ -140,7 +147,8 @@ resolve_zenodo_download_url <- function(record_id, doi, pattern, timeout_s) {
       call. = FALSE
     )
   }
-  m[1L]
+  # A record can list the file metadata link before the content link.
+  paste0(m, "/content")
 }
 
 #' Download or locate the latest matching file from a Zenodo record DOI
@@ -159,6 +167,9 @@ get_zenodo_file <- function(
   path = .default_lotus_path(),
   timeout_s = 300L
 ) {
+  if (dir.exists(path)) {
+    stop("Expected a file, got a directory: ", path, call. = FALSE)
+  }
   if (file.exists(path) && file.size(path) > 0) {
     message("Using existing local file: ", path)
     return(invisible(path))
@@ -176,6 +187,7 @@ get_zenodo_file <- function(
   if (
     !is.null(session_cached) &&
       file.exists(session_cached) &&
+      !dir.exists(session_cached) &&
       file.size(session_cached) > 0
   ) {
     message("Using session-cached Zenodo file: ", session_cached)
@@ -190,6 +202,9 @@ get_zenodo_file <- function(
     gsub("[^A-Za-z0-9._-]", "_", pattern)
   )
   cache_file <- file.path(cache_dir, cache_name)
+  if (dir.exists(cache_file)) {
+    stop("Cache file is a directory: ", cache_file, call. = FALSE)
+  }
   if (file.exists(cache_file) && file.size(cache_file) > 0) {
     message("Using cached Zenodo file: ", cache_file)
     .cascade_env[[cache_key]] <- normalizePath(cache_file)
@@ -212,11 +227,11 @@ get_zenodo_file <- function(
     quiet = TRUE,
     handle = new_timeout_handle(timeout_s)
   )
+  if (!isTRUE(file.size(tmp_dl) > 0)) {
+    stop("Empty Zenodo download from ", dl_url, call. = FALSE)
+  }
   if (!file.rename(tmp_dl, cache_file)) {
-    # nocov start: OS-dependent fallback if rename fails within cache_dir
-    file.copy(tmp_dl, cache_file, overwrite = TRUE)
-    unlink(tmp_dl)
-    # nocov end
+    stop("Could not save Zenodo file to ", cache_file, call. = FALSE)
   }
   materialize_cached_file(cache_file, path)
   .cascade_env[[cache_key]] <- normalizePath(cache_file, mustWork = FALSE)
