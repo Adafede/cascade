@@ -49,21 +49,21 @@ Encoding: UTF-8
 Language: en-US
 LazyData: TRUE
 LazyDataCompression: bzip2
-X-EDAM-Data: http://edamontology.org/data_2536 (Mass spectrometry data),
+Config/EDAM/Data: http://edamontology.org/data_2536 (Mass spectrometry data),
     http://edamontology.org/data_0943 (Mass spectrum),
     http://edamontology.org/data_0962 (Small molecule report),
     http://edamontology.org/data_1086 (Compound identifier),
     http://edamontology.org/data_1463 (Small molecule structure),
     http://edamontology.org/data_1712 (Chemical structure image),
     http://edamontology.org/data_1872 (Taxonomic classification)
-X-EDAM-Format: http://edamontology.org/format_3244 (mzML),
+Config/EDAM/Format: http://edamontology.org/format_3244 (mzML),
     http://edamontology.org/format_3475 (TSV),
     http://edamontology.org/format_3752 (CSV),
     http://edamontology.org/format_2331 (HTML),
     http://edamontology.org/format_3790 (SPARQL),
     http://edamontology.org/format_1196 (SMILES),
     http://edamontology.org/format_1199 (InChIKey)
-X-EDAM-Operation: http://edamontology.org/operation_3803 (Natural product
+Config/EDAM/Operation: http://edamontology.org/operation_3803 (Natural product
     identification), http://edamontology.org/operation_3214 (Spectral
     analysis), http://edamontology.org/operation_3801 (Spectral library
     search), http://edamontology.org/operation_3215 (Peak detection),
@@ -74,7 +74,7 @@ X-EDAM-Operation: http://edamontology.org/operation_3803 (Natural product
     http://edamontology.org/operation_3460 (Taxonomic classification),
     http://edamontology.org/operation_3564 (Chemical redundancy removal),
     http://edamontology.org/operation_0224 (Query and retrieval)
-X-EDAM-Topic: http://edamontology.org/topic_3172 (Metabolomics),
+Config/EDAM/Topic: http://edamontology.org/topic_3172 (Metabolomics),
     http://edamontology.org/topic_0154 (Small molecules),
     http://edamontology.org/topic_3370 (Analytical chemistry),
     http://edamontology.org/topic_2258 (Cheminformatics),
