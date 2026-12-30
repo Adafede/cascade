@@ -64,13 +64,15 @@ keywords:
 - EDAM:format_2331
 - EDAM:format_3790
 - charged-aerosol-detector
-- chemical-composition
+- chemotaxonomy
 - lc-msms
+- mass-spectrometry
 - metabolite-annotation
 - metabolomics
 - natural-extracts
 - natural-products
 - r
+- r-package
 references:
 - type: article
   title: 'Automated Composition Assessment of Natural Extracts: Untargeted Mass Spectrometry-Based
