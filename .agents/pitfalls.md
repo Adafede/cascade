@@ -19,5 +19,4 @@
    `query_wikidata()` reads with `quote = ""` and unescapes.
 8. **`curl::handle_setheaders()` replaces all headers**; set them once.
 9. **Empty peak lists must be typed 0-row tables**, or `plotly` formulas fail.
-10. **Vignettes and `generate_ids()` need the network**; offline, build with
-    `--no-build-vignettes` and check with `--ignore-vignettes`.
+10. **`generate_ids()` needs the network** to query Wikidata.
