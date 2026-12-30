@@ -1,0 +1,5 @@
+comments:
+  giscus:
+    repo: adafede/cascade
+  hypothesis:
+    showHighlights: always
