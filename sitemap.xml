@@ -1,83 +1,83 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://adafede.github.io/cascade/man/generate_pseudochromatograms.html</loc>
-    <lastmod>2026-12-26T21:05:42.557Z</lastmod>
-  </url>
-  <url>
-    <loc>https://adafede.github.io/cascade/man/check_peaks_integration.html</loc>
-    <lastmod>2026-12-26T21:05:39.985Z</lastmod>
-  </url>
-  <url>
-    <loc>https://adafede.github.io/cascade/man/query_wikidata.html</loc>
-    <lastmod>2026-12-26T21:05:45.550Z</lastmod>
-  </url>
-  <url>
-    <loc>https://adafede.github.io/cascade/man/taxon_name_to_qid.html</loc>
-    <lastmod>2026-12-26T21:05:46.168Z</lastmod>
-  </url>
-  <url>
-    <loc>https://adafede.github.io/cascade/man/plot_tima.html</loc>
-    <lastmod>2026-12-26T21:05:43.797Z</lastmod>
-  </url>
-  <url>
-    <loc>https://adafede.github.io/cascade/man/process_compare_peaks.html</loc>
-    <lastmod>2026-12-26T21:05:44.974Z</lastmod>
-  </url>
-  <url>
-    <loc>https://adafede.github.io/cascade/vignettes/cascade.html</loc>
-    <lastmod>2026-12-26T21:05:46.650Z</lastmod>
-  </url>
-  <url>
-    <loc>https://adafede.github.io/cascade/vignettes/articles/I-basics.html</loc>
-    <lastmod>2026-12-26T21:05:46.650Z</lastmod>
-  </url>
-  <url>
-    <loc>https://adafede.github.io/cascade/vignettes/articles/IV-tima.html</loc>
-    <lastmod>2026-12-26T21:05:46.650Z</lastmod>
-  </url>
-  <url>
-    <loc>https://adafede.github.io/cascade/NEWS.html</loc>
-    <lastmod>2026-12-26T21:05:38.810Z</lastmod>
+    <loc>https://adafede.github.io/cascade/CITATION.html</loc>
+    <lastmod>2026-12-30T06:38:02.242Z</lastmod>
   </url>
   <url>
     <loc>https://adafede.github.io/cascade/LICENSE.html</loc>
-    <lastmod>2026-12-26T21:05:38.817Z</lastmod>
+    <lastmod>2026-12-30T06:38:02.172Z</lastmod>
   </url>
   <url>
-    <loc>https://adafede.github.io/cascade/CITATION.html</loc>
-    <lastmod>2026-12-26T21:05:38.870Z</lastmod>
+    <loc>https://adafede.github.io/cascade/vignettes/cascade.html</loc>
+    <lastmod>2026-12-30T06:38:09.064Z</lastmod>
   </url>
   <url>
     <loc>https://adafede.github.io/cascade/vignettes/articles/II-processing.html</loc>
-    <lastmod>2026-12-26T21:05:46.650Z</lastmod>
+    <lastmod>2026-12-30T06:38:09.064Z</lastmod>
   </url>
   <url>
-    <loc>https://adafede.github.io/cascade/vignettes/articles/III-bonus.html</loc>
-    <lastmod>2026-12-26T21:05:46.650Z</lastmod>
+    <loc>https://adafede.github.io/cascade/vignettes/articles/IV-tima.html</loc>
+    <lastmod>2026-12-30T06:38:09.064Z</lastmod>
   </url>
   <url>
-    <loc>https://adafede.github.io/cascade/index.html</loc>
-    <lastmod>2026-12-26T21:05:38.829Z</lastmod>
+    <loc>https://adafede.github.io/cascade/man/process_compare_peaks.html</loc>
+    <lastmod>2026-12-30T06:38:07.119Z</lastmod>
   </url>
   <url>
-    <loc>https://adafede.github.io/cascade/man/check_chromatograms_alignment.html</loc>
-    <lastmod>2026-12-26T21:05:39.014Z</lastmod>
-  </url>
-  <url>
-    <loc>https://adafede.github.io/cascade/man/cascade_datasets.html</loc>
-    <lastmod>2026-12-26T21:05:38.924Z</lastmod>
+    <loc>https://adafede.github.io/cascade/man/generate_pseudochromatograms.html</loc>
+    <lastmod>2026-12-30T06:38:04.632Z</lastmod>
   </url>
   <url>
     <loc>https://adafede.github.io/cascade/man/generate_ids.html</loc>
-    <lastmod>2026-12-26T21:05:40.710Z</lastmod>
+    <lastmod>2026-12-30T06:38:04.012Z</lastmod>
+  </url>
+  <url>
+    <loc>https://adafede.github.io/cascade/man/plot_tima.html</loc>
+    <lastmod>2026-12-30T06:38:05.749Z</lastmod>
+  </url>
+  <url>
+    <loc>https://adafede.github.io/cascade/man/check_chromatograms_alignment.html</loc>
+    <lastmod>2026-12-30T06:38:02.430Z</lastmod>
+  </url>
+  <url>
+    <loc>https://adafede.github.io/cascade/man/cascade_datasets.html</loc>
+    <lastmod>2026-12-30T06:38:02.313Z</lastmod>
+  </url>
+  <url>
+    <loc>https://adafede.github.io/cascade/man/taxon_name_to_qid.html</loc>
+    <lastmod>2026-12-30T06:38:08.522Z</lastmod>
+  </url>
+  <url>
+    <loc>https://adafede.github.io/cascade/man/check_peaks_integration.html</loc>
+    <lastmod>2026-12-30T06:38:03.209Z</lastmod>
+  </url>
+  <url>
+    <loc>https://adafede.github.io/cascade/man/query_wikidata.html</loc>
+    <lastmod>2026-12-30T06:38:07.824Z</lastmod>
   </url>
   <url>
     <loc>https://adafede.github.io/cascade/man/generate_tables.html</loc>
-    <lastmod>2026-12-26T21:05:43.185Z</lastmod>
+    <lastmod>2026-12-30T06:38:05.192Z</lastmod>
   </url>
   <url>
     <loc>https://adafede.github.io/cascade/man/prepare_tima_annotations.html</loc>
-    <lastmod>2026-12-26T21:05:44.378Z</lastmod>
+    <lastmod>2026-12-30T06:38:06.424Z</lastmod>
+  </url>
+  <url>
+    <loc>https://adafede.github.io/cascade/vignettes/articles/III-bonus.html</loc>
+    <lastmod>2026-12-30T06:38:09.064Z</lastmod>
+  </url>
+  <url>
+    <loc>https://adafede.github.io/cascade/vignettes/articles/I-basics.html</loc>
+    <lastmod>2026-12-30T06:38:09.064Z</lastmod>
+  </url>
+  <url>
+    <loc>https://adafede.github.io/cascade/index.html</loc>
+    <lastmod>2026-12-30T06:38:02.187Z</lastmod>
+  </url>
+  <url>
+    <loc>https://adafede.github.io/cascade/NEWS.html</loc>
+    <lastmod>2026-12-30T06:38:02.162Z</lastmod>
   </url>
 </urlset>

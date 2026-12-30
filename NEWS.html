@@ -47,7 +47,7 @@ ul.task-list li input[type="checkbox"] {
 <link href="site_libs/quarto-html/quarto-syntax-highlighting-c93025ad43199b37c97217bfed81a3d5.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-4f30b5cb68d65993f15a2f9c080fdc2d.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-4a6bee8f9ad5c68fe546d1c20e31a29a.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -373,6 +373,8 @@ window.Quarto = {
 <section id="bug-fixes" class="level2">
 <h2 class="anchored" data-anchor-id="bug-fixes">Bug fixes</h2>
 <ul>
+<li>Concatenated gzip tables are read in full when the system <code>gzip</code> command can verify their integrity.</li>
+<li>Zenodo downloads match the whole filename suffix and use the content URL. Empty downloads and failed writes now raise an error.</li>
 <li>Treemaps, sunburst charts, and bars now give the same areas. Not-confident features of a peak counted as one in the hierarchies, and the sunburst charts also merged features sharing a structure, or whole peaks within 0.1 min, so the remaining classes were over- or under-weighted.</li>
 <li>The major “unique structures” pseudochromatograms sum the shares of all features of a structure; they previously showed the share of one feature only.</li>
 <li><code>generate_tables()</code> no longer lists a structure, organism, or reference for a <code>"notConfident"</code> annotation, and such an annotation represents a peak only when no confident one is available.</li>
@@ -382,7 +384,7 @@ window.Quarto = {
 <li>A truncated or corrupt <code>.gz</code> input (for example an interrupted copy of the LOTUS snapshot) is now an error; it was previously read as a shorter table without any message.</li>
 <li><code>generate_ids(no_stereo = TRUE)</code> now counts stereoisomers of one 2D structure once even when they are reported in different references; the count previously depended on row order. Structures without a 2D SMILES are no longer merged into one.</li>
 <li><code>predict_response()</code> (used by <code>correct_acn = TRUE</code>) now returns <code>NA_real_</code> with a warning wherever <code>2 * p1 + p2 &lt;= 0</code>, where the inverse model would make the corrected response decrease with peak area. With the default coefficients this covers every ACN below about 71%, so most CAD peaks get <code>NA</code> areas when <code>correct_acn = TRUE</code>; previously they got reversed values.</li>
-<li><code>fread_gz()</code> now defers session-cache registration until decompression and <code>data.table::fread()</code> succeed, removing incomplete temporary files if read or decompression fails.</li>
+<li>Replacing a compressed input with another file of the same size and modification time no longer returns stale rows. Temporary decompressed copies are removed after each read.</li>
 <li>Built named fill palettes deterministically in <code>plot_histograms_confident()</code>, <code>plot_histograms_taxo()</code>, and <code>plot_histograms_litt()</code>, included <code>sample</code> and <code>mode</code> in <code>prepare_plot_2()</code> deduplication and peak-area splitting, selected level-2 hierarchy rows structurally, switched <code>assign_microshade_colors()</code> overflow fallback to <code>grDevices::hcl.colors()</code>, and replaced <code>xlim()</code> with <code>coord_cartesian(xlim = ...)</code> in <code>theme_pseudochromatogram()</code>.</li>
 <li>Coerced <code>structure_exact_mass</code> and <code>structure_xlogp</code> via <code>as_numeric_clean()</code> in <code>make_chromatographiable()</code>, guarded short/<code>NA</code> peak vectors in <code>find_peaks_1d()</code> and <code>fit_single_peak()</code>, and guarded non-finite <code>rtime</code> in <code>peaks_progress()</code> and <code>process_alignment_trace()</code>.</li>
 <li>Interpolated peak apex marker y-positions onto the plotted chromatogram trace in <code>check_peaks_integration()</code> while retaining fitted peak heights in hover text.</li>
