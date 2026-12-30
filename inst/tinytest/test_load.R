@@ -19,6 +19,7 @@ load_ms_data <- utils::getFromNamespace("load_ms_data", "cascade")
 parse_ms_spectra <- utils::getFromNamespace("parse_ms_spectra", "cascade")
 load_name <- utils::getFromNamespace("load_name", "cascade")
 cascade_env <- utils::getFromNamespace(".cascade_env", "cascade")
+lotus_cache_name <- "5794106_frozen_metadata.csv.gz"
 
 local({
   work_dir <- tempfile("cascade_load_test_")
@@ -99,6 +100,12 @@ local({
   )
   file.create(session_dest_0)
   expect_identical(get_zenodo_file(path = session_dest_0), session_dest_0)
+  expect_identical(readLines(session_dest_0), "dummy_content")
+  materialize <- utils::getFromNamespace("materialize_cached_file", "cascade")
+  expect_error(
+    materialize(file.path(work_dir, "evicted.gz"), session_dest_0),
+    pattern = "Could not copy cached file"
+  )
   expect_identical(readLines(session_dest_0), "dummy_content")
 
   # 3c. Persistent user cache directory hit keyed by <record_id>_<pattern>
@@ -242,6 +249,24 @@ local({
       pattern = "Empty Zenodo download"
     )
 
+    # A competing writer can claim the cache path during the download.
+    lotus_uc <- file.path(user_cache_dir, lotus_cache_name)
+    assign(
+      "curl_download",
+      function(url, destfile, ...) {
+        writeLines("download", destfile)
+        dir.create(file.path(dirname(destfile), lotus_cache_name))
+      },
+      envir = curl_ns
+    )
+    expect_error(
+      suppressWarnings(get_zenodo_file(path = file.path(work_dir, "race.gz"))),
+      pattern = "Could not save Zenodo file"
+    )
+    expect_identical(list.files(user_cache_dir, "^zenodo_"), character())
+    expect_null(cascade_env[["zenodo_lotus_path"]])
+    unlink(lotus_uc, recursive = TRUE)
+
     assign(
       "curl_download",
       function(url, destfile, quiet = TRUE, mode = "wb", handle = NULL) {
@@ -264,7 +289,6 @@ local({
         "files/230101_frozen_metadata.csv.gz/content"
       )
     )
-    lotus_uc <- file.path(user_cache_dir, "5794106_frozen_metadata.csv.gz")
     expect_true(file.exists(lotus_uc))
 
     # Clearing session cache hits the persistent <record_id>_<pattern> cache
