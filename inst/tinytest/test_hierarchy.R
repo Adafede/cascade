@@ -927,6 +927,9 @@ local({
     best_candidate_3 = c("A2", "A2", "B2", "B2")
   )
   prep_min <- prepare_plot_2(min_peaks)
+  peaked <- prep_min[!is.na(peak_id)]
+  expect_equal(merge_minor(peaked)$feature_area, 30)
+  expect_equal(peaked$feature_area, c(10, 20))
   merged <- merge_minor(prep_min)
   expect_identical(nrow(merged), 3L)
   expect_equal(merged[!is.na(peak_id), feature_area], 30)

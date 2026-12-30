@@ -426,16 +426,12 @@ merge_structure_areas <- function(dt) {
 #' @keywords internal
 #' @noRd
 merge_minor_structure_areas <- function(dt) {
-  if (nrow(dt) == 0L) {
+  has_pk <- !is.na(dt$peak_id)
+  if (!any(has_pk)) {
     return(dt)
   }
-  out <- data.table::copy(dt)
-  has_pk <- !is.na(out$peak_id)
-  if (!any(has_pk)) {
-    return(out)
-  }
   by_structure <- c("peak_id", "inchikey_2D", "name")
-  peaked <- out[has_pk]
+  peaked <- dt[has_pk]
   peaked[,
     `:=`(
       feature_area = sum(feature_area),
@@ -447,7 +443,7 @@ merge_minor_structure_areas <- function(dt) {
   if (all(has_pk)) {
     return(peaked)
   }
-  data.table::rbindlist(list(peaked, out[!has_pk]), use.names = TRUE)
+  data.table::rbindlist(list(peaked, dt[!has_pk]), use.names = TRUE)
 }
 
 #' Generate pseudochromatogram plot suite across taxonomic and confidence levels
