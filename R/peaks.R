@@ -20,18 +20,37 @@ peaks_progress <- function(
   noise_threshold = 0.001,
   fit = "egh"
 ) {
+  validate_xy_trace(df_xy)
+  validate_peak_params(
+    sd_max = sd_max,
+    max_iter = max_iter,
+    noise_threshold = noise_threshold,
+    fit = fit
+  )
   sel <- is.finite(df_xy$rtime) & df_xy$rtime >= 0
+  rt_sel <- df_xy$rtime[sel]
+  rt_names <- as.character(rt_sel)
   mat <- matrix(
     df_xy$intensity[sel],
     ncol = 1L,
-    dimnames = list(as.character(df_xy$rtime[sel]), "666")
+    dimnames = list(rt_names, "666")
   )
+  # Match historical character-round-tripped rownames once to preserve exact
+  # foverlaps() boundary inclusion against frozen reference peak tables.
+  attr(mat, "timepoints") <- as.numeric(rt_names)
+
+  sd_max_samples <- if (length(rt_sel) < 2L) {
+    sd_max
+  } else {
+    dt_med <- stats::median(diff(rt_sel))
+    if (is.finite(dt_med) && dt_med > 0) sd_max / (60 * dt_med) else sd_max
+  }
 
   pks <- get_peaks(
     list("666" = mat),
     lambdas = "666",
     fit = fit,
-    sd.max = sd_max / (60 * stats::median(diff(df_xy$rtime[sel]))),
+    sd.max = sd_max_samples,
     max.iter = max_iter,
     noise_threshold = noise_threshold
   )[["666"]][["666"]]
@@ -95,10 +114,16 @@ join_peaks <- function(chromatograms, peaks, min_area) {
   }
 
   ov <- data.table::foverlaps(peaks_dt, chrom_dt)
-  ov[, integral := trapz_integral(rt_1, intensity), by = c("peak_id", "id")]
-  res <- unique(
-    ov[, list(peak_id, id, peak_max, rt_apex, rt_min, rt_max, integral)]
-  )
+  res <- ov[,
+    list(
+      peak_max = peak_max[1L],
+      rt_apex = rt_apex[1L],
+      rt_min = rt_min[1L],
+      rt_max = rt_max[1L],
+      integral = trapz_integral(rt_1, intensity)
+    ),
+    by = c("peak_id", "id")
+  ]
   res[,
     keep_area := {
       total_int <- sum(integral, na.rm = TRUE)
@@ -225,6 +250,20 @@ prepare_rt <- function(x, shift = 0) {
   )
 }
 
+#' Prepare m/z windows for a peak's features as a matrix
+#'
+#' Builds an \eqn{F_p \times 2}{F_p x 2} numeric matrix directly without
+#' allocating per-feature `1 x 2` matrices.
+#'
+#' @param x Data frame or `data.table` with `mz_min` and `mz_max` columns.
+#'
+#' @return Numeric matrix with columns `mzmin` and `mzmax`.
+#' @keywords internal
+#' @noRd
+prepare_mz_matrix <- function(x) {
+  cbind(mzmin = as.numeric(x$mz_min), mzmax = as.numeric(x$mz_max))
+}
+
 #' Prepare m/z windows for a peak's features
 #'
 #' @param x Data frame or `data.table` with `mz_min` and `mz_max` columns.
@@ -273,6 +312,15 @@ preprocess_peaks <- function(
   intensity_threshold = 0.1
 ) {
   message("preprocessing ", detector, " peaks")
+  validate_xy_trace(df_xy)
+  validate_peak_params(
+    sd_max = sd_max,
+    max_iter = max_iter,
+    noise_threshold = noise_threshold,
+    min_area = min_area,
+    intensity_threshold = intensity_threshold,
+    fit = fit
+  )
   fin_ord <- is.finite(df_xy$rtime)
   if (is.unsorted(df_xy$rtime[fin_ord])) {
     df_xy <- df_xy[order(df_xy$rtime, na.last = TRUE), , drop = FALSE]
@@ -314,25 +362,18 @@ preprocess_peaks <- function(
   message("selecting features outside peaks")
   df_features_without_peaks <- unique(df_features_peaks[is.na(peak_id)])
 
-  message("splitting by file")
+  message("splitting by file and peak")
   if (nrow(df_features_with_peaks) == 0L) {
     list_feat_with_pks_long <- list()
   } else {
-    by_id <- split(
-      df_features_with_peaks,
-      factor(
-        df_features_with_peaks$id,
-        levels = unique(df_features_with_peaks$id)
+    list_feat_with_pks_long <- unname(
+      split(
+        df_features_with_peaks,
+        by = c("id", "peak_id"),
+        sorted = FALSE,
+        keep.by = TRUE
       )
     )
-    message("splitting by peak")
-    by_peak <- lapply(by_id, function(x) {
-      split(x, factor(x$peak_id, levels = unique(x$peak_id)))
-    })
-    list_feat_with_pks_long <- unname(unlist(
-      by_peak,
-      recursive = FALSE
-    ))
   }
 
   message("normalizing chromato")
@@ -366,7 +407,7 @@ preprocess_peaks <- function(
   )
 
   message("preparing mz")
-  list_mzr <- lapply(list_feat_with_pks_long, prepare_mz)
+  list_mzr <- lapply(list_feat_with_pks_long, prepare_mz_matrix)
 
   list(
     list_df_features_with_peaks_long = list_feat_with_pks_long,

@@ -781,3 +781,148 @@ expect_error(
   ),
   pattern = "time_min"
 )
+
+# Scientific validation: Bluestein FFT, Parseval monotonicity, eigenmodes,
+# derivative sharpening convergence, area conservation, and sub-Sparrow doublet
+local({
+  # 1. Bluestein exact DFT parity for prime lengths n in {97, 509, 4099}
+  set.seed(1234L)
+  for (np in c(97L, 509L, 4099L)) {
+    x_p <- stats::rnorm(np)
+    n_pad <- 2L * np
+    x_pad <- c(x_p, rev(x_p))
+    freq <- pmin(seq_len(n_pad) - 1L, n_pad - seq_len(n_pad) + 1L)
+    bw <- 1 / (1 + (freq / max(2, n_pad * 0.05))^8)
+    y_ref <- Re(stats::fft(stats::fft(x_pad) * bw, inverse = TRUE))[
+      seq_len(np)
+    ] /
+      n_pad
+    y_got <- filter_fft(x_p, components = 0.05)
+    expect_equal(y_got, y_ref, tolerance = 1e-12)
+
+    # Exact DC / sum conservation on reflected signal
+    y_pad <- c(y_got, rev(y_got))
+    expect_equal(sum(y_pad), sum(x_pad), tolerance = 1e-11)
+
+    # Parseval L2 energy monotonicity: ||y_pad||_2 <= ||x_pad||_2
+    expect_true(sum(y_pad * y_pad) <= sum(x_pad * x_pad) + 1e-11)
+  }
+
+  # 2. Cosine reflection eigenmode analytical transfer values
+  n_eig <- 128L
+  j_idx <- seq.int(0L, n_eig - 1L)
+  comp <- 0.05
+  c_n <- max(2, 2L * n_eig * comp)
+  for (mode_m in c(1L, 5L, 12L, 30L)) {
+    phi <- cos(pi * mode_m * (j_idx + 0.5) / n_eig)
+    h_exact <- 1 / (1 + (mode_m / c_n)^8)
+    expect_equal(
+      filter_fft(phi, components = comp),
+      h_exact * phi,
+      tolerance = 1e-12
+    )
+  }
+
+  # 3. MMS Gaussian derivative-sharpening O(dt^2) grid-refinement convergence
+  gauss_d2 <- function(t_v, mu = 5, s = 0.5) {
+    z <- (t_v - mu) / s
+    exp(-0.5 * z * z) * (z * z - 1) / (s * s)
+  }
+  second_der_fn <- utils::getFromNamespace("second_der", "cascade")
+  dts <- c(0.08, 0.04, 0.02)
+  errs <- vapply(
+    dts,
+    function(dt) {
+      tt <- seq(0, 10, by = dt)
+      yy <- exp(-0.5 * ((tt - 5) / 0.5)^2)
+      d2_num <- second_der_fn(tt, yy)
+      d2_exa <- gauss_d2(tt[2L:(length(tt) - 1L)])
+      max(abs(d2_num - d2_exa))
+    },
+    numeric(1L)
+  )
+  # Halving dt reduces max error by ~4x (O(dt^2))
+  expect_true(errs[1L] / errs[2L] > 3.8 && errs[1L] / errs[2L] < 4.2)
+  expect_true(errs[2L] / errs[3L] > 3.8 && errs[2L] / errs[3L] < 4.2)
+
+  # 4. Interior area conservation of derivative sharpening on isolated Gaussian
+  dt_a <- 0.01
+  t_a <- seq(0, 10, by = dt_a)
+  y_a <- exp(-0.5 * ((t_a - 5) / 0.3)^2)
+  sw <- 4L
+  sm_a <- runmean_symmetric(y_a, k = sw)[3L:(length(t_a) - 2L)]
+  sh_a <- signal_sharpening(
+    t_a,
+    y_a,
+    k2 = 250,
+    k4 = 1250000,
+    sigma = 0.05,
+    Smoothing_width = sw
+  )
+  expect_equal(sum(sh_a) * dt_a, sum(sm_a) * dt_a, tolerance = 1e-4)
+
+  # 5. Sub-Sparrow Gaussian doublet resolution via sharpening
+  # Two equal Gaussians (sigma = 0.4): Sparrow limit is 2 * sigma = 0.8.
+  # Separate by 0.72 (< 0.8) so raw sum has a single maximum at t = 5.
+  dt_d <- 0.01
+  t_d <- seq(2, 8, by = dt_d)
+  y_dbl <- exp(-0.5 * ((t_d - 4.64) / 0.4)^2) +
+    exp(-0.5 * ((t_d - 5.36) / 0.4)^2)
+  raw_max <- which(
+    diff(sign(diff(y_dbl))) < 0
+  )
+  expect_identical(length(raw_max), 1L)
+  sh_dbl <- signal_sharpening(
+    t_d,
+    y_dbl,
+    k2 = 5,
+    k4 = 1e6,
+    sigma = 1.0,
+    Smoothing_width = 2L
+  )
+  sh_max <- which(diff(sign(diff(sh_dbl))) < 0) + 1L
+  expect_true(length(sh_max) >= 2L)
+
+  # 6. runmean_center / runmean_symmetric parity with finite & non-finite data
+  x_nf <- stats::rnorm(80L)
+  x_nf[c(4L, 21L, 60L)] <- NA_real_
+  x_nf[c(9L, 71L)] <- Inf
+  for (kw in c(2L, 3L, 4L, 6L, 8L)) {
+    ref_s <- if (kw %% 2L == 1L) {
+      runmean_center(x_nf, kw)
+    } else {
+      0.5 * (runmean_center(x_nf, kw) + rev(runmean_center(rev(x_nf), kw)))
+    }
+    got_s <- runmean_symmetric(x_nf, kw)
+    expect_equal(got_s, ref_s, tolerance = 1e-13)
+  }
+  # k > n even path in runmean_symmetric
+  expect_equal(
+    runmean_symmetric(c(1, 3, 5), k = 10L),
+    0.5 *
+      (runmean_center(c(1, 3, 5), 10L) + rev(runmean_center(c(5, 3, 1), 10L))),
+    tolerance = 1e-13
+  )
+
+  # 7. Stage-demand preprocessing skips unrequested stages
+  c_in <- list(data.frame(
+    rtime = seq(0, 5, by = 0.05),
+    intensity = sin(seq(0, 5, by = 0.05)) + 2
+  ))
+  p_orig <- preprocess_chromatograms(
+    list = c_in,
+    name = "s1",
+    stages = "original"
+  )
+  expect_true(!is.null(p_orig$chromatograms_original_long))
+  expect_true(is.null(p_orig$chromatograms_improved))
+  expect_true(is.null(p_orig$chromatograms_baselined))
+
+  p_imp <- preprocess_chromatograms(
+    list = c_in,
+    name = "s1",
+    stages = c("original", "improved")
+  )
+  expect_true(!is.null(p_imp$chromatograms_improved_long))
+  expect_true(is.null(p_imp$chromatograms_baselined))
+})

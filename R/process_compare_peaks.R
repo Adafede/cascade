@@ -26,22 +26,15 @@ format_scored_features <- function(dt) {
 #' @keywords internal
 #' @noRd
 score_peak_features <- function(ms_data, peaks_prelist, intensity_threshold) {
-  message("extracting ms chromatograms (longest step)")
+  message("extracting and comparing ms chromatograms")
   n_groups <- length(peaks_prelist$list_df_features_with_peaks_long)
-  list_ms_chromatograms <- extract_ms_progress(
+  list_comparison_score <- extract_and_correlate_xics(
     xs = seq_len(n_groups),
     ms_data = ms_data,
     rts = peaks_prelist$list_rtr,
     mzs = peaks_prelist$list_mzr,
+    chromato_peaks = peaks_prelist$list_chromato_peaks,
     intensity_threshold = intensity_threshold
-  )
-
-  message("comparing peaks")
-  list_comparison_score <- lapply(
-    seq_along(list_ms_chromatograms),
-    compare_peaks,
-    list_ms_peaks = list_ms_chromatograms,
-    peaks_prelist = peaks_prelist
   )
 
   message("summarizing comparison scores")

@@ -9,17 +9,33 @@
 #' @keywords internal
 #' @noRd
 has_tied_structures <- function(structures, ranks) {
-  structures <- split_pipe_column(structures)
-  ranks <- split_pipe_column(ranks)
-  vapply(
-    seq_along(structures),
+  n <- length(structures)
+  out <- logical(n)
+  if (n == 0L) {
+    return(out)
+  }
+  s_chr <- if (is.character(structures)) {
+    structures
+  } else {
+    as.character(structures)
+  }
+  has_pipe <- !is.na(s_chr) & grepl("|", s_chr, fixed = TRUE)
+  if (!any(has_pipe)) {
+    return(out)
+  }
+  idx <- which(has_pipe)
+  st_list <- split_pipe_column(s_chr[idx])
+  rk_list <- split_pipe_column(ranks[idx])
+  out[idx] <- vapply(
+    seq_along(st_list),
     function(i) {
-      st <- structures[[i]]
-      rk <- ranks[[i]]
+      st <- st_list[[i]]
+      rk <- rk_list[[i]]
       length(rk) == length(st) && length(unique(st[rk == rk[1L]])) > 1L
     },
     logical(1L)
   )
+  out
 }
 
 #' Keep best structural candidates from TIMA annotation table
@@ -43,6 +59,37 @@ keep_best_candidates <- function(df) {
       ranks
     )
   ]
+  keep_cols <- intersect(
+    c(
+      "feature_id",
+      "feature_mz",
+      "feature_rt",
+      "candidate_structure_smiles_no_stereo",
+      "candidate_structure_inchikey_connectivity_layer",
+      "candidate_structure_molecular_formula",
+      "candidate_count_similarity_peaks_matched",
+      "candidate_score_similarity",
+      "score_initial",
+      "score_biological",
+      "score_chemical",
+      "score_final",
+      "candidate_structure_organism_occurrence_closest",
+      "feature_pred_tax_npc_01pat_val",
+      "feature_pred_tax_npc_02sup_val",
+      "feature_pred_tax_npc_03cla_val",
+      "feature_pred_tax_npc_01pat_score",
+      "feature_pred_tax_npc_02sup_score",
+      "feature_pred_tax_npc_03cla_score",
+      "candidate_structure_tax_npc_01pat",
+      "candidate_structure_tax_npc_02sup",
+      "candidate_structure_tax_npc_03cla",
+      "rank_final",
+      "mode",
+      "tied"
+    ),
+    names(dt)
+  )
+  dt <- dt[, keep_cols, with = FALSE]
   strip_pipe_alternatives(dt)
 
   if (nrow(dt) > 0L && anyDuplicated(dt$feature_id) > 0L) {
@@ -290,6 +337,9 @@ make_chromatographiable <- function(
 
 #' Match a candidate's source organism against the studied species
 #'
+#' Returns `TRUE` when `organism` equals `species` (exact binomial match) or
+#' matches its genus token (the whitespace-delimited prefix of `species`).
+#'
 #' @param organism Character vector of candidate source organisms (a species
 #'   binomial or a genus name).
 #' @param species Character vector of studied species binomials.
@@ -305,6 +355,11 @@ organism_matches <- function(organism, species) {
 }
 
 #' Prioritize peak-feature candidates by exact species then genus match
+#'
+#' Within each `(sample, peak_id)` group, applies the lexicographic rule:
+#' if any candidate matches at species level (\eqn{\sum t_2 > 0}), retain only
+#' exact species matches; otherwise if any matches at genus level
+#' (\eqn{\sum t > 0}), retain genus matches; otherwise retain all candidates.
 #'
 #' @param dt `data.table` of correlated peak-feature candidates.
 #'

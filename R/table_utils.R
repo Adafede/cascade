@@ -66,15 +66,28 @@ as_numeric_clean <- function(x) {
   if (is.numeric(x) || is.logical(x)) {
     return(as.numeric(x))
   }
-  s <- as.character(x)
+  s <- if (is.character(x)) x else as.character(x)
   out <- rep(NA_real_, length(s))
-  num_pat <- paste0(
-    "^[[:space:]]*[+-]?(?:(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)",
-    "(?:[eE][+-]?[0-9]+)?|Inf)[[:space:]]*$"
-  )
-  valid <- !is.na(s) & grepl(num_pat, s, perl = TRUE)
-  if (any(valid)) {
-    out[valid] <- as.numeric(s[valid])
+  ok_s <- !is.na(s) & nzchar(s)
+  if (!any(ok_s)) {
+    return(out)
+  }
+  simple_pat <- "^[+-]?[0-9]+(?:\\.[0-9]+)?$"
+  is_simple <- ok_s & grepl(simple_pat, s, perl = TRUE)
+  if (any(is_simple)) {
+    out[is_simple] <- as.numeric(s[is_simple])
+  }
+  rem <- which(ok_s & !is_simple)
+  if (length(rem) > 0L) {
+    num_pat <- paste0(
+      "^[[:space:]]*[+-]?(?:(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)",
+      "(?:[eE][+-]?[0-9]+)?|Inf)[[:space:]]*$"
+    )
+    rem_s <- s[rem]
+    valid_rem <- grepl(num_pat, rem_s, perl = TRUE)
+    if (any(valid_rem)) {
+      out[rem[valid_rem]] <- as.numeric(rem_s[valid_rem])
+    }
   }
   out
 }
@@ -193,6 +206,173 @@ validate_signal_params <- function(
   validate_scalar_numeric(sigma, "sigma", min = 0)
   validate_scalar_numeric(smoothing_width, "smoothing_width", min = 1)
   invisible(TRUE)
+}
+
+#' Validate peak detection and integration parameters
+#'
+#' Enforces physical bounds on peak width, iteration budget, noise floor,
+#' relative area fraction, XIC correlation threshold, and peak shape model.
+#'
+#' @param sd_max Numeric(1) maximum fitted peak standard deviation in seconds,
+#'   or `NULL` to disable width filtering.
+#' @param max_iter Numeric(1) maximum optimizer iterations (`>= 0`).
+#' @param noise_threshold Numeric(1) minimum apex intensity (`>= 0`).
+#' @param min_area Numeric(1) minimum relative peak area fraction in `[0, 1]`.
+#' @param intensity_threshold Numeric(1) minimum normalized intensity cutoff in
+#'   `[0, 1]`.
+#' @param fit Character(1) peak shape model (`"egh"`, `"gaussian"`, or `"raw"`).
+#'
+#' @return Invisibly returns `TRUE`.
+#' @keywords internal
+#' @noRd
+validate_peak_params <- function(
+  sd_max = 50,
+  max_iter = 1000,
+  noise_threshold = 0.001,
+  min_area = 0,
+  intensity_threshold = 0.1,
+  fit = "egh"
+) {
+  if (!is.null(sd_max)) {
+    validate_scalar_numeric(sd_max, "sd_max", min = 0, strict_min = TRUE)
+  }
+  validate_scalar_numeric(max_iter, "max_iter", min = 0)
+  validate_scalar_numeric(noise_threshold, "noise_threshold", min = 0)
+  validate_scalar_numeric(min_area, "min_area", min = 0, max = 1)
+  validate_scalar_numeric(
+    intensity_threshold,
+    "intensity_threshold",
+    min = 0,
+    max = 1
+  )
+  match.arg(fit, c("egh", "gaussian", "raw"))
+  invisible(TRUE)
+}
+
+#' Validate a 1D chromatogram xy trace
+#'
+#' Checks that `df_xy` is a data frame or list containing equal-length numeric
+#' `rtime` and `intensity` vectors.
+#'
+#' @param df_xy Candidate chromatogram trace object.
+#' @param name Character(1) argument name used in error messages.
+#'
+#' @return Invisibly returns `TRUE`.
+#' @keywords internal
+#' @noRd
+validate_xy_trace <- function(df_xy, name = "df_xy") {
+  if (
+    !(is.data.frame(df_xy) || is.list(df_xy)) ||
+      !all(c("rtime", "intensity") %in% names(df_xy))
+  ) {
+    stop(
+      "`",
+      name,
+      "` must contain numeric `rtime` and `intensity` vectors.",
+      call. = FALSE
+    )
+  }
+  if (!is.numeric(df_xy$rtime) || !is.numeric(df_xy$intensity)) {
+    stop(
+      "`",
+      name,
+      "` columns `rtime` and `intensity` must be numeric.",
+      call. = FALSE
+    )
+  }
+  if (length(df_xy$rtime) != length(df_xy$intensity)) {
+    stop(
+      "`",
+      name,
+      "` columns `rtime` and `intensity` must have the same length.",
+      call. = FALSE
+    )
+  }
+  invisible(TRUE)
+}
+
+#' Build a pre-cleaned, sorted MS1 spectral index with intensity prefix sums
+#'
+#' Validates the spectral container (`rt`, `mz`, `intensity`), strips scans with
+#' non-finite retention times, sorts scans by ascending `rt`, removes non-finite
+#' `m/z` entries per scan (substituting `0` for non-finite intensities), sorts
+#' each scan by ascending `m/z`, and precomputes scan intensity prefix sums
+#' \eqn{C_j[k] = \sum_{l=1}^{k} I_{j,l}}{C_j[k] = sum_{l=1..k} I_{j,l}} once so
+#' overlapping detector peaks answer arbitrary `m/z` range-sum queries in
+#' \eqn{O(\log M_j)}{O(log M_j)} time.
+#'
+#' @param ms_data Named list with elements `rt`, `mz`, and `intensity`.
+#'
+#' @return Named list with sorted numeric vector `rt`, list of sorted numeric
+#'   `m/z` vectors `mz`, and list of length-\eqn{(M_j + 1)} cumulative intensity
+#'   vectors `cs`.
+#' @keywords internal
+#' @noRd
+prepare_ms1_index <- function(ms_data) {
+  if (
+    !is.list(ms_data) ||
+      !all(c("rt", "mz", "intensity") %in% names(ms_data))
+  ) {
+    stop("Unsupported `ms_data` object format.", call. = FALSE)
+  }
+  sp_rt <- as.numeric(ms_data$rt)
+  sp_mz <- ms_data$mz
+  sp_int <- ms_data$intensity
+  n_raw <- length(sp_rt)
+  if (length(sp_mz) != n_raw || length(sp_int) != n_raw) {
+    stop(
+      "`ms_data` elements `rt`, `mz`, and `intensity` must have equal length.",
+      call. = FALSE
+    )
+  }
+  if (!all(is.finite(sp_rt))) {
+    ok_sp <- is.finite(sp_rt)
+    sp_rt <- sp_rt[ok_sp]
+    sp_mz <- sp_mz[ok_sp]
+    sp_int <- sp_int[ok_sp]
+  }
+  if (length(sp_rt) > 1L && is.unsorted(sp_rt)) {
+    ord_rt <- order(sp_rt)
+    sp_rt <- sp_rt[ord_rt]
+    sp_mz <- sp_mz[ord_rt]
+    sp_int <- sp_int[ord_rt]
+  }
+
+  n_scans <- length(sp_rt)
+  mz_clean <- vector("list", n_scans)
+  cs_list <- vector("list", n_scans)
+  for (j in seq_len(n_scans)) {
+    m <- sp_mz[[j]]
+    if (length(m) == 0L) {
+      mz_clean[[j]] <- numeric(0L)
+      cs_list[[j]] <- 0
+      next
+    }
+    m <- as.numeric(m)
+    v <- as.numeric(sp_int[[j]])
+    if (!all(is.finite(m))) {
+      ok_m <- is.finite(m)
+      m <- m[ok_m]
+      v <- v[ok_m]
+    }
+    if (length(m) == 0L) {
+      mz_clean[[j]] <- numeric(0L)
+      cs_list[[j]] <- 0
+      next
+    }
+    if (!all(is.finite(v))) {
+      v[!is.finite(v)] <- 0
+    }
+    if (length(m) > 1L && is.unsorted(m)) {
+      ord_m <- order(m)
+      m <- m[ord_m]
+      v <- v[ord_m]
+    }
+    mz_clean[[j]] <- m
+    cs_list[[j]] <- c(0, cumsum(v))
+  }
+
+  list(rt = sp_rt, mz = mz_clean, cs = cs_list)
 }
 
 #' Replace matching values with NA

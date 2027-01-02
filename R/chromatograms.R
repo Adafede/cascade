@@ -168,6 +168,10 @@ extract_chromatogram <- function(
 
 #' Preprocess original, improved, and baselined chromatograms
 #'
+#' Evaluates only the requested processing `stages` so callers needing only
+#' `"original"` or `"improved"` avoid unnecessary signal improvement and
+#' [baseline::baseline()] passes.
+#'
 #' @param detector Character(1) detector label (default `"cad"`).
 #' @param fourier_components,frequency,resample,time_min,time_max
 #'   Signal improvement parameters forwarded to `improve_signals_progress()`.
@@ -179,11 +183,14 @@ extract_chromatogram <- function(
 #' @param baseline_method Character(1) baseline correction method.
 #' @param improve_signal Logical(1); whether to apply FFT and derivative
 #'   sharpening.
+#' @param stages Character vector subset of
+#'   `c("original", "improved", "baselined")` to materialize. Default computes
+#'   all three stages.
 #'
 #' @return Named list with `chromatograms_original`,
 #'   `chromatograms_original_long`, `chromatograms_improved`,
 #'   `chromatograms_improved_long`, `chromatograms_baselined`, and
-#'   `chromatograms_baselined_long`.
+#'   `chromatograms_baselined_long` (unrequested stages are `NULL`).
 #' @keywords internal
 #' @noRd
 preprocess_chromatograms <- function(
@@ -202,10 +209,19 @@ preprocess_chromatograms <- function(
   sigma = 0.05,
   smoothing_width = 8,
   baseline_method = "peakDetection",
-  improve_signal = TRUE
+  improve_signal = TRUE,
+  stages = c("original", "improved", "baselined")
 ) {
   message("preprocessing ", detector, " chromatograms")
   validate_time_window(time_min, time_max, allow_null = TRUE)
+  stages <- match.arg(
+    stages,
+    c("original", "improved", "baselined"),
+    several.ok = TRUE
+  )
+  need_improved <- any(c("improved", "baselined") %in% stages)
+  need_baselined <- "baselined" %in% stages
+
   chromatograms_original <- lapply(list, function(x) {
     fin <- is.finite(x$rtime)
     if (!any(fin)) {
@@ -217,32 +233,40 @@ preprocess_chromatograms <- function(
     data.frame(rtime = x$rtime[sel], intensity = x$intensity[sel])
   })
 
-  if (improve_signal) {
-    message("improving chromatograms")
-    chromatograms_improved <- improve_signals_progress(
-      xs = list,
-      fourier_components = fourier_components,
-      frequency = frequency,
-      resample = resample,
-      time_min = time_min,
-      time_max = time_max,
-      intensity_floor = intensity_floor,
-      k2 = k2,
-      k4 = k4,
-      sigma = sigma,
-      smoothing_width = smoothing_width
-    )
+  if (need_improved) {
+    if (improve_signal) {
+      message("improving chromatograms")
+      chromatograms_improved <- improve_signals_progress(
+        xs = list,
+        fourier_components = fourier_components,
+        frequency = frequency,
+        resample = resample,
+        time_min = time_min,
+        time_max = time_max,
+        intensity_floor = intensity_floor,
+        k2 = k2,
+        k4 = k4,
+        sigma = sigma,
+        smoothing_width = smoothing_width
+      )
+    } else {
+      message("skipping signal improvement (using original chromatograms)")
+      chromatograms_improved <- chromatograms_original
+    }
   } else {
-    message("skipping signal improvement (using original chromatograms)")
-    chromatograms_improved <- chromatograms_original
+    chromatograms_improved <- NULL
   }
 
-  message("baselining chromatograms")
-  chromatograms_baselined <- lapply(
-    chromatograms_improved,
-    baseline_chromatogram,
-    method = baseline_method
-  )
+  if (need_baselined) {
+    message("baselining chromatograms")
+    chromatograms_baselined <- lapply(
+      chromatograms_improved,
+      baseline_chromatogram,
+      method = baseline_method
+    )
+  } else {
+    chromatograms_baselined <- NULL
+  }
 
   if (shift != 0) {
     shift_df <- function(x) {
@@ -252,13 +276,21 @@ preprocess_chromatograms <- function(
       x
     }
     chromatograms_original <- lapply(chromatograms_original, shift_df)
-    chromatograms_improved <- lapply(chromatograms_improved, shift_df)
-    chromatograms_baselined <- lapply(chromatograms_baselined, shift_df)
+    if (!is.null(chromatograms_improved)) {
+      chromatograms_improved <- lapply(chromatograms_improved, shift_df)
+    }
+    if (!is.null(chromatograms_baselined)) {
+      chromatograms_baselined <- lapply(chromatograms_baselined, shift_df)
+    }
   }
 
   names(chromatograms_original) <- name
-  names(chromatograms_improved) <- name
-  names(chromatograms_baselined) <- name
+  if (!is.null(chromatograms_improved)) {
+    names(chromatograms_improved) <- name
+  }
+  if (!is.null(chromatograms_baselined)) {
+    names(chromatograms_baselined) <- name
+  }
 
   to_long_chrom <- function(chrom_list, adjust_fn = NULL) {
     dt <- data.table::rbindlist(
@@ -290,12 +322,20 @@ preprocess_chromatograms <- function(
     function(v) shift_chrom_intensity(v, clamp_nonneg = FALSE)
   )
 
-  chromatograms_improved_long <- to_long_chrom(chromatograms_improved)
+  chromatograms_improved_long <- if (!is.null(chromatograms_improved)) {
+    to_long_chrom(chromatograms_improved)
+  } else {
+    NULL
+  }
 
-  chromatograms_baselined_long <- to_long_chrom(
-    chromatograms_baselined,
-    function(v) shift_chrom_intensity(v, clamp_nonneg = TRUE)
-  )
+  chromatograms_baselined_long <- if (!is.null(chromatograms_baselined)) {
+    to_long_chrom(
+      chromatograms_baselined,
+      function(v) shift_chrom_intensity(v, clamp_nonneg = TRUE)
+    )
+  } else {
+    NULL
+  }
 
   list(
     chromatograms_original = chromatograms_original,
@@ -409,6 +449,12 @@ prepare_detector_stage <- function(
   )
   message("loading name")
   name <- load_name(file, show_example = show_example)
+  req_stages <- switch(
+    stage,
+    "original" = "original",
+    "improved" = c("original", "improved"),
+    "baselined" = c("original", "improved", "baselined")
+  )
   chromatograms_list <- preprocess_chromatograms(
     detector = detector,
     name = name,
@@ -425,7 +471,8 @@ prepare_detector_stage <- function(
     sigma = sigma,
     smoothing_width = smoothing_width,
     baseline_method = baseline_method,
-    improve_signal = improve_signal
+    improve_signal = improve_signal,
+    stages = req_stages
   )
   selected <- select_chromatogram_stage(chromatograms_list, stage)
   list(

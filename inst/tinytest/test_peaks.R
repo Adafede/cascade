@@ -574,3 +574,226 @@ pk_20hz <- peaks_progress(
   data.frame(rtime = rt_20hz, intensity = stats::dnorm(rt_20hz, 2, 0.1))
 )
 expect_equal(pk_20hz$rt_apex, 2, tolerance = 1e-3)
+
+# Scientific validation: validators, MS1 index, fused XIC affine invariance,
+# shift equivariance, and edge cases
+local({
+  validate_peak_params <- utils::getFromNamespace(
+    "validate_peak_params",
+    "cascade"
+  )
+  validate_xy_trace <- utils::getFromNamespace("validate_xy_trace", "cascade")
+  prepare_ms1_index <- utils::getFromNamespace("prepare_ms1_index", "cascade")
+  fused_fn <- utils::getFromNamespace(
+    "extract_and_correlate_xics",
+    "cascade"
+  )
+
+  expect_true(validate_peak_params(sd_max = NULL))
+  expect_error(validate_peak_params(sd_max = 0), pattern = "sd_max")
+  expect_error(validate_peak_params(min_area = 1.5), pattern = "min_area")
+  expect_error(
+    validate_xy_trace(list(rtime = c(1, 2), intensity = "a")),
+    pattern = "numeric"
+  )
+  expect_error(
+    validate_xy_trace(list(rtime = c(1, 2), intensity = c(1))),
+    pattern = "same length"
+  )
+  expect_error(validate_xy_trace(list(x = 1)), pattern = "rtime")
+
+  # Duplicate rtime / < 2 points guard in peaks_progress()
+  pk_dup_rt <- peaks_progress(data.frame(
+    rtime = c(1, 1, 1),
+    intensity = c(0, 1, 0)
+  ))
+  expect_identical(nrow(pk_dup_rt), 0L)
+  pk_one_pt <- peaks_progress(data.frame(rtime = 1, intensity = 1))
+  expect_identical(nrow(pk_one_pt), 0L)
+
+  # prepare_ms1_index validation & cleaning
+  expect_error(prepare_ms1_index(list(rt = 1)), pattern = "Unsupported")
+  expect_error(
+    prepare_ms1_index(list(rt = c(1, 2), mz = list(1), intensity = list(1, 2))),
+    pattern = "equal length"
+  )
+  idx_clean <- prepare_ms1_index(list(
+    rt = c(120, NA_real_, 60, 90, 150),
+    mz = list(c(200, 100), c(150), numeric(0L), c(NA_real_, NaN), c(300, 200)),
+    intensity = list(c(5, NA_real_), c(1), numeric(0L), c(2, 3), c(Inf, 4))
+  ))
+  expect_identical(idx_clean$rt, c(60, 90, 120, 150))
+  expect_identical(idx_clean$mz[[3L]], c(100, 200))
+  expect_identical(idx_clean$cs[[3L]], c(0, 0, 5))
+  expect_identical(idx_clean$cs[[1L]], 0)
+  expect_identical(idx_clean$cs[[2L]], 0)
+
+  # Positive affine invariance and retention-time shift equivariance
+  rt_s <- seq(60, 120, length.out = 21L)
+  det_t <- seq(0, 1, length.out = 25L)
+  det_y <- exp(-0.5 * ((det_t - 0.5) / 0.15)^2)
+  int_sig <- exp(-0.5 * (((rt_s - 60) / 60 - 0.48) / 0.18)^2)
+
+  make_ms <- function(shift_s, a = 1, b = 0) {
+    list(
+      rt = rt_s + shift_s,
+      mz = replicate(length(rt_s), c(200, 300), simplify = FALSE),
+      intensity = lapply(int_sig, function(v) c(a * v + b, a * (1 - v) + b))
+    )
+  }
+
+  r_base <- fused_fn(
+    xs = 1L,
+    ms_data = make_ms(0, a = 1, b = 0),
+    rts = list(cbind(rtmin = 60, rtmax = 120)),
+    mzs = list(cbind(mzmin = c(199, 299), mzmax = c(201, 301))),
+    chromato_peaks = list(list(rtime = det_t, intensity = det_y)),
+    intensity_threshold = 0
+  )[[1L]]
+  r_affine <- fused_fn(
+    xs = 1L,
+    ms_data = make_ms(0, a = 7.5, b = 120.0),
+    rts = list(cbind(rtmin = 60, rtmax = 120)),
+    mzs = list(cbind(mzmin = c(199, 299), mzmax = c(201, 301))),
+    chromato_peaks = list(list(rtime = det_t, intensity = 4.2 * det_y + 99)),
+    intensity_threshold = 0
+  )[[1L]]
+  r_shift <- fused_fn(
+    xs = 1L,
+    ms_data = make_ms(30, a = 1, b = 0),
+    rts = list(cbind(rtmin = 90, rtmax = 150)),
+    mzs = list(cbind(mzmin = c(199, 299), mzmax = c(201, 301))),
+    chromato_peaks = list(list(rtime = det_t, intensity = det_y)),
+    intensity_threshold = 0
+  )[[1L]]
+
+  expect_equal(r_affine, r_base, tolerance = 1e-12)
+  expect_equal(r_shift, r_base, tolerance = 1e-12)
+  expect_true(r_base[1L] > 0.9 && r_base[2L] < -0.9)
+
+  # Fused XIC edge cases
+  expect_identical(
+    fused_fn(integer(0L), make_ms(0), list(), list(), list()),
+    list()
+  )
+  expect_identical(
+    fused_fn(
+      1L,
+      make_ms(0),
+      list(cbind(rtmin = 60, rtmax = 120)),
+      list(cbind(mzmin = numeric(0L), mzmax = numeric(0L))),
+      list(list(rtime = det_t, intensity = det_y))
+    )[[1L]],
+    numeric(0L)
+  )
+  # Flat detector / < 3 scans / < 3 unique rt / flat XIC / NA detector interp
+  expect_identical(
+    fused_fn(
+      1L,
+      make_ms(0),
+      list(cbind(rtmin = 60, rtmax = 120)),
+      list(cbind(mzmin = 199, mzmax = 201)),
+      list(list(rtime = c(0, 1), intensity = c(0, 1)))
+    )[[1L]],
+    0
+  )
+  expect_identical(
+    fused_fn(
+      1L,
+      make_ms(0),
+      list(cbind(rtmin = 100, rtmax = 100)),
+      list(cbind(mzmin = 199, mzmax = 201)),
+      list(list(rtime = det_t, intensity = det_y))
+    )[[1L]],
+    0
+  )
+  expect_identical(
+    fused_fn(
+      1L,
+      make_ms(0),
+      list(cbind(rtmin = 60, rtmax = 62)),
+      list(cbind(mzmin = 199, mzmax = 201)),
+      list(list(rtime = det_t, intensity = det_y))
+    )[[1L]],
+    0
+  )
+  expect_identical(
+    fused_fn(
+      1L,
+      list(
+        rt = c(60, 60, 60),
+        mz = list(200, 200, 200),
+        intensity = list(1, 2, 3)
+      ),
+      list(cbind(rtmin = 50, rtmax = 70)),
+      list(cbind(mzmin = 199, mzmax = 201)),
+      list(list(rtime = det_t, intensity = det_y))
+    )[[1L]],
+    0
+  )
+  expect_identical(
+    fused_fn(
+      1L,
+      make_ms(0),
+      list(cbind(rtmin = 60, rtmax = 120)),
+      list(cbind(mzmin = 900, mzmax = 901)),
+      list(list(rtime = det_t, intensity = det_y))
+    )[[1L]],
+    0
+  )
+  expect_identical(
+    fused_fn(
+      1L,
+      make_ms(0),
+      list(cbind(rtmin = 60, rtmax = 120)),
+      list(cbind(mzmin = 199, mzmax = 201)),
+      list(list(rtime = det_t, intensity = rep(5, length(det_t))))
+    )[[1L]],
+    0
+  )
+  det_na <- rep(NA_real_, length(det_t))
+  expect_identical(
+    fused_fn(
+      1L,
+      make_ms(0),
+      list(cbind(rtmin = 60, rtmax = 120)),
+      list(cbind(mzmin = 199, mzmax = 201)),
+      list(list(rtime = det_t, intensity = det_na))
+    )[[1L]],
+    0
+  )
+  det_partial_na <- det_y
+  det_partial_na[1L] <- NA_real_
+  r_pna <- fused_fn(
+    1L,
+    make_ms(0),
+    list(cbind(rtmin = 60, rtmax = 120)),
+    list(cbind(mzmin = 199, mzmax = 201)),
+    list(list(rtime = det_t, intensity = det_partial_na))
+  )[[1L]]
+  expect_true(is.finite(r_pna) && r_pna > 0.8)
+
+  # Empty MS1 scan inside detector peak RT window is skipped cleanly
+  ms_with_empty <- list(
+    rt = c(60, 75, 90, 105, 120),
+    mz = list(200, numeric(0L), 200, 200, 200),
+    intensity = list(10, numeric(0L), 100, 40, 10)
+  )
+  r_empty_scan <- fused_fn(
+    1L,
+    ms_with_empty,
+    list(cbind(rtmin = 60, rtmax = 120)),
+    list(cbind(mzmin = 199, mzmax = 201)),
+    list(list(
+      rtime = c(0, 0.25, 0.5, 0.75, 1),
+      intensity = c(10, 0, 100, 40, 10)
+    ))
+  )[[1L]]
+  expect_true(is.finite(r_empty_scan) && r_empty_scan > 0.9)
+})
+
+# as_numeric_clean() on all-NA/blank character input
+expect_identical(
+  utils::getFromNamespace("as_numeric_clean", "cascade")(c(NA_character_, "")),
+  c(NA_real_, NA_real_)
+)

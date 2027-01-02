@@ -144,12 +144,28 @@ find_peaks_1d <- function(
   data.frame(pos = p, lower = bl, upper = bu)
 }
 
+#' Evaluate symmetric Gaussian peak profile
+#'
+#' Computes \eqn{g(x) = h \exp\left(-(x - \mu)^2 / (2\sigma^2)\right)}{
+#' g(x) = h * exp(-(x - mu)^2 / (2 * sigma^2))}.
+#'
 #' @keywords internal
 #' @noRd
 gaussian_peak_fn <- function(x, center = 0, width = 1, height = 1) {
   height * exp(-(x - center)^2 / (2 * width * width))
 }
 
+#' Evaluate Exponential-Gaussian Hybrid (EGH) peak profile
+#'
+#' Computes the asymmetric EGH profile of Lan and Jorgenson (2001):
+#' \deqn{f(x) = \begin{cases}
+#' h \exp\left(\frac{-(x - \mu)^2}{2\sigma^2 + \tau (x - \mu)}\right) &
+#' 2\sigma^2 + \tau (x - \mu) > 0, \\
+#' 0 & \text{otherwise.}
+#' \end{cases}}{
+#' f(x) = h * exp(-(x - mu)^2 / (2 * sigma^2 + tau * (x - mu))) when
+#' 2 * sigma^2 + tau * (x - mu) > 0, else 0.}
+#'
 #' @keywords internal
 #' @noRd
 egh_peak_fn <- function(x, center, width, height, tau = 0) {
@@ -278,7 +294,10 @@ fit_gaussian_peak <- function(
   h_fit <- hh$start_height
   if (max_iter > 0L && length(y_obs) >= 3L && hh$start_height > 0) {
     obj_g <- function(p) {
-      sum((y_obs - gaussian_peak_fn(x_obs, p[1L], p[2L], p[3L]))^2)
+      dx <- x_obs - p[1L]
+      w <- p[2L]
+      r <- y_obs - p[3L] * exp(-(dx * dx) / (2 * w * w))
+      sum(r * r)
     }
     opt_g <- fit_peak_nlminb(
       start = c(hh$mu_init, sd_init, hh$start_height),
@@ -319,7 +338,20 @@ fit_egh_peak <- function(peak_loc, x_obs, y_obs, hh, row_pos, max_iter) {
   h_fit <- hh$start_height
   if (max_iter > 0L && length(y_obs) >= 4L && hh$start_height > 0) {
     obj_egh <- function(p) {
-      sum((y_obs - egh_peak_fn(x_obs, p[1L], p[2L], p[4L], p[3L]))^2)
+      dx <- x_obs - p[1L]
+      denom <- 2 * p[2L] * p[2L] + p[3L] * dx
+      if (all(denom > 0)) {
+        r <- y_obs - p[4L] * exp(-(dx * dx) / denom)
+        return(sum(r * r))
+      }
+      pos <- denom > 0
+      pred <- numeric(length(x_obs))
+      if (any(pos)) {
+        dx_p <- dx[pos]
+        pred[pos] <- p[4L] * exp(-(dx_p * dx_p) / denom[pos])
+      }
+      r <- y_obs - pred
+      sum(r * r)
     }
     opt_e <- fit_peak_nlminb(
       start = c(hh$mu_init, sd_init, tau_init, hh$start_height),
@@ -482,7 +514,8 @@ convert_peak_indices_to_times <- function(x, chrom_list, idx, tfac) {
   if (nrow(x) == 0L) {
     return(x)
   }
-  timepoints <- as.numeric(rownames(chrom_list[[idx]]))
+  timepoints <- attr(chrom_list[[idx]], "timepoints") %||%
+    as.numeric(rownames(chrom_list[[idx]]))
   tdiff <- signif(stats::median(diff(timepoints)))
   x[, c("rt", "start", "end")] <- cbind(
     timepoints[x[, "rt"]],

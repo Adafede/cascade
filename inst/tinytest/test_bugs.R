@@ -652,7 +652,7 @@ local({
     "prepare_detector_stage",
     "load_ms_data",
     "detect_and_align_peaks",
-    "extract_ms_progress"
+    "extract_and_correlate_xics"
   )
   orig_fns <- stats::setNames(
     lapply(fn_names, get, envir = ca_ns),
@@ -713,7 +713,7 @@ local({
     envir = ca_ns
   )
   assign(
-    "extract_ms_progress",
+    "extract_and_correlate_xics",
     function(...) {
       captured$xic <- list(...)
       list()

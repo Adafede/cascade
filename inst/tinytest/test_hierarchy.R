@@ -1268,3 +1268,89 @@ local({
   )
   expect_equal(sum(ph$peaks_min[parents == "", values]), 6)
 })
+
+# Cross-view area conservation: hierarchy rollup, sunburst, and pseudo views
+local({
+  dt_cons <- data.table::data.table(
+    sample = rep("S1", 6L),
+    species = rep("Swertia chirayita", 6L),
+    mode = rep("pos", 6L),
+    peak_id = c(1L, 1L, 2L, 2L, 3L, 3L),
+    peak_rt_apex = c(2.0, 2.0, 5.0, 5.0, 8.0, 8.0),
+    peak_area = c(100, 100, 60, 60, 40, 40),
+    integral = c(100, 100, 60, 60, 40, 40),
+    feature_id = 1L:6L,
+    rt = c(2.0, 2.0, 5.0, 5.0, 8.0, 8.0),
+    mz = c(100, 200, 300, 400, 500, 600),
+    comparison_score = rep(0.95, 6L),
+    intensity = c(50, 50, 30, 30, 20, 20),
+    feature_area = c(50, 50, 30, 30, 20, 20),
+    smiles_2D = c("C1", "C2", "C3", "C4", "C5", "C6"),
+    inchikey_2D = paste0("IK", 1L:6L),
+    score_biological = rep("0.9", 6L),
+    score_chemical = rep("0.9", 6L),
+    score_final = rep("0.9", 6L),
+    best_candidate_organism = rep("Swertia chirayita", 6L),
+    best_candidate_1 = c("PW1", "PW1", "PW2", "PW3", "PW4", "PW5"),
+    best_candidate_2 = c("S1", "S2", "S3", "S4", "S5", "S6"),
+    best_candidate_3 = c("C1", "C2", "C3", "C4", "C5", "C6")
+  )
+  expected_total <- 200
+
+  h_tbl <- prepare_hierarchy(
+    dt_cons,
+    type = "analysis",
+    detector = "cad",
+    rescale = FALSE
+  )
+  expect_equal(
+    sum(h_tbl[parents == "", values]),
+    expected_total,
+    tolerance = 1e-12
+  )
+  # Every internal node equals exact sum of its children
+  parent_ids <- unique(h_tbl[nzchar(parents), parents])
+  for (pid in parent_ids) {
+    p_val <- h_tbl[ids == pid, values]
+    c_sum <- sum(h_tbl[parents == pid, values])
+    expect_equal(c_sum, p_val, tolerance = 1e-12)
+  }
+
+  # Rescaled hierarchy sums strictly to 1
+  h_rescaled <- prepare_hierarchy(
+    dt_cons,
+    type = "analysis",
+    detector = "cad",
+    rescale = TRUE
+  )
+  expect_equal(sum(h_rescaled[parents == "", values]), 1.0, tolerance = 1e-12)
+
+  # Sunburst preparation matches total peak area
+  p2_cons <- prepare_plot_2(dt_cons)
+  expect_equal(sum(p2_cons$peak_area), expected_total, tolerance = 1e-12)
+  grp_totals <- unique(p2_cons[, list(group, sum)])
+  expect_equal(sum(grp_totals$sum), expected_total, tolerance = 1e-12)
+
+  # Pseudochromatogram area conservation (maj view normalized to max peak area)
+  plot_r1 <- utils::getFromNamespace("plot_results_1", "cascade")
+  plots_cons <- plot_r1(
+    list(
+      peaks_maj_precor_taxo_cor = dt_cons,
+      peaks_min_precor_taxo_cor = dt_cons[0L]
+    ),
+    chromatogram = data.table::data.table(
+      rtime = c(0, 10),
+      intensity = c(0, 1)
+    ),
+    mode = "pos",
+    time_min = 0,
+    time_max = 10
+  )
+  bar_maj <- ggplot2::ggplot_build(plots_cons$histograms_conf_maj)$data[[2L]]
+  peak_tops <- tapply(bar_maj$y, bar_maj$x, max)
+  expect_equal(
+    sum(peak_tops) * max(dt_cons$peak_area),
+    expected_total,
+    tolerance = 1e-12
+  )
+})

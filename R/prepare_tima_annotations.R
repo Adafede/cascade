@@ -238,22 +238,33 @@ filter_tima_piped_candidates <- function(
     keep_pos = cand_pos[best_idx]
   )
   # keep_best_candidates() needs every surviving candidate to detect ties.
-  for (col in intersect(
-    c("candidate_structure_inchikey_connectivity_layer", "rank_final"),
-    names(splits)
-  )) {
-    surviving <- split(get_piped_chr(col)[pass_idx], row_id[pass_idx])
-    data.table::set(
-      out,
-      j = col,
-      value = vapply(
+  # Collapse only rows with more than one survivor; single-survivor rows
+  # already hold their exact value from select_pipe_candidates().
+  pass_rids <- row_id[pass_idx]
+  best_rids <- row_id[best_idx]
+  counts <- tabulate(pass_rids, nbins = nrow(dt))
+  multi_mask <- counts[best_rids] > 1L
+  if (any(multi_mask)) {
+    multi_keep <- counts[pass_rids] > 1L
+    m_rids <- pass_rids[multi_keep]
+    m_idx <- pass_idx[multi_keep]
+    target_keys <- as.character(best_rids[multi_mask])
+    for (col in intersect(
+      c("candidate_structure_inchikey_connectivity_layer", "rank_final"),
+      names(splits)
+    )) {
+      surviving <- split(get_piped_chr(col)[m_idx], m_rids)
+      collapsed <- vapply(
         surviving,
         paste,
         character(1L),
         collapse = "|",
-        USE.NAMES = FALSE
+        USE.NAMES = TRUE
       )
-    )
+      col_vals <- out[[col]]
+      col_vals[multi_mask] <- unname(collapsed[target_keys])
+      data.table::set(out, j = col, value = col_vals)
+    }
   }
   out
 }

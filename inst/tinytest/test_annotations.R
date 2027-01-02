@@ -1093,3 +1093,65 @@ local({
   expect_false(single$best_candidate_1 == "notConfident")
   expect_identical(single$inchikey_2D, "B")
 })
+
+# Fast-path guards: has_tied_structures, as_numeric_clean, multi-row piped TIMA
+local({
+  hts <- utils::getFromNamespace("has_tied_structures", "cascade")
+  expect_identical(hts(character(0L), character(0L)), logical(0L))
+  expect_identical(
+    hts(c("A", "B", NA_character_), c("1", "1", "1")),
+    c(FALSE, FALSE, FALSE)
+  )
+  expect_identical(hts(factor(c("A|B", "C")), c("1|1", "1")), c(TRUE, FALSE))
+
+  anc <- utils::getFromNamespace("as_numeric_clean", "cascade")
+  expect_identical(
+    anc(c("", NA_character_, "  ")),
+    c(NA_real_, NA_real_, NA_real_)
+  )
+  expect_identical(
+    anc(c("1.5", "-2", "3e2", " Inf ", "bad")),
+    c(1.5, -2, 300, Inf, NA_real_)
+  )
+
+  # >= 10 rows ensures lexicographic split-name alignment ("10" vs "2")
+  dt_many <- data.table::rbindlist(lapply(seq_len(12L), function(i) {
+    d <- data.table::copy(raw_cand[1L])
+    d[, `:=`(
+      feature_id = as.character(i),
+      candidate_structure_inchikey_connectivity_layer = if (
+        i %in% c(2L, 10L, 12L)
+      ) {
+        "X|Y"
+      } else {
+        "Z"
+      },
+      candidate_structure_smiles_no_stereo = if (i %in% c(2L, 10L, 12L)) {
+        "C|CC"
+      } else {
+        "CCC"
+      },
+      candidate_library = if (i %in% c(2L, 10L, 12L)) "gnps|ISDB" else "gnps",
+      rank_final = if (i %in% c(2L, 10L, 12L)) "1|1" else "1",
+      score_initial = "0.9",
+      score_biological = "0.9",
+      score_chemical = "0.9",
+      score_final = "0.9"
+    )]
+    d
+  }))
+  res_many <- prepare_tima_annotations(
+    list(s = dt_many),
+    min_peaks = 0L,
+    libraries = c("gnps", "ISDB")
+  )[[1L]]
+  expect_identical(nrow(res_many), 12L)
+  expect_true(all(
+    res_many[feature_id %in% c("2", "10", "12"), best_candidate_1] ==
+      "notConfident"
+  ))
+  expect_false(any(
+    res_many[!(feature_id %in% c("2", "10", "12")), best_candidate_1] ==
+      "notConfident"
+  ))
+})

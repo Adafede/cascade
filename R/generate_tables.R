@@ -86,6 +86,13 @@ prepare_table_inputs <- function(
 
 #' Apply confidence-ordered 1D non-maximum suppression across retention time
 #'
+#' Retains only features with `comparison_score >= min_similarity_filter`, sorts
+#' candidates by confidence status, `score_final`, `comparison_score`, and
+#' `peak_area`, deduplicates identical `(peak_rt_apex, smiles_no_stereo)` pairs,
+#' and greedily suppresses neighbors within \eqn{|t_i - t_j| \le \Delta t}
+#' using \eqn{O(N)} 1D spatial bin hashing (bin width `rt_tolerance`, checking
+#' adjacent bins \eqn{b - 1, b, b + 1}).
+#'
 #' @keywords internal
 #' @noRd
 consolidate_peaks_nms <- function(
@@ -143,18 +150,29 @@ consolidate_peaks_nms <- function(
     dt <- dt[ord_score]
     dt <- unique(dt, by = c("peak_rt_apex", "smiles_no_stereo"))
 
-    keep_rows <- logical(nrow(dt))
-    kept_rts <- numeric(nrow(dt))
-    n_kept <- 0L
-    for (i in seq_len(nrow(dt))) {
-      rt_i <- dt$peak_rt_apex[i]
-      if (
-        n_kept == 0L ||
-          all(abs(rt_i - kept_rts[seq_len(n_kept)]) > rt_tolerance)
-      ) {
-        keep_rows[i] <- TRUE
-        n_kept <- n_kept + 1L
-        kept_rts[n_kept] <- rt_i
+    n_dt <- nrow(dt)
+    if (rt_tolerance == 0) {
+      keep_rows <- !duplicated(dt$peak_rt_apex)
+    } else {
+      keep_rows <- logical(n_dt)
+      bins <- new.env(hash = TRUE, parent = emptyenv(), size = n_dt)
+      rts <- dt$peak_rt_apex
+      for (i in seq_len(n_dt)) {
+        rt_i <- rts[i]
+        b <- floor(rt_i / rt_tolerance)
+        blocked <- FALSE
+        for (nb in c(b - 1, b, b + 1)) {
+          existing <- bins[[as.character(nb)]]
+          if (!is.null(existing) && any(abs(rt_i - existing) <= rt_tolerance)) {
+            blocked <- TRUE
+            break
+          }
+        }
+        if (!blocked) {
+          keep_rows[i] <- TRUE
+          b_key <- as.character(b)
+          bins[[b_key]] <- c(bins[[b_key]], rt_i)
+        }
       }
     }
     dt <- dt[keep_rows]
@@ -235,9 +253,20 @@ enrich_tables_with_lotus <- function(
     select = lotus_cols,
     colClasses = "character"
   )
-  lotus[, inchikey_connectivity_layer := sub("-.*", "", structure_inchikey)]
-  target_iks <- unique(table_medium$inchikey_connectivity_layer)
-  lotus_sub <- unique(lotus[inchikey_connectivity_layer %in% target_iks])
+  target_iks <- unique(stats::na.omit(table_medium$inchikey_connectivity_layer))
+  if (length(target_iks) == 0L) {
+    lotus_sub <- lotus[0L][, inchikey_connectivity_layer := character(0L)]
+  } else {
+    lotus_ik <- if (all(nchar(target_iks) == 14L)) {
+      substr(lotus$structure_inchikey, 1L, 14L)
+    } else {
+      sub("-.*", "", lotus$structure_inchikey)
+    }
+    keep_lotus <- lotus_ik %in% target_iks
+    lotus_sub <- lotus[keep_lotus]
+    lotus_sub[, inchikey_connectivity_layer := lotus_ik[keep_lotus]]
+    lotus_sub <- unique(lotus_sub)
+  }
 
   tax_cols <- lotus_cols[2:11]
   if (nrow(lotus_sub) > 0L) {

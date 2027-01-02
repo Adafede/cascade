@@ -1589,3 +1589,114 @@ expect_identical(
   )$name_2,
   c("Other", "Genus", "Species")
 )
+
+# Scientific validation: ACN calibration forward-inverse round-trip,
+# O(N) bin-hashed 1D NMS parity, and 14-char LOTUS InChIKey fast path
+local({
+  # 1. ACN forward-inverse round-trip (tol = 1e-11) on monotonic domain
+  p_acn <- utils::getFromNamespace("p_acn_i", "cascade")
+  pred_r <- utils::getFromNamespace("predict_response", "cascade")
+  acn_vals <- c(75, 80, 90, 100)
+  conc_true <- c(0.5, 2.0, 10.0, 50.0)
+  p1 <- p_acn(acn_vals, 0.00001, -0.0006, -0.0778)
+  p2 <- p_acn(acn_vals, 0.00002, -0.00022, 0.05499)
+  p3 <- p_acn(acn_vals, -0.00017, 0.0209, 1.4041)
+  denom <- 2 * p1 + p2
+  expect_true(all(denom > 1e-3))
+  area_fwd <- exp(denom * log(conc_true) + p3)
+  conc_inv <- pred_r(acn = acn_vals, peak_area = area_fwd)
+  expect_equal(conc_inv, conc_true, tolerance = 1e-11)
+
+  # 2. O(N) bin-hashed 1D NMS exact parity vs naive O(N^2) scan + tol = 0
+  set.seed(99L)
+  n_nms <- 60L
+  nms_in <- data.table::data.table(
+    peak_rt_min = seq(1, 10, length.out = n_nms) - 0.02,
+    peak_rt_apex = sample(seq(1, 4, by = 0.02), n_nms, replace = TRUE),
+    peak_rt_max = seq(1, 10, length.out = n_nms) + 0.02,
+    peak_area = stats::runif(n_nms, 1, 100),
+    feature_id = seq_len(n_nms),
+    feature_rt = seq(1, 4, length.out = n_nms),
+    feature_mz = seq(100, 400, length.out = n_nms),
+    smiles_2D = paste0("C", seq_len(n_nms)),
+    best_candidate_1 = rep("PW", n_nms),
+    best_candidate_2 = rep("Sup", n_nms),
+    best_candidate_3 = rep("Cla", n_nms),
+    comparison_score = stats::runif(n_nms, 0.81, 0.99),
+    score_final = stats::runif(n_nms, 0.4, 1.0),
+    best_candidate_organism = rep("Swertia", n_nms),
+    inchikey_2D = paste0("IK", seq_len(n_nms))
+  )
+  nms_fast <- consolidate_peaks_nms(nms_in, rt_tolerance = 0.05)
+  # Reference O(N^2) greedy selection
+  ref_dt <- data.table::copy(nms_in)
+  data.table::setorder(
+    ref_dt,
+    -score_final,
+    -comparison_score,
+    -peak_area,
+    peak_rt_apex,
+    feature_id
+  )
+  keep_ref <- logical(nrow(ref_dt))
+  kept_rt <- numeric(0L)
+  for (i in seq_len(nrow(ref_dt))) {
+    ri <- ref_dt$peak_rt_apex[i]
+    if (length(kept_rt) == 0L || all(abs(ri - kept_rt) > 0.05)) {
+      keep_ref[i] <- TRUE
+      kept_rt <- c(kept_rt, ri)
+    }
+  }
+  ref_ids <- sort(ref_dt[keep_ref, feature_id])
+  expect_identical(sort(nms_fast$feature_id), ref_ids)
+
+  nms_tol0 <- consolidate_peaks_nms(nms_in, rt_tolerance = 0)
+  expect_identical(anyDuplicated(nms_tol0$peak_rt), 0L)
+
+  # 3. 14-char InChIKey substr fast path and empty target_iks path in LOTUS join
+  tmp_dir <- tempfile("cascade_lotus14_")
+  dir.create(tmp_dir, recursive = TRUE, showWarnings = FALSE)
+  on.exit(unlink(tmp_dir, recursive = TRUE), add = TRUE)
+  lfile <- file.path(tmp_dir, "lotus.csv.gz")
+  con <- gzfile(lfile, open = "wb")
+  writeLines(
+    c(
+      paste(
+        "structure_inchikey",
+        "organism_taxonomy_01domain",
+        "organism_taxonomy_02kingdom",
+        "organism_taxonomy_03phylum",
+        "organism_taxonomy_04class",
+        "organism_taxonomy_05order",
+        "organism_taxonomy_06family",
+        "organism_taxonomy_07tribe",
+        "organism_taxonomy_08genus",
+        "organism_taxonomy_09species",
+        "organism_taxonomy_10varietas",
+        "reference_doi",
+        sep = ","
+      ),
+      paste(
+        "ABCDEFGHIJKLMN-UHFFFAOYSA-N,Eukaryota,Plantae",
+        "Tracheophyta,Magnoliopsida,Gentianales,Gentianaceae",
+        "Gentianeae,Swertia,Swertia chirayita,,10.1/matched",
+        sep = ","
+      )
+    ),
+    con
+  )
+  close(con)
+
+  tm_14 <- data.table::copy(nms_zero)[,
+    inchikey_connectivity_layer := "ABCDEFGHIJKLMN"
+  ]
+  tm_14[, best_candidate_organism := "Swertia chirayita"]
+  enr_14 <- enrich_tables_with_lotus(tm_14, lotus_path = lfile)
+  expect_identical(enr_14[["Reference(s)"]], "10.1/matched")
+
+  tm_na <- data.table::copy(nms_zero)[,
+    inchikey_connectivity_layer := NA_character_
+  ]
+  enr_na <- enrich_tables_with_lotus(tm_na, lotus_path = lfile)
+  expect_identical(enr_na[["Reference(s)"]], NA_character_)
+})
